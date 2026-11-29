@@ -46,6 +46,14 @@ def is_fzf(window):
     )
 
 
+def is_atuin(window):
+    fp = window.child.foreground_processes
+    return any(
+        p.get("cmdline") and len(p["cmdline"]) > 0 and p["cmdline"][0] == "atuin"
+        for p in fp
+    )
+
+
 def main():
     pass
 
@@ -82,8 +90,8 @@ def handle_result(
             or (is_ctrl_jk and is_yazi(cmd))
             or is_vi_sql(cmd)
         )
-    ) or (is_ctrl_jk and is_fzf(w)):
-        # pass the keys through to nvim/tmux/fzf/yazi/vi-sql
+    ) or (is_ctrl_jk and (is_fzf(w) or is_atuin(w))):
+        # pass the keys through to nvim/tmux/fzf/atuin/yazi/vi-sql
         w.write_to_child(encode_key_mapping(w, key))
     else:
         # # kitten @ focus-window --match=neighbor:bottom

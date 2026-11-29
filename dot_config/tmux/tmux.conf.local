@@ -490,7 +490,8 @@ bind | split-window -h
 #
 # https://github.com/junegunn/fzf/pull/582
 # https://github.com/christoomey/vim-tmux-navigator#tmux
-is_vim="ps -o state= -o comm= -t '#{pane_tty}' | grep -iqE '^[^TXZ ]+ +(\\S+\\/)?g?\.?(view|n?vim?x?|fzf)(-wrapped)?(diff)?$'"
+# TUIs that take ctrl-h/j/k/l themselves instead of tmux pane navigation
+is_vim="ps -o state= -o comm= -t '#{pane_tty}' | grep -iqE '^[^TXZ ]+ +(\\S+\\/)?g?\.?(view|n?vim?x?|fzf|atuin)(-wrapped)?(diff)?$'"
 
 set -gu update-environment
 set -ag update-environment "HC_TERMINAL_ID HC_TERMINAL_SOCKET"
