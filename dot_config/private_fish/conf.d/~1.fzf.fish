@@ -50,7 +50,9 @@ fzf_configure_bindings \
     --directory=\ct \
     --git_log=\cg \
     --git_status=\cs \
-    --processes=\cp
+    --history= \
+    --processes=\cp \
+    --variables=\ev
 
 # https://github.com/sxyazi/yazi/blob/46125eda6e7ca4c5c91ecf933b5409cca232dd1c/yazi-plugin/preset/plugins/zoxide.lua
 set -x _ZO_FZF_OPTS \

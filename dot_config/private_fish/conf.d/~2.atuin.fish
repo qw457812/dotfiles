@@ -5,6 +5,5 @@ end
 status is-interactive; or exit
 
 if type -q atuin
-    set -gx ATUIN_NOBIND true
-    atuin init fish | source
+    atuin init fish --disable-up-arrow | source
 end
