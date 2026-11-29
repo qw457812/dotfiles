@@ -9,7 +9,7 @@ const PASSTHROUGH = new Set(["nvim", "tmux", "vi-sql"]);
 export default class PaneNav extends View {
   init(_props, cx) {
     if (checking()) return;
-    cx.spawn(async () => {
+    cx.spawn(async (cx) => {
       for (;;) {
         const direction = await nextCommand();
         try {
@@ -17,6 +17,7 @@ export default class PaneNav extends View {
         } catch (error) {
           notify({ title: "Pane navigation", body: String(error), level: "error" });
         }
+        cx.notify();
       }
     });
   }
