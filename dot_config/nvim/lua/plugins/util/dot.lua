@@ -288,6 +288,38 @@ end tell]]
           end),
         })
       end
+
+      if U.path.CHEZMOI and vim.fn.executable("atuin") == 1 then
+        vim.api.nvim_create_autocmd("BufRead", {
+          group = vim.api.nvim_create_augroup("atuin_default_config_diff", {}),
+          pattern = U.path.CHEZMOI .. "/symlinks/atuin/config.toml",
+          callback = function(ev)
+            U.keymap("n", "<localleader>d", function()
+              local default_config = vim.fn.systemlist({ "atuin", "default-config" })
+              if vim.v.shell_error ~= 0 then
+                LazyVim.error("Failed to run `atuin default-config`", { title = "Atuin" })
+                return
+              end
+              local tmp = vim.fn.tempname() .. ".toml"
+              vim.fn.writefile(default_config, tmp)
+              Snacks.terminal({ "delta", "--paging", "never", tmp, vim.api.nvim_buf_get_name(ev.buf) }, {
+                interactive = false,
+                win = {
+                  height = U.snacks.win.fullscreen_height,
+                  width = 0,
+                  title = "atuin default-config vs config.toml",
+                  zindex = (vim.api.nvim_win_get_config(0).zindex or 50) + 1,
+                  b = { user_lualine_filename = "diff" },
+                  on_close = function(win)
+                    win:close() -- fully close on `hide` to make it one-time
+                    vim.fn.delete(tmp)
+                  end,
+                },
+              })
+            end, { buffer = ev.buf, desc = "Diff with `atuin default-config`" })
+          end,
+        })
+      end
     end,
   },
 

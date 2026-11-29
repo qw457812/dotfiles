@@ -10,7 +10,7 @@
 # timezone = "local"
 
 ## enable or disable automatic sync
-auto_sync = true
+# auto_sync = true
 
 ## enable or disable automatic update checks
 # update_check = true
@@ -25,7 +25,7 @@ auto_sync = true
 ## how often to sync history. note that this is only triggered when a command
 ## is ran, so sync intervals may well be longer
 ## set it to 0 to sync after every command
-sync_frequency = "5m"
+# sync_frequency = "5m"
 
 ## which search mode to use for interactive search
 ## possible values: prefix, fulltext, fuzzy, daemon-fuzzy
@@ -49,8 +49,7 @@ search_mode = "daemon-fuzzy"
 ## which filter mode to use when atuin is invoked from a shell up-key binding
 ## the accepted values are identical to those of "filter_mode"
 ## leave unspecified to use same mode set in "filter_mode"
-## custom up arrow filter mode | https://docs.atuin.sh/configuration/key-binding/
-filter_mode_shell_up_key_binding = "directory"
+filter_mode_shell_up_key_binding = "workspace"
 
 ## With workspace filtering enabled, Atuin will filter for commands executed
 ## in any directory within a repository tree, Git or Jujutsu (default: true).
@@ -62,7 +61,7 @@ filter_mode_shell_up_key_binding = "directory"
 
 ## which display style to use
 ## possible values: auto, full, compact
-style = "compact"
+# style = "compact"
 
 ## the maximum number of lines the interface should take up
 ## set it to 0 to always go full screen
@@ -175,7 +174,7 @@ enter_accept = true
 ## selected based on the shell's keymap where the keybinding is defined. If
 ## this is set to "emacs", "vim-insert", or "vim-normal", the startup keymap
 ## mode in the Atuin search is forced to be the specified one.
-keymap_mode = "emacs"
+# keymap_mode = "emacs"
 
 ## Cursor style in each keymap mode. If specified, the cursor style is changed
 ## in entering the cursor shape. Available values are "default" and
