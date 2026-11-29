@@ -4,14 +4,12 @@ import { View, div } from "gpui-kit";
 import { checking, exec, focused, hc, nextCommand, notify, panes, run, terminals } from "herdr";
 
 const CHORD = { left: "ctrl+h", down: "ctrl+j", up: "ctrl+k", right: "ctrl+l" };
-const PASSTHROUGH = new Set([
-  "nvim",
-  "tmux",
-  "vi-sql",
-  "atuin", // for `atuin search -i`
-]);
+const PASSTHROUGH = new Set(["nvim", "tmux", "vi-sql"]);
+const VERTICAL_PASSTHROUGH_FALLBACK = new Set(["fzf", "atuin"]);
+// Programs Herdr identifies directly, e.g. `atuin search -i`.
+const VERTICAL_PASSTHROUGH = new Set([...VERTICAL_PASSTHROUGH_FALLBACK, "yazi"]);
 
-async function hasProgramInForegroundGroup(pid, programName) {
+async function hasProgramInForegroundGroup(pid, programNames) {
   if (!pid) return false;
   try {
     const tty = await exec("ps", ["-o", "tty=", "-p", String(pid)]);
@@ -26,7 +24,7 @@ async function hasProgramInForegroundGroup(pid, programName) {
       return (
         pgid === tpgid &&
         !/^[TXZ]/.test(state) &&
-        command.split("/").pop().toLowerCase() === programName.toLowerCase()
+        programNames.has(command.split("/").pop().toLowerCase())
       );
     });
   } catch {
@@ -65,12 +63,12 @@ export default class PaneNav extends View {
     );
     const vertical = direction === "up" || direction === "down";
     let passthrough = names.some(
-      (name) => PASSTHROUGH.has(name) || (vertical && (name === "fzf" || name === "yazi")),
+      (name) => PASSTHROUGH.has(name) || (vertical && VERTICAL_PASSTHROUGH.has(name)),
     );
-    if (!passthrough && terminal && !terminal.includes("/") && program?.shell) {
-      // Herdr can report fish as the foreground program during Ctrl+r even when
-      // Atuin is running in the same foreground process group.
-      passthrough = await hasProgramInForegroundGroup(info?.pid, "atuin");
+    if (vertical && !passthrough && terminal && !terminal.includes("/") && program?.shell) {
+      // Shell integrations such as Atuin's Ctrl+r binding can leave Herdr
+      // reporting the shell even while the TUI is in the foreground process group.
+      passthrough = await hasProgramInForegroundGroup(info?.pid, VERTICAL_PASSTHROUGH_FALLBACK);
     }
     if (terminal && passthrough) {
       const result = await hc(["keys", terminal, CHORD[direction]]);

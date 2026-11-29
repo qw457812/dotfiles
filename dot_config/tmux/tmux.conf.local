@@ -490,8 +490,8 @@ bind | split-window -h
 #
 # https://github.com/junegunn/fzf/pull/582
 # https://github.com/christoomey/vim-tmux-navigator#tmux
-# TUIs that take ctrl-h/j/k/l themselves instead of tmux pane navigation
-is_vim="ps -o state= -o comm= -t '#{pane_tty}' | grep -iqE '^[^TXZ ]+ +(\\S+\\/)?g?\.?(view|n?vim?x?|fzf|atuin)(-wrapped)?(diff)?$'"
+is_vim="ps -o state= -o comm= -t '#{pane_tty}' | grep -iqE '^[^TXZ ]+ +([^[:space:]]+/)?(vim|nvim|vi|view|vimdiff|nvimdiff)$'"
+is_ctrl_jk_tui="ps -o state= -o comm= -t '#{pane_tty}' | grep -iqE '^[^TXZ ]+ +([^[:space:]]+/)?(vim|nvim|vi|view|vimdiff|nvimdiff|fzf|atuin|yazi)$'"
 
 set -gu update-environment
 set -ag update-environment "HC_TERMINAL_ID HC_TERMINAL_SOCKET"
@@ -515,13 +515,13 @@ bind-key -n 'C-h' if-shell "$is_vim" 'send-keys C-h' \
       { if-shell "$is_wezterm" "run-shell \"wezterm cli activate-pane-direction --pane-id \$(wezterm cli list-clients --format json | jq -r 'sort_by(.idle_time.nanos) | .[0].focused_pane_id') Left\"" \
         { if-shell "$is_kitty" "run-shell \"kitty @ kitten neighboring_window.py left\"" '' } } } \
     'select-pane -L' }
-bind-key -n 'C-j' if-shell "$is_vim" 'send-keys C-j' \
+bind-key -n 'C-j' if-shell "$is_ctrl_jk_tui" 'send-keys C-j' \
   { if -F '#{pane_at_bottom}' \
     { if-shell "$is_herdr_app" "run-shell -E \"herdr-app do pane.go --direction down >/dev/null\"" \
       { if-shell "$is_wezterm" "run-shell \"wezterm cli activate-pane-direction --pane-id \$(wezterm cli list-clients --format json | jq -r 'sort_by(.idle_time.nanos) | .[0].focused_pane_id') Down\"" \
         { if-shell "$is_kitty" "run-shell \"kitty @ kitten neighboring_window.py bottom\"" '' } } } \
     'select-pane -D' }
-bind-key -n 'C-k' if-shell "$is_vim" 'send-keys C-k' \
+bind-key -n 'C-k' if-shell "$is_ctrl_jk_tui" 'send-keys C-k' \
   { if -F '#{pane_at_top}' \
     { if-shell "$is_herdr_app" "run-shell -E \"herdr-app do pane.go --direction up >/dev/null\"" \
       { if-shell "$is_wezterm" "run-shell \"wezterm cli activate-pane-direction --pane-id \$(wezterm cli list-clients --format json | jq -r 'sort_by(.idle_time.nanos) | .[0].focused_pane_id') Up\"" \
