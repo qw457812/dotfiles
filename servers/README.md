@@ -1,7 +1,8 @@
 # VPS setup
 
 This playbook runs from the dotfiles checkout with `ansible-core`. It uses the
-existing `ssh vps2` alias and does not run from `chezmoi apply`.
+existing `ssh vps2` alias and does not run from `chezmoi apply`. On a fresh
+VPS, establish SSH access first (for example, with a provider-provisioned key).
 
 ```sh
 ansible -i servers/inventory.ini xray -m ansible.builtin.ping
@@ -15,7 +16,7 @@ it, verify TLS 1.3 and HTTP/2 from the VPS. Xray forwards unauthenticated
 connections to this target; avoid a broadly shared CDN endpoint.
 
 ```sh
-ansible-playbook -i servers/inventory.ini servers/xray.yml
+just vps2-setup
 ```
 
 The playbook validates the new config before replacing it and restarts Xray
@@ -32,7 +33,8 @@ client template.
 ## Restore after reinstalling vps2
 
 1. Confirm `ssh vps2` reaches the replacement VPS. If its public IPv4 changed,
-   update the DNS A record and the matching Mihomo `IP-CIDR` DIRECT rule.
+   update the `vps2` SSH alias, the DNS A record, and the matching Mihomo
+   `IP-CIDR` DIRECT rule.
 2. Before running the playbook, copy the complete Xray identity from the
    Bitwarden Secure Note to `/etc/xray/identity.json` on the replacement VPS.
    If `/etc/xray` does not exist yet, create it as root with mode `0700`.

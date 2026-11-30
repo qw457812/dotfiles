@@ -61,3 +61,7 @@ mihomo-setup:
             ;;
         *) fail "This task only supports macOS and Fedora Asahi." ;;
     esac
+
+# Provision vps2 over SSH.
+vps2-setup:
+    ansible-playbook -i servers/inventory.ini servers/xray.yml --limit vps2
