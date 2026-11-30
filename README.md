@@ -158,3 +158,15 @@ TODO:
 Using [zathura-pdf-poppler](https://github.com/zegervdv/homebrew-zathura#install-and-link-one-of-the-two-plugins) plugin.
 
 Fix [zathura auto focus on open](https://github.com/zegervdv/homebrew-zathura/issues/62#issuecomment-1413968157) problem by using yabai.
+
+## Ansible on Termux
+
+Run `just ansible-setup` to install Ansible and verify that it can run a local module.
+For local runs, set `ansible_remote_tmp` to a writable absolute path: Termux can resolve Ansible's default `~/.ansible/tmp` to `/data/.ansible/tmp` instead of your home directory.
+
+```sh
+ansible -i localhost, -c local localhost -m ansible.builtin.ping \
+  -e "ansible_remote_tmp=$HOME/.ansible/tmp"
+```
+
+For playbooks that also target SSH hosts, set `ansible_remote_tmp` only in the inventory variables for the Termux localhost, not globally.
