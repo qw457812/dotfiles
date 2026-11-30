@@ -1,0 +1,36 @@
+{
+  "log": {
+    "loglevel": "warning"
+  },
+  "inbounds": [
+    {
+      "listen": "0.0.0.0",
+      "port": 443,
+      "protocol": "vless",
+      "settings": {
+        "clients": [
+          {
+            "id": {{ xray_identity.uuid | to_json }},
+            "flow": "xtls-rprx-vision"
+          }
+        ],
+        "decryption": "none"
+      },
+      "streamSettings": {
+        "network": "raw",
+        "security": "reality",
+        "realitySettings": {
+          "target": {{ (xray_reality_target ~ ':443') | to_json }},
+          "serverNames": [{{ xray_reality_target | to_json }}],
+          "privateKey": {{ xray_identity.private_key | to_json }},
+          "shortIds": [{{ xray_identity.short_id | to_json }}]
+        }
+      }
+    }
+  ],
+  "outbounds": [
+    {
+      "protocol": "freedom"
+    }
+  ]
+}

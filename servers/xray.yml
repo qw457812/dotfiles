@@ -1,0 +1,169 @@
+---
+- name: Deploy Xray on vps2
+  hosts: xray
+  become: true
+  vars:
+    xray_version: v26.11.9
+    xray_archive_checksum: sha256:b651f7e1d9966ee2c1b1ee1bf8b52c72771824d3065dce96bbc8bcc19ed95f82
+    xray_release_dir: "/opt/xray/{{ xray_version }}"
+    xray_binary: "{{ xray_release_dir }}/xray"
+    xray_config_dir: /etc/xray
+    xray_identity_path: "{{ xray_config_dir }}/identity.json"
+    xray_endpoint: vps2.jkdf.us.kg
+
+  pre_tasks:
+    - name: Check host and require a separate REALITY target
+      ansible.builtin.assert:
+        that:
+          - ansible_facts.distribution == 'Debian'
+          - ansible_facts.architecture == 'x86_64'
+          - (xray_reality_target | default('')) is match('^[A-Za-z0-9-]+(?:[.][A-Za-z0-9-]+)+$')
+          - xray_reality_target != xray_endpoint
+        fail_msg: Use Debian x86_64 and pass a separate TLS hostname as xray_reality_target.
+
+  tasks:
+    - name: Install archive extraction dependency
+      ansible.builtin.apt:
+        name: unzip
+        state: present
+        update_cache: true
+        cache_valid_time: 86400
+
+    - name: Create Xray group
+      ansible.builtin.group:
+        name: xray
+        system: true
+
+    - name: Create unprivileged Xray user
+      ansible.builtin.user:
+        name: xray
+        group: xray
+        system: true
+        create_home: false
+        shell: /usr/sbin/nologin
+
+    - name: Create release and configuration directories
+      ansible.builtin.file:
+        path: "{{ item.path }}"
+        state: directory
+        owner: root
+        group: "{{ item.group }}"
+        mode: "{{ item.mode }}"
+      loop:
+        - { path: "{{ xray_release_dir }}", group: root, mode: "0755" }
+        - { path: "{{ xray_config_dir }}", group: xray, mode: "0750" }
+
+    - name: Download verified Xray release
+      ansible.builtin.get_url:
+        url: "https://github.com/XTLS/Xray-core/releases/download/{{ xray_version }}/Xray-linux-64.zip"
+        dest: "{{ xray_release_dir }}/Xray-linux-64.zip"
+        checksum: "{{ xray_archive_checksum }}"
+        owner: root
+        group: root
+        mode: "0644"
+
+    - name: Install versioned Xray binary
+      ansible.builtin.unarchive:
+        src: "{{ xray_release_dir }}/Xray-linux-64.zip"
+        dest: "{{ xray_release_dir }}"
+        remote_src: true
+        include: [xray]
+        creates: "{{ xray_binary }}"
+        owner: root
+        group: root
+        mode: "0755"
+      notify: Restart Xray
+
+    - name: Check for an existing server identity
+      ansible.builtin.stat:
+        path: "{{ xray_identity_path }}"
+      register: xray_identity_file
+
+    - name: Generate and save the initial server identity
+      when: not xray_identity_file.stat.exists
+      no_log: true
+      diff: false
+      block:
+        - name: Generate REALITY key pair
+          ansible.builtin.command:
+            argv: ["{{ xray_binary }}", x25519]
+          register: xray_keypair
+
+        - name: Generate VLESS UUID
+          ansible.builtin.command:
+            argv: ["{{ xray_binary }}", uuid]
+          register: xray_uuid
+
+        - name: Generate REALITY short ID
+          ansible.builtin.command:
+            argv: [/usr/bin/python3, -c, "import secrets; print(secrets.token_hex(8))"]
+          register: xray_short_id
+
+        - name: Extract the pinned Xray release's key fields
+          ansible.builtin.set_fact:
+            xray_private_key: "{{ xray_keypair.stdout_lines[0] | regex_replace('^PrivateKey: ', '') }}"
+            xray_public_key: "{{ xray_keypair.stdout_lines[1] | regex_replace('^Password [(]PublicKey[)]: ', '') }}"
+
+        - name: Reject unexpected Xray key output
+          ansible.builtin.assert:
+            that:
+              - xray_private_key is match('^[A-Za-z0-9_-]{43}$')
+              - xray_public_key is match('^[A-Za-z0-9_-]{43}$')
+
+        - name: Store the identity without replacing a prior identity
+          ansible.builtin.copy:
+            dest: "{{ xray_identity_path }}"
+            content: "{{ {'uuid': xray_uuid.stdout, 'private_key': xray_private_key, 'public_key': xray_public_key, 'short_id': xray_short_id.stdout} | to_nice_json }}\n"
+            owner: root
+            group: root
+            mode: "0600"
+            force: false
+
+    - name: Read server identity
+      ansible.builtin.slurp:
+        src: "{{ xray_identity_path }}"
+      register: xray_identity_body
+      no_log: true
+
+    - name: Validate and install Xray configuration
+      ansible.builtin.template:
+        src: xray.json.j2
+        dest: "{{ xray_config_dir }}/config.json"
+        owner: root
+        group: xray
+        mode: "0640"
+        validate: "{{ xray_binary }} run -test -format json -config %s"
+      vars:
+        xray_identity: "{{ xray_identity_body.content | b64decode | from_json }}"
+      no_log: true
+      diff: false
+      notify: Restart Xray
+
+    - name: Install Xray systemd unit
+      ansible.builtin.template:
+        src: xray.service.j2
+        dest: /etc/systemd/system/xray.service
+        owner: root
+        group: root
+        mode: "0644"
+      notify: Restart Xray
+
+  handlers:
+    - name: Restart Xray
+      ansible.builtin.systemd_service:
+        name: xray.service
+        daemon_reload: true
+        state: restarted
+
+  post_tasks:
+    - name: Enable and run Xray
+      ansible.builtin.systemd_service:
+        name: xray.service
+        enabled: true
+        state: started
+
+    - name: Verify Xray listens on TCP 443
+      ansible.builtin.wait_for:
+        host: 127.0.0.1
+        port: 443
+        timeout: 10
