@@ -322,6 +322,7 @@ alias neuralwatt_usage 'curl https://api.neuralwatt.com/v1/usage/energy -H "Auth
 alias neuralwatt_models 'curl https://api.neuralwatt.com/v1/models -H "Authorization: Bearer $NEURALWATT_API_KEY" | jq .'
 
 # Other
+abbr j just
 abbr b "cd -"
 abbr q exit
 abbr reload "exec fish -l"

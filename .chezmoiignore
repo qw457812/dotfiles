@@ -3,6 +3,7 @@ packages/
 dsh-plugins/
 windows/
 backup/
+justfile
 README.md
 CLAUDE.md
 CLAUDE.local.md

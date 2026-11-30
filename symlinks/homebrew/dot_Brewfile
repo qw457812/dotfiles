@@ -252,6 +252,8 @@ brew "jenv"
 brew "jq"
 # Interactive environments for writing and running code
 brew "jupyterlab"
+# Handy way to save and run project-specific commands
+brew "just"
 # Open-source distributed event streaming platform
 brew "kafka"
 # Cross-platform software keyboard remapper for Linux, macOS and Windows
