@@ -160,7 +160,6 @@ return {
         cond = is_rex,
         main = "smart-splits-backend-rex",
       },
-      -- TODO: ctrl-hjkl feels laggy, `HC_QUIET_MS=0 hc server restart --fresh`
       {
         "pajecawav/smart-splits-herdr",
         pager = true,
@@ -261,16 +260,16 @@ return {
           if is_tmux then
             table.insert(backends, "smart-splits-backend-tmux")
           end
-          if is_wezterm then
-            table.insert(backends, "smart-splits-backend-wezterm")
+          if is_herdr_app then
+            table.insert(backends, "smart-splits-herdr")
+          elseif is_rex then
+            table.insert(backends, "smart-splits-backend-rex")
           elseif is_kitty then
             table.insert(backends, "smart-splits-backend-kitty")
           elseif is_ghostty then
             table.insert(backends, "smart-splits-backend-ghostty")
-          elseif is_rex then
-            table.insert(backends, "smart-splits-backend-rex")
-          elseif is_herdr_app then
-            table.insert(backends, "smart-splits-herdr")
+          elseif is_wezterm then
+            table.insert(backends, "smart-splits-backend-wezterm")
           end
           return backends
         end,

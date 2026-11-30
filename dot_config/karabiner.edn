@@ -78,8 +78,8 @@
   :open-app             "osascript -e 'tell application \"%s\" to activate'" ; slower than "open -a"
   :hs                   "open -g hammerspoon://%s" ; ~/.hammerspoon/init.lua
   :wait_seconds         "osascript -e 'delay %s'"
-  :cli_set_var          "'/Library/Application Support/org.pqrs/Karabiner-Elements/bin/karabiner_cli' --set-variables '{\"%s\":%s}'"
-  :delay_cli_set_var    "osascript -e 'delay %s' && '/Library/Application Support/org.pqrs/Karabiner-Elements/bin/karabiner_cli' --set-variables '{\"%s\":%s}'"
+  :cli_set_var          "'/Applications/Karabiner-Elements.app/Contents/Helpers/karabiner_cli' --set-variables '{\"%s\":%s}'"
+  :delay_cli_set_var    "osascript -e 'delay %s' && '/Applications/Karabiner-Elements.app/Contents/Helpers/karabiner_cli' --set-variables '{\"%s\":%s}'"
   :yabai                "PATH=/opt/homebrew/bin:$PATH yabai -m %s"}
 
  ;; https://github.com/yqrashawn/GokuRakuJoudo/blob/master/tutorial.md#simlayers

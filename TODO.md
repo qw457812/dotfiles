@@ -16,3 +16,7 @@
 ### web-search
 
 - `npm:@earendil-works/pi-radius-web-search`
+
+### Image Cap
+
+- <https://github.com/ogulcancelik/pi-extensions/blob/0b57ea52f69d0b4236f6ef85a259d34bc8f7d80b/packages/pi-anthropic-image-cap/index.ts>

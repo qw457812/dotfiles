@@ -71,6 +71,9 @@ export default class PaneNav extends View {
       passthrough = await hasProgramInForegroundGroup(info?.pid, VERTICAL_PASSTHROUGH_FALLBACK);
     }
     if (terminal && passthrough) {
+      // NOTE: ctrl-hjkl feels laggy, workaround: `HC_QUIET_MS=0 hc server restart --fresh`.
+      // TODO: Once Herdr App ships terminal.send_key (583985d), use it with ctrl-h syntax
+      // so human key forwarding skips the agent-input quiet period without HC_QUIET_MS=0.
       const result = await hc(["keys", terminal, CHORD[direction]]);
       if (result.code !== 0) throw new Error(result.stderr || "Could not forward navigation key.");
     } else {
