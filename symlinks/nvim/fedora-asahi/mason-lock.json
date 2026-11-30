@@ -17,6 +17,7 @@
   "jdtls": "v1.63.0",
   "js-debug-adapter": "v1.140.1",
   "json-lsp": "4.10.0",
+  "just-lsp": "0.12.0",
   "lua-language-server": "3.19.2",
   "luacheck": "1.1.0",
   "markdown-toc": "1.2.0",

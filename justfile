@@ -51,8 +51,13 @@ mihomo-setup:
             brew services "$action" mihomo
             ;;
         Linux)
-            # TODO: Add a Fedora Asahi branch
-            fail "This task currently only supports macOS."
+            . /etc/os-release
+            [[ ${ID:-} == fedora-asahi-remix ]] || fail "This task only supports macOS and Fedora Asahi."
+            [[ -x /usr/bin/clash-meta ]] || fail "Install Clash Meta first: sudo dnf install clash-meta"
+
+            sudo /usr/bin/clash-meta -t -f "$config" -d /var/lib/clash-meta
+            link_config /etc/clash-meta/config.yaml sudo
+            sudo systemctl enable --now clash-meta.service
             ;;
         *) fail "This task only supports macOS and Fedora Asahi." ;;
     esac

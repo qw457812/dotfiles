@@ -167,6 +167,7 @@ iputils
 irqbalance
 iwlegacy-firmware
 iwlwifi-dvm-firmware
+just
 k3b
 kaccounts-integration-qt6
 kaccounts-providers

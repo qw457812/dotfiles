@@ -140,7 +140,7 @@ return {
           pattern = "*/dot_config/mihomo/encrypted_private_config.yaml.tmpl.age",
           callback = U.debounce_wrap(500, function()
             -- On Fedora Asahi, the unit runs `clash-meta -f /etc/clash-meta/config.yaml -d /var/lib/clash-meta`.
-            -- The `-f` path is set up manually with `sudo ln -sf ~/.config/mihomo/config.yaml /etc/clash-meta/config.yaml`.
+            -- The `-f` path is set up with `sudo ln -sf ~/.config/mihomo/config.yaml /etc/clash-meta/config.yaml`.
             local data_dir = "/var/lib/clash-meta"
             if vim.g.user_is_macos then
               local prefix = U.path.HOMEBREW_PREFIX
