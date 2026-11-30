@@ -134,12 +134,25 @@ return {
         })
       end
 
-      if vim.g.user_is_asahi and vim.fn.executable("clash-meta") == 1 then
+      local mihomo = vim.g.user_is_macos and "mihomo" or vim.g.user_is_asahi and "clash-meta"
+      if mihomo and vim.fn.executable(mihomo) == 1 then
         vim.api.nvim_create_autocmd("BufWritePost", {
           pattern = "*/dot_config/mihomo/encrypted_private_config.yaml.tmpl.age",
           callback = U.debounce_wrap(500, function()
-            -- The Fedora unit runs `clash-meta -f /etc/clash-meta/config.yaml -d /var/lib/clash-meta`, and that
-            -- `-f` path is a manual `sudo ln -sf ~/.config/mihomo/config.yaml /etc/clash-meta/config.yaml`
+            -- On Fedora Asahi, the unit runs `clash-meta -f /etc/clash-meta/config.yaml -d /var/lib/clash-meta`.
+            -- The `-f` path is set up manually with `sudo ln -sf ~/.config/mihomo/config.yaml /etc/clash-meta/config.yaml`.
+            local data_dir = "/var/lib/clash-meta"
+            if vim.g.user_is_macos then
+              local prefix = U.path.HOMEBREW_PREFIX
+              if not prefix then
+                LazyVim.error("Failed to get the Homebrew prefix", { title = "Mihomo" })
+                return
+              end
+              -- On macOS, the Homebrew LaunchAgent runs `mihomo -d /opt/homebrew/etc/mihomo` on Apple Silicon.
+              -- `ln -s ~/.config/mihomo/config.yaml "$(brew --prefix)/etc/mihomo/config.yaml"`
+              data_dir = prefix .. "/etc/mihomo"
+            end
+
             local config = vim
               .system({
                 "chezmoi",
@@ -154,12 +167,12 @@ return {
 
             local check = vim
               .system({
-                "clash-meta",
+                mihomo,
                 "-t",
                 "-f",
                 "/dev/stdin",
                 "-d",
-                "/var/lib/clash-meta",
+                data_dir,
               }, { stdin = config.stdout, text = true })
               :wait()
             if check.code ~= 0 then

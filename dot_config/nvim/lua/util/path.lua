@@ -30,6 +30,19 @@ M.CONFIG = M.CHEZMOI and M.CHEZMOI .. "/dot_config/nvim" or vim.fn.stdpath("conf
 
 M.LAZYVIM = LazyVim.get_plugin_path("LazyVim")
 
+M.HOMEBREW_PREFIX = (function()
+  local prefix = vim.env.HOMEBREW_PREFIX
+  if prefix and prefix ~= "" then
+    return prefix
+  end
+  if vim.fn.executable("brew") ~= 1 then
+    return
+  end
+  local res = vim.system({ "brew", "--prefix" }, { text = true }):wait()
+  prefix = vim.trim(res.stdout or "")
+  return res.code == 0 and prefix ~= "" and prefix or nil
+end)()
+
 --- Replace home directory with '~'
 --- https://github.com/nvim-mini/mini.files/blob/10ed64157ec45f176decefbdb0e2ba10cccd187f/lua/mini/files.lua#L2365
 --- https://github.com/ibhagwan/fzf-lua/blob/769b6636af07ea4587e6c06067d8fe9fb0629390/lua/fzf-lua/path.lua#L253
