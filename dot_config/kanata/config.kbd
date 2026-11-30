@@ -7,7 +7,7 @@
 )
 
 (defsrc
-  spc v m f j k scln lmet lalt rmet l ,
+  spc v m f j k scln lmet lalt rmet l , s
 )
 
 (defalias
@@ -24,13 +24,13 @@
   ;; Preserve right Super; KDE handles Ctrl+Alt+Shift+Meta+U/K/H/L/B/S.
   ;; Use letters to avoid Apple/XKB function-key and multimedia mappings.
   launcher (multi rmet (layer-while-held launcher))
-  ;; Other standard keys resolve to plain f; only j activates f-mode.
+  ;; Other standard keys resolve to plain f; only j and s activate f-mode.
   ;; Unlike ordinary tap-hold, waiting alone does not activate the layer.
   f-layer (tap-hold-except-keys 250 250 f (layer-while-held f-mode)
     (esc f1 f2 f3 f4 f5 f6 f7 f8 f9 f10 f11 f12
      grv 1 2 3 4 5 6 7 8 9 0 - = bspc
      tab q w e r t y u i o p [ ] bksl
-     caps a s d f g h k l scln '
+     caps a d f g h k l scln '
      lsft z x c v b n m , . / rsft
      lctl lmet lalt spc ralt rmet rctl
      ins del home end pgup pgdn left down up rght))
@@ -39,15 +39,16 @@
 )
 
 (deflayer base
-  @space-shift @v-ctrl @m-ctrl @f-layer j k @semicolon @cmd-alone @option-alone @launcher l ,
+  @space-shift @v-ctrl @m-ctrl @f-layer j k @semicolon @cmd-alone @option-alone @launcher l , s
 )
 
 (deflayer f-mode
-  _ _ _ _ bspc _ _ _ _ _ _ _
+  ;; KDE Spectacle: capture a rectangular region.
+  _ _ _ _ bspc _ _ _ _ _ _ _ M-S-prnt
 )
 
 (deflayer launcher
-  C-A-S-b _ _ _ C-A-S-u C-A-S-h C-A-S-l _ _ _ C-A-S-k C-A-S-s
+  C-A-S-b _ _ _ C-A-S-u C-A-S-h C-A-S-l _ _ _ C-A-S-k C-A-S-s _
 )
 
 ;; Match the original Goku profile's 30 ms simultaneous-key window.
