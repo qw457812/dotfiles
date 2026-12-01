@@ -1,0 +1,90 @@
+#!/usr/bin/env fish
+
+function usage
+    printf '%s\n' 'Usage: win [<app>|status|stop]' \
+        '  win         Start Windows if needed and connect using WIN_USER and WIN_PASS' \
+        '  win <app>   Open a Windows program or path as a RemoteApp (e.g. win pwsh)' \
+        '  win status  Show the Windows container state' \
+        '  win stop    Shut down the Windows container'
+end
+
+function wait_for_boot
+    set -l started_at (command podman container inspect --format '{{.State.StartedAt.Format "2006-01-02T15:04:05.999999999Z07:00"}}' windows)
+    or return $status
+
+    echo 'Waiting for Windows to start...'
+    for attempt in (seq 120)
+        if command podman logs --since "$started_at" windows 2>&1 | string match --quiet '*Windows started successfully*'
+            return 0
+        end
+        sleep 1
+    end
+    echo 'win: Windows did not report a successful boot; check podman logs windows' >&2
+    return 1
+end
+
+if test (count $argv) -gt 1
+    usage >&2
+    exit 2
+end
+
+switch "$argv[1]"
+    case -h --help
+        usage
+    case status
+        command podman container inspect --format '{{.State.Status}}' windows
+    case stop
+        command podman stop --time 120 windows
+    case '-*'
+        usage >&2
+        exit 2
+    case '*'
+        set -l app "$argv[1]"
+        set -l app_args
+        if test -n "$app"
+            if string match -q -- '*,*' "$app"
+                echo 'win: app names and paths cannot contain commas' >&2
+                exit 2
+            end
+            set -l app_name (string replace -ar '^.*[/\\\\]|^\|\||(?i:\.exe)$' '' -- "$app")
+            set app_args "/app:program:$app,name:$app_name"
+        end
+
+        if test -z "$WIN_USER"; or test -z "$WIN_PASS"
+            echo 'win: export WIN_USER and WIN_PASS before connecting' >&2
+            exit 1
+        end
+        set -gu WIN_PASS "$WIN_PASS"
+
+        if test -z "$WAYLAND_DISPLAY"; and test -z "$DISPLAY"; and not set -q SSH_CONNECTION; and test -n "$XDG_RUNTIME_DIR"
+            set -l wayland_display (command systemctl --user show-environment 2>/dev/null | string replace -rf '^WAYLAND_DISPLAY=(.+)$' '$1')
+            if test -n "$wayland_display"; and test -S "$XDG_RUNTIME_DIR/$wayland_display"
+                set -gx WAYLAND_DISPLAY "$wayland_display"
+            end
+        end
+
+        set -l client xfreerdp
+        if test -n "$WAYLAND_DISPLAY"; and command -q sdl-freerdp
+            set client sdl-freerdp
+            set -gx SDL_VIDEO_DRIVER wayland
+        else if test -z "$DISPLAY"
+            echo 'win: no usable display; run from a graphical session with sdl-freerdp (Wayland) or xfreerdp (X11)' >&2
+            exit 1
+        end
+        if not command -q "$client"
+            echo "win: $client is required to open the desktop" >&2
+            exit 1
+        end
+
+        set -l state (command podman container inspect --format '{{.State.Status}}' windows)
+        or exit $status
+        if test "$state" != running
+            command podman start windows
+            or exit $status
+            wait_for_boot
+            or exit $status
+        end
+
+        builtin printf '%s\n' "$WIN_PASS" | command "$client" "/u:$WIN_USER" \
+            /v:127.0.0.1:3389 /from-stdin:force /cert:tofu /proxy:ignore +dynamic-resolution $app_args
+end

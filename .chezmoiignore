@@ -34,6 +34,7 @@ Library/
 .config/fcitx5/
 .local/share/fcitx5/
 .local/share/applications/kanata-focus-*.desktop
+.local/share/applications/windows-*.desktop
 .local/bin/kde-focus-or-launch
 .config/systemd/user/kanata.service
 {{ end }}

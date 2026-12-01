@@ -1,0 +1,11 @@
+[Desktop Entry]
+Type=Application
+Name=企业微信 (Windows)
+Comment=Open WeCom as a Windows RemoteApp
+Exec="{{ .chezmoi.sourceDir }}/windows/bin/win" "C:\\\\Program Files (x86)\\\\WXWork\\\\WXWork.exe"
+TryExec={{ .chezmoi.sourceDir }}/windows/bin/win
+Icon=mail-message
+Terminal=false
+StartupNotify=false
+Categories=Network;InstantMessaging;
+Keywords=WeCom;WXWork;企业微信;

@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Application
+Name=Windows PowerShell
+Comment=Open PowerShell 7 as a Windows RemoteApp
+Exec="{{ .chezmoi.sourceDir }}/windows/bin/win" pwsh
+TryExec={{ .chezmoi.sourceDir }}/windows/bin/win
+Icon=utilities-terminal
+Terminal=false
+StartupNotify=false
+Categories=System;TerminalEmulator;

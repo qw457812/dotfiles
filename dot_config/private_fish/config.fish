@@ -9,6 +9,9 @@ else
 end
 fish_add_path -g ~/.local/share/bob/nvim-bin
 fish_add_path -g ~/.local/bin
+if test (uname) = Linux; and not set -q TERMUX_VERSION
+    fish_add_path -g ~/.local/share/chezmoi/windows/bin
+end
 fish_add_path -g ~/.opencode/bin
 fish_add_path -g "$HOME/Library/Application Support/JetBrains/Toolbox/scripts"
 fish_add_path -g "$HOME/Library/Application Support/Coursier/bin" # scalafmt
