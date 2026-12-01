@@ -138,6 +138,14 @@ mihomo-setup:
         *) fail "This task only supports macOS and Fedora Asahi." ;;
     esac
 
-# Provision vps2 over SSH.
+# Configure system defaults and deploy Xray on vps2.
 vps2-setup:
-    ansible-playbook -i servers/inventory.ini servers/xray.yml --limit vps2
+    ansible-playbook -i servers/inventory.ini servers/playbook.yml --limit vps2
+
+# Configure only the vps2 system defaults.
+vps2-system:
+    ansible-playbook -i servers/inventory.ini servers/playbook.yml --limit vps2 --tags system
+
+# Deploy only Xray on vps2.
+vps2-xray:
+    ansible-playbook -i servers/inventory.ini servers/playbook.yml --limit vps2 --tags xray

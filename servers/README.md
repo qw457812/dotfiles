@@ -6,27 +6,32 @@ VPS, establish SSH access first (for example, with a provider-provisioned key).
 
 ```sh
 ansible -i servers/inventory.ini xray -m ansible.builtin.ping
-ansible-playbook -i servers/inventory.ini servers/xray.yml --syntax-check
+ansible-playbook -i servers/inventory.ini servers/playbook.yml --syntax-check
 ```
 
 Before deploying, confirm the A record for `vps2.jkdf.us.kg` points directly to
 the VPS and that the provider firewall allows TCP 443. The service listens on
-IPv4 only. The REALITY target is set in `host_vars/vps2.yml`. Before changing
-it, verify TLS 1.3 and HTTP/2 from the VPS. Xray forwards unauthenticated
+IPv4 only. The Xray endpoint and REALITY target are set in `host_vars/vps2.yml`.
+Before changing the target, verify TLS 1.3 and HTTP/2 from the VPS. Xray forwards unauthenticated
 connections to this target; avoid a broadly shared CDN endpoint.
 
 ```sh
-just vps2-setup
+just vps2-setup   # system defaults and Xray
+just vps2-system  # system defaults only
+just vps2-xray    # Xray only
 ```
 
-The playbook validates the new config before replacing it and restarts Xray
+The inventory assigns system tasks to `[vps]` and Xray tasks to `[xray]`.
+Each recipe limits execution to `vps2`.
+
+The Xray play validates the new config before replacing it and restarts Xray
 only if the service inputs change. After deployment, test with Mihomo from
 outside the VPS, then run the play again and check that the service PID is
 unchanged.
 
-The playbook sets BBR and `fq` as system defaults. Changing the default queue
-does not replace an active interface's queue; verify with `tc qdisc show dev
-eth0` after a reboot or a planned queue reset.
+The system play sets BBR and `fq` as defaults. Changing the default queue does
+not replace an active interface's queue. Run `tc qdisc show dev eth0` after a
+reboot or a planned queue reset to verify the active queue.
 
 For Mihomo, put only the UUID, public key, short ID, and connection settings in
 the existing age-encrypted client template. Use `vps2.jkdf.us.kg` as `server`,

@@ -1,7 +1,47 @@
 ---
-- name: Deploy Xray on vps2
+- name: Configure VPS system defaults
+  hosts: vps
+  become: true
+  tags: [system]
+  vars:
+    vps_sysctl_file: /etc/sysctl.d/90-vps-network.conf
+    vps_sysctls:
+      net.ipv4.tcp_congestion_control: bbr
+      net.core.default_qdisc: fq
+  tasks:
+    - name: Require Debian for the system baseline
+      ansible.builtin.assert:
+        that:
+          - ansible_facts.distribution == 'Debian'
+
+    - name: Write managed sysctl defaults
+      ansible.builtin.copy:
+        dest: "{{ vps_sysctl_file }}"
+        content: |
+          {% for name, value in vps_sysctls.items() %}
+          {{ name }} = {{ value }}
+          {% endfor %}
+        owner: root
+        group: root
+        mode: "0644"
+
+    - name: Read live sysctl values
+      ansible.builtin.command:
+        argv: "{{ ['/usr/sbin/sysctl', '-n'] + (vps_sysctls.keys() | list) }}"
+      register: live_sysctls
+      changed_when: false
+      check_mode: false
+
+    - name: Apply managed sysctl defaults
+      ansible.builtin.command:
+        argv: [/usr/sbin/sysctl, -p, "{{ vps_sysctl_file }}"]
+      changed_when: true
+      when: live_sysctls.stdout_lines != (vps_sysctls.values() | map('string') | list)
+
+- name: Deploy Xray
   hosts: xray
   become: true
+  tags: [xray]
   vars:
     xray_version: v26.11.9
     xray_archive_checksum: sha256:b651f7e1d9966ee2c1b1ee1bf8b52c72771824d3065dce96bbc8bcc19ed95f82
@@ -9,7 +49,6 @@
     xray_binary: "{{ xray_release_dir }}/xray"
     xray_config_dir: /etc/xray
     xray_identity_path: "{{ xray_config_dir }}/identity.json"
-    xray_endpoint: vps2.jkdf.us.kg
 
   pre_tasks:
     - name: Check host and require a separate REALITY target
@@ -17,9 +56,10 @@
         that:
           - ansible_facts.distribution == 'Debian'
           - ansible_facts.architecture == 'x86_64'
+          - (xray_endpoint | default('')) is match('^[A-Za-z0-9-]+(?:[.][A-Za-z0-9-]+)+$')
           - (xray_reality_target | default('')) is match('^[A-Za-z0-9-]+(?:[.][A-Za-z0-9-]+)+$')
-          - xray_reality_target != xray_endpoint
-        fail_msg: Use Debian x86_64 and pass a separate TLS hostname as xray_reality_target.
+          - xray_reality_target | lower != xray_endpoint | lower
+        fail_msg: Use Debian x86_64 and configure distinct xray_endpoint and xray_reality_target hostnames.
 
   tasks:
     - name: Install archive extraction dependency
@@ -88,16 +128,19 @@
           ansible.builtin.command:
             argv: ["{{ xray_binary }}", x25519]
           register: xray_keypair
+          changed_when: false
 
         - name: Generate VLESS UUID
           ansible.builtin.command:
             argv: ["{{ xray_binary }}", uuid]
           register: xray_uuid
+          changed_when: false
 
         - name: Generate REALITY short ID
           ansible.builtin.command:
             argv: [/usr/bin/python3, -c, "import secrets; print(secrets.token_hex(8))"]
           register: xray_short_id
+          changed_when: false
 
         - name: Extract the pinned Xray release's key fields
           ansible.builtin.set_fact:
@@ -113,7 +156,13 @@
         - name: Store the identity without replacing a prior identity
           ansible.builtin.copy:
             dest: "{{ xray_identity_path }}"
-            content: "{{ {'uuid': xray_uuid.stdout, 'private_key': xray_private_key, 'public_key': xray_public_key, 'short_id': xray_short_id.stdout} | to_nice_json }}\n"
+            content: |
+              {{ {
+                'uuid': xray_uuid.stdout,
+                'private_key': xray_private_key,
+                'public_key': xray_public_key,
+                'short_id': xray_short_id.stdout
+              } | to_nice_json }}
             owner: root
             group: root
             mode: "0600"
@@ -167,29 +216,3 @@
         host: 127.0.0.1
         port: 443
         timeout: 10
-
-    - name: Set BBR and fq defaults
-      ansible.builtin.copy:
-        dest: /etc/sysctl.d/90-xray-tcp.conf
-        content: |
-          net.ipv4.tcp_congestion_control = bbr
-          net.core.default_qdisc = fq
-        owner: root
-        group: root
-        mode: "0644"
-
-    - name: Read live TCP and queue defaults
-      ansible.builtin.command:
-        argv:
-          - /usr/sbin/sysctl
-          - -n
-          - net.ipv4.tcp_congestion_control
-          - net.core.default_qdisc
-      register: xray_tcp_defaults
-      changed_when: false
-      check_mode: false
-
-    - name: Apply the managed TCP and queue defaults
-      ansible.builtin.command:
-        argv: [/usr/sbin/sysctl, -p, /etc/sysctl.d/90-xray-tcp.conf]
-      when: xray_tcp_defaults.stdout_lines != ['bbr', 'fq']
