@@ -10,6 +10,7 @@ akregator
 alsa-ucm
 alsa-ucm-asahi
 alsa-utils
+ansible-core
 aria2
 ark
 asahi-fwupdate

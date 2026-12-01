@@ -1,5 +1,7 @@
 {
   "actionlint": "v1.7.12",
+  "ansible-language-server": "26.6.0",
+  "ansible-lint": "26.11.1",
   "basedpyright": "1.40.2",
   "bash-language-server": "5.8.1",
   "biome": "2.6.9",
