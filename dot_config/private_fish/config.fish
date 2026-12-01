@@ -271,7 +271,6 @@ abbr bi 'brew info'
 abbr bI 'brew install'
 abbr bl 'brew list | fzf'
 abbr bs 'brew search'
-abbr bbd 'brew bundle dump --global --force'
 
 # npm
 abbr npmig 'npm i -g'
@@ -337,9 +336,8 @@ if set -q TERMUX_VERSION
     # for uv
     set -gx ANDROID_API_LEVEL (command getprop ro.build.version.sdk)
 
-    alias pkgbackup 'apt-mark showmanual >(chezmoi source-path)/backup/termux-packages'
-    abbr pkgu 'pkg update && pkg upgrade && pkgbackup'
-    abbr pkgi --set-cursor 'pkg install % && pkgbackup'
+    abbr pkgu 'pkg upgrade'
+    abbr pkgi 'pkg install'
     abbr pkgs 'pkg search'
     abbr pkgl 'pkg list-installed'
     abbr open termux-open

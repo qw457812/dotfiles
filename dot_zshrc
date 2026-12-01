@@ -446,7 +446,7 @@ if [[ -v TERMUX_VERSION ]]; then
     command man "$@" | eval ${MANPAGER}
   }
 
-  alias pkgu='pkg update && pkg upgrade'
+  alias pkgu='pkg upgrade'
   alias pkgi='pkg install'
   alias pkgs='pkg search'
   alias pkgl='pkg list-installed'

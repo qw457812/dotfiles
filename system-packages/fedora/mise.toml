@@ -1,0 +1,39 @@
+[bootstrap.dnf.repos]
+ghostty = { copr = "scottames/ghostty" }
+lazygit = { copr = "dejan/lazygit" }
+mise = { copr = "jdxcode/mise" }
+nerd-fonts = { copr = "jhuang6451/nerd-fonts" }
+starship = { copr = "atim/starship" }
+v2raya = { copr = "zhullyb/v2rayA" }
+yazi = { copr = "lihaohong/yazi" }
+
+[bootstrap.packages]
+"dnf:age" = "latest"
+"dnf:ansible-core" = "latest"
+"dnf:bat" = "latest"
+"dnf:chezmoi" = "latest"
+"dnf:clash-meta" = "latest"
+"dnf:fcitx5-chinese-addons" = "latest"
+"dnf:fcitx5-rime" = "latest"
+"dnf:fd-find" = "latest"
+"dnf:fish" = "latest"
+"dnf:fzf" = "latest"
+"dnf:gh" = "latest"
+"dnf:ghostty" = "latest"
+"dnf:git" = "latest"
+"dnf:git-delta" = "latest"
+"dnf:jq" = "latest"
+"dnf:just" = "latest"
+"dnf:kdotool" = "latest"
+"dnf:kitty" = "latest"
+"dnf:lazygit" = "latest"
+"dnf:librime-lua" = "latest"
+"dnf:maple-mono-normal-nf-cn" = "latest"
+"dnf:mise" = "latest"
+"dnf:neovim" = "latest"
+"dnf:ripgrep" = "latest"
+"dnf:starship" = "latest"
+"dnf:tmux" = "latest"
+"dnf:v2ray" = "latest"
+"dnf:v2raya" = "latest"
+"dnf:yazi" = "latest"

@@ -1,6 +1,14 @@
 _default:
     @just --list
 
+# Install the system packages declared for this machine.
+packages:
+    @bash system-packages/manage.sh install
+
+# Record this machine's package inventory without installing anything.
+packages-snapshot:
+    @bash system-packages/manage.sh snapshot
+
 # Install Ansible Core in a dedicated Termux virtual environment.
 ansible-setup:
     #!/usr/bin/env bash
