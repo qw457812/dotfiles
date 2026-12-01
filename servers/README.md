@@ -24,6 +24,10 @@ only if the service inputs change. After deployment, test with Mihomo from
 outside the VPS, then run the play again and check that the service PID is
 unchanged.
 
+The playbook sets BBR and `fq` as system defaults. Changing the default queue
+does not replace an active interface's queue; verify with `tc qdisc show dev
+eth0` after a reboot or a planned queue reset.
+
 For Mihomo, put only the UUID, public key, short ID, and connection settings in
 the existing age-encrypted client template. Use `vps2.jkdf.us.kg` as `server`,
 the verified target as `servername`, and

@@ -167,3 +167,29 @@
         host: 127.0.0.1
         port: 443
         timeout: 10
+
+    - name: Set BBR and fq defaults
+      ansible.builtin.copy:
+        dest: /etc/sysctl.d/90-xray-tcp.conf
+        content: |
+          net.ipv4.tcp_congestion_control = bbr
+          net.core.default_qdisc = fq
+        owner: root
+        group: root
+        mode: "0644"
+
+    - name: Read live TCP and queue defaults
+      ansible.builtin.command:
+        argv:
+          - /usr/sbin/sysctl
+          - -n
+          - net.ipv4.tcp_congestion_control
+          - net.core.default_qdisc
+      register: xray_tcp_defaults
+      changed_when: false
+      check_mode: false
+
+    - name: Apply the managed TCP and queue defaults
+      ansible.builtin.command:
+        argv: [/usr/sbin/sysctl, -p, /etc/sysctl.d/90-xray-tcp.conf]
+      when: xray_tcp_defaults.stdout_lines != ['bbr', 'fq']
