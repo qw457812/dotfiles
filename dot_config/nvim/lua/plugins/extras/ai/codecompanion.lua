@@ -15,7 +15,7 @@ end
 return {
   {
     "olimorris/codecompanion.nvim",
-    cmd = "CodeCompanion",
+    cmd = { "CodeCompanion", "CodeCompanionCLI" },
     keys = {
       {
         "<leader>am",
@@ -72,6 +72,14 @@ return {
       },
       { "<leader>anp", "<cmd>CodeCompanionChat adapter=pi<CR>", desc = "Pi ACP", mode = { "n", "x" } },
       { "<leader>anw", "<cmd>CodeCompanionChat adapter=neuralwatt<CR>", desc = "Neuralwatt", mode = { "n", "x" } },
+      {
+        "<leader>anl",
+        function()
+          require("codecompanion").cli({ prompt = true })
+        end,
+        desc = "CLI Prompt (Pi)",
+        mode = { "n", "x" },
+      },
     },
     opts = {
       adapters = {
@@ -237,6 +245,25 @@ return {
             scroll_chat_down       = { modes = { n = "J", i = "<C-f>" } },
             scroll_chat_up         = { modes = { n = "K", i = "<C-b>" } },
             _btw                   = { modes = { n = "<localleader>B" } },
+          },
+        },
+        cli = {
+          agent = "pi",
+          agents = {
+            pi = {
+              cmd = "env",
+              args = {
+                "MANPAGER=col -bx",
+                "__AI_AGENT=pi",
+                "NVIM_FLATTEN_NEST=1",
+                "pi",
+              },
+              resume_args = { "--continue" },
+              description = "Pi CLI",
+            },
+          },
+          opts = {
+            auto_insert = true,
           },
         },
         shared = {
