@@ -1,0 +1,23 @@
+---
+- name: Read the UFW status
+  ansible.builtin.command:
+    argv: [/usr/sbin/ufw, status]
+  environment:
+    LC_ALL: C
+  register: ufw_status
+  changed_when: false
+  check_mode: false
+
+- name: Require an active UFW policy
+  ansible.builtin.assert:
+    that:
+      - "ufw_status.stdout_lines | first == 'Status: active'"
+    fail_msg: Refusing to change firewall rules while UFW is inactive.
+
+- name: Allow inbound Xray TCP traffic
+  community.general.ufw:
+    rule: allow
+    direction: in
+    port: "{{ xray_listen_port | string }}"
+    proto: tcp
+    comment: Xray

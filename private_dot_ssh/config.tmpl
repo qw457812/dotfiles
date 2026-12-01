@@ -2,10 +2,6 @@
 Include ~/.colima/ssh_config
 {{- end }}
 
-Host vps2
-  HostName 43.165.129.102
-  User root
-
 Host *
   AddKeysToAgent yes
   ServerAliveInterval 15
@@ -17,6 +13,10 @@ Host *
 {{- end }}
 
 Include config.local
+
+Host vps
+  HostName 43.165.129.102
+  User root
 
 {{ if eq .chezmoi.os "linux" }}
 # https://github.com/qw457812/dotfiles/blob/7daf02631a7137ea2ebb1df88d2de0b4c23d2213/windows/docker-compose.yml#L22

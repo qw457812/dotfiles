@@ -1,6 +1,6 @@
 ---
 - name: Configure VPS system defaults
-  hosts: vps
+  hosts: servers
   become: true
   tags: [system]
   vars:
@@ -211,8 +211,21 @@
         enabled: true
         state: started
 
-    - name: Verify Xray listens on TCP 443
+    - name: Verify the Xray listener is reachable
       ansible.builtin.wait_for:
         host: 127.0.0.1
-        port: 443
+        port: "{{ xray_listen_port }}"
         timeout: 10
+
+- name: Configure Xray firewall access
+  hosts: xray
+  gather_facts: false
+  become: true
+  tasks:
+    - name: Apply the Xray firewall rule
+      ansible.builtin.include_tasks:
+        file: tasks/xray_firewall.yml
+        apply:
+          tags: [firewall]
+      when: "'firewall' in ansible_run_tags"
+      tags: [never, firewall]
