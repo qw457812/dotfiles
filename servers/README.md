@@ -46,6 +46,11 @@ Hosts with `vps_swap_size_mib` get an active `/swapfile` and an `/etc/fstab`
 entry. `vps` uses 1024 MiB. The playbook never replaces or resizes an existing
 file and leaves `vm.swappiness` unchanged. Verify with `swapon --show`.
 
+The system play enables daily package list refreshes and unattended upgrades
+only from the Debian security suite. Automatic reboots are disabled. On the
+VPS, check the schedule with `systemctl list-timers 'apt-daily*'` and simulate
+an upgrade with `sudo unattended-upgrade --dry-run`.
+
 For Mihomo, put only the UUID, public key, short ID, and connection settings in
 the existing age-encrypted client template. Use `vps.jkdf.us.kg` as `server`,
 the verified target as `servername`, and

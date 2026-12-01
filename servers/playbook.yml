@@ -14,6 +14,41 @@
         that:
           - ansible_facts.distribution == 'Debian'
 
+    - name: Require a security-only policy before installing unattended-upgrades
+      ansible.builtin.copy:
+        dest: /etc/apt/apt.conf.d/90-vps-security-updates
+        owner: root
+        group: root
+        mode: "0644"
+        content: |
+          #clear Unattended-Upgrade::Allowed-Origins;
+          #clear Unattended-Upgrade::Origins-Pattern;
+          Unattended-Upgrade::Origins-Pattern {
+              "origin=Debian,codename=${distro_codename}-security,label=Debian-Security";
+          };
+          Unattended-Upgrade::Automatic-Reboot "false";
+          APT::Periodic::Enable "1";
+          APT::Periodic::Update-Package-Lists "1";
+          APT::Periodic::Unattended-Upgrade "1";
+        validate: /usr/bin/apt-config -c %s shell periodic APT::Periodic::Unattended-Upgrade
+
+    - name: Install unattended-upgrades
+      ansible.builtin.apt:
+        name: unattended-upgrades
+        state: present
+        install_recommends: false
+        update_cache: true
+        cache_valid_time: 86400
+
+    - name: Enable daily APT timers
+      ansible.builtin.systemd_service:
+        name: "{{ item }}"
+        enabled: true
+        state: started
+      loop:
+        - apt-daily.timer
+        - apt-daily-upgrade.timer
+
     - name: Write managed sysctl defaults
       ansible.builtin.copy:
         dest: "{{ vps_sysctl_file }}"
