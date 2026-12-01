@@ -1,3 +1,4 @@
 ---
+vps_swap_size_mib: 1024
 xray_endpoint: vps.jkdf.us.kg
 xray_reality_target: www.garena.sg

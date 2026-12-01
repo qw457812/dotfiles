@@ -1,0 +1,96 @@
+---
+- name: Inspect /swapfile
+  ansible.builtin.stat:
+    path: /swapfile
+    get_checksum: false
+    get_mime: false
+    get_attributes: false
+  register: swapfile
+
+- name: Require an existing swap file to match the requested size and permissions
+  ansible.builtin.assert:
+    that:
+      - swapfile.stat.isreg
+      - swapfile.stat.uid == 0
+      - swapfile.stat.gid == 0
+      - swapfile.stat.mode == '0600'
+      - swapfile.stat.size == (vps_swap_size_mib | int) * 1024 * 1024
+    fail_msg: Refusing to replace, resize, or change permissions on an existing /swapfile.
+  when: swapfile.stat.exists
+
+- name: Verify the existing swap signature
+  ansible.builtin.command:
+    argv: [/usr/sbin/blkid, -p, -s, TYPE, -o, value, /swapfile]
+  register: swap_signature
+  changed_when: false
+  check_mode: false
+  failed_when: swap_signature.rc != 0 or swap_signature.stdout != 'swap'
+  when: swapfile.stat.exists
+
+- name: Check for a boot entry for /swapfile
+  ansible.builtin.command:
+    argv: [/usr/bin/findmnt, --fstab, --noheadings, --raw, --output, FSTYPE, --source, /swapfile]
+  register: swap_fstab
+  changed_when: false
+  check_mode: false
+  failed_when: swap_fstab.rc not in [0, 1] or (swap_fstab.rc == 0 and swap_fstab.stdout_lines != ['swap'])
+
+- name: Initialize a new swap file without replacing an existing file
+  when: not swapfile.stat.exists and not ansible_check_mode
+  block:
+    - name: Require ext4 for swap file creation
+      ansible.builtin.command:
+        argv: [/usr/bin/findmnt, --noheadings, --output, FSTYPE, --target, /]
+      register: swap_filesystem
+      changed_when: false
+      failed_when: swap_filesystem.rc != 0 or swap_filesystem.stdout != 'ext4'
+
+    - name: Create a private temporary file on the root filesystem
+      ansible.builtin.tempfile:
+        path: /
+        state: file
+        prefix: .swapfile.
+      register: swap_temp
+
+    - name: Allocate swap space without holes
+      ansible.builtin.command:
+        argv: [/usr/bin/dd, if=/dev/zero, "of={{ swap_temp.path }}", bs=1M, "count={{ vps_swap_size_mib }}", status=none]
+      changed_when: true
+
+    - name: Initialize the swap signature
+      ansible.builtin.command:
+        argv: [/usr/sbin/mkswap, "{{ swap_temp.path }}"]
+      changed_when: true
+
+    - name: Install the initialized swap file atomically
+      ansible.builtin.command:
+        argv: [/usr/bin/ln, -T, --, "{{ swap_temp.path }}", /swapfile]
+      changed_when: true
+  always:
+    - name: Remove the temporary swap file name
+      ansible.builtin.file:
+        path: "{{ swap_temp.path }}"
+        state: absent
+      when: swap_temp.path is defined
+
+- name: Read active swap devices
+  ansible.builtin.command:
+    argv: [/usr/sbin/swapon, "--show=NAME", --noheadings, --raw]
+  register: active_swap
+  changed_when: false
+  check_mode: false
+
+- name: Activate /swapfile
+  ansible.builtin.command:
+    argv: [/usr/sbin/swapon, /swapfile]
+  changed_when: true
+  when: "'/swapfile' not in active_swap.stdout_lines"
+
+- name: Enable /swapfile at boot if not already configured
+  ansible.builtin.lineinfile:
+    path: /etc/fstab
+    line: /swapfile none swap sw 0 0
+    backup: true
+    validate: /usr/bin/findmnt --verify --tab-file %s
+  when: swap_fstab.rc == 1
+  notify: Reload systemd after updating fstab

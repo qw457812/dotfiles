@@ -42,6 +42,10 @@ The system play sets BBR and `fq` as defaults. Changing the default queue does
 not replace an active interface's queue. Run `tc qdisc show` after a reboot
 or a planned queue reset to verify the active queue.
 
+Hosts with `vps_swap_size_mib` get an active `/swapfile` and an `/etc/fstab`
+entry. `vps` uses 1024 MiB. The playbook never replaces or resizes an existing
+file and leaves `vm.swappiness` unchanged. Verify with `swapon --show`.
+
 For Mihomo, put only the UUID, public key, short ID, and connection settings in
 the existing age-encrypted client template. Use `vps.jkdf.us.kg` as `server`,
 the verified target as `servername`, and

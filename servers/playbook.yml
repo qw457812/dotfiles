@@ -38,6 +38,15 @@
       changed_when: true
       when: live_sysctls.stdout_lines != (vps_sysctls.values() | map('string') | list)
 
+    - name: Configure the host's swap file
+      ansible.builtin.import_tasks: tasks/swap.yml
+      when: (vps_swap_size_mib | default(0) | int) > 0
+
+  handlers:
+    - name: Reload systemd after updating fstab
+      ansible.builtin.systemd_service:
+        daemon_reload: true
+
 - name: Deploy Xray
   hosts: xray
   become: true
