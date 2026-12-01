@@ -18,6 +18,10 @@ Host vps
   HostName 43.165.129.102
   User root
 
+Host tmp
+  HostName 45.32.23.104
+  User root
+
 {{ if eq .chezmoi.os "linux" }}
 # https://github.com/qw457812/dotfiles/blob/7daf02631a7137ea2ebb1df88d2de0b4c23d2213/windows/docker-compose.yml#L22
 Host win-vm
