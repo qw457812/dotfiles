@@ -17,13 +17,16 @@ connections to this target; avoid a broadly shared CDN endpoint.
 
 ```sh
 just vps-setup     # system defaults and Xray
-just vps-system    # system defaults only
-just vps-xray      # Xray only
 just vps-firewall  # allow Xray through the existing UFW policy
 ```
 
 The inventory assigns system tasks to `[servers]` and Xray tasks to `[xray]`.
-Each recipe limits execution to `vps`.
+Each recipe limits execution to `vps`. To run only one part of the setup, use
+`--tags system` or `--tags xray` directly, for example:
+
+```sh
+ansible-playbook -i servers/inventory.ini servers/playbook.yml --limit vps --tags xray
+```
 
 Only `just vps-firewall` installs the UFW collection and explicitly applies the
 inbound Xray TCP rule. It requires UFW to be active and does not change the

@@ -142,14 +142,6 @@ mihomo-setup:
 vps-setup:
     ansible-playbook -i servers/inventory.ini servers/playbook.yml --limit vps
 
-# Configure only the vps system defaults.
-vps-system:
-    ansible-playbook -i servers/inventory.ini servers/playbook.yml --limit vps --tags system
-
-# Deploy only Xray on vps.
-vps-xray:
-    ansible-playbook -i servers/inventory.ini servers/playbook.yml --limit vps --tags xray
-
 # Allow inbound Xray traffic through the existing UFW policy on vps.
 vps-firewall:
     ansible-galaxy collection install -r servers/requirements.yml
