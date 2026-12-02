@@ -123,16 +123,37 @@ if vim.g.user_is_termux then
   -- Another Termux clipboard implementation uses 5s for copy:
   -- https://github.com/can1357/oh-my-pi/blob/74df786d4586e2882b107bc963764601b71bfe0b/packages/coding-agent/src/utils/clipboard.ts#L134
   if vim.fn.executable("timeout") == 1 and vim.fn.executable("termux-clipboard-set") == 1 then
+    ---@return string[]|0
+    local function paste()
+      -- The default provider merges stderr into the pasted text (e.g. Termux:API's --el warning).
+      local result = vim.system({ "timeout", "-k", "1s", "3s", "termux-clipboard-get" }):wait()
+      if result.code ~= 0 then
+        local stderr = vim.trim(result.stderr or "")
+        vim.notify_once(
+          "clipboard: termux-clipboard-get exited with code " .. result.code .. (stderr ~= "" and ": " .. stderr or ""),
+          vim.log.levels.WARN
+        )
+        return 0
+      end
+      local stdout = result.stdout or ""
+      if stdout == "" then
+        return {}
+      end
+      local lines = vim.split(stdout, "\n", { plain = true })
+      for i, line in ipairs(lines) do
+        -- Match systemlist(): Neovim represents a NUL within a register line as a newline.
+        lines[i] = line:gsub("%z", "\n")
+      end
+      return lines
+    end
+
     vim.g.clipboard = {
       name = "termux-clipboard (bounded)",
       copy = {
         ["+"] = { "timeout", "-k", "1s", "3s", "termux-clipboard-set" },
         ["*"] = { "timeout", "-k", "1s", "3s", "termux-clipboard-set" },
       },
-      paste = {
-        ["+"] = { "timeout", "-k", "1s", "3s", "termux-clipboard-get" },
-        ["*"] = { "timeout", "-k", "1s", "3s", "termux-clipboard-get" },
-      },
+      paste = { ["+"] = paste, ["*"] = paste },
       -- Match the builtin default to preserve asynchronous copy and caching.
       -- https://github.com/neovim/neovim/blob/779c36969e31080503be2dfccbcc3f999e289606/runtime/autoload/provider/clipboard.vim#L177
       cache_enabled = 1,

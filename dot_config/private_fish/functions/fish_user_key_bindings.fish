@@ -17,8 +17,10 @@ function fish_user_key_bindings
         # bind P 'commandline -i -- (termux-clipboard-get)'
         #
         # https://github.com/fish-shell/fish-shell/blob/6f0532460a5be9c06fb15caa1f00e716ecef6420/share/functions/fish_clipboard_paste.fish#L26
-        bind p 'set -g fish_cursor_end_mode exclusive' forward-char 'set -g fish_cursor_end_mode inclusive' '__fish_paste (termux-clipboard-get)'
-        bind P '__fish_paste (termux-clipboard-get)'
+        #
+        # Termux:API can warn on stderr even on success, disrupting fish's prompt rendering.
+        bind p 'set -g fish_cursor_end_mode exclusive' forward-char 'set -g fish_cursor_end_mode inclusive' '__fish_paste (termux-clipboard-get 2>/dev/null | string collect -N)'
+        bind P '__fish_paste (termux-clipboard-get 2>/dev/null | string collect -N)'
     else
         bind p 'set -g fish_cursor_end_mode exclusive' forward-char 'set -g fish_cursor_end_mode inclusive' fish_clipboard_paste
         bind P fish_clipboard_paste
