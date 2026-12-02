@@ -95,7 +95,12 @@ index c83fd34..ec6274c 100644
 
   {
     "nvim-treesitter/nvim-treesitter",
-    opts = { ensure_installed = { "gotmpl" } },
+    opts = {
+      ensure_installed = {
+        "gotmpl",
+        "ssh_config", -- for ~/.local/share/chezmoi/private_dot_ssh/config.tmpl, not necessarily for ~/.ssh/config
+      },
+    },
   },
 
   {

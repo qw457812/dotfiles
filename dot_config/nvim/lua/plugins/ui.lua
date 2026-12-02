@@ -451,25 +451,26 @@ return {
 
       opts.dashboard.sections = {
         {}, -- top padding for header
-        function() -- header
-          if
-            U.is_narrow()
-            or vim.fn.executable("npx") == 0
-            or not (vim.uv.cwd() == U.path.HOME or Snacks.git.get_root()) -- frequently used dirs
-          then
-            return { section = "header" }
-          end
-          return {
-            section = "terminal",
-            -- npx -y oh-my-logo@latest "NEOVIM" --filled --letter-spacing 0 --gallery
-            cmd = ('npx -y oh-my-logo@latest "NEOVIM" %s --filled --letter-spacing 0'):format(
-              vim.startswith(vim.g.colors_name or "", "tokyonight") and "purple" or "nebula" -- random palettes?
-            ),
-            ttl = 3 * 24 * 60 * 60, -- cache for 3 days
-            height = 10,
-            indent = 5,
-          } --[[@as snacks.dashboard.Item]]
-        end,
+        -- function() -- header
+        --   if
+        --     U.is_narrow()
+        --     or vim.fn.executable("npx") == 0
+        --     or not (vim.uv.cwd() == U.path.HOME or Snacks.git.get_root()) -- frequently used dirs
+        --   then
+        --     return { section = "header" }
+        --   end
+        --   return {
+        --     section = "terminal",
+        --     -- npx -y oh-my-logo@latest "NEOVIM" --filled --letter-spacing 0 --gallery
+        --     cmd = ('npx -y oh-my-logo@latest "NEOVIM" %s --filled --letter-spacing 0'):format(
+        --       vim.startswith(vim.g.colors_name or "", "tokyonight") and "purple" or "nebula" -- random palettes?
+        --     ),
+        --     ttl = 3 * 24 * 60 * 60, -- cache for 3 days
+        --     height = 10,
+        --     indent = 5,
+        --   } --[[@as snacks.dashboard.Item]]
+        -- end,
+        { section = "header" },
         { section = "keys", padding = 1 },
         {
           icon = " ", --  
