@@ -152,6 +152,7 @@ return {
             "zoom.yazi",
             "compress.yazi",
             "types.yazi",
+            "rclone.yazi",
           }
           for _, sub_dir in ipairs(sub_dirs) do
             require("yazi.plugin").build_plugin(plugin, { sub_dir = sub_dir })

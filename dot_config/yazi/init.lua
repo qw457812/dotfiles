@@ -25,6 +25,12 @@ require("folder-rules"):setup()
 require("full-border"):setup()
 -- https://github.com/yazi-rs/plugins/tree/main/git.yazi
 require("git"):setup()
+-- https://github.com/yazi-rs/plugins/blob/190f2dba5c6a37a1d924f39faaf38609fc9873c9/rclone.yazi/main.lua#L5
+-- rclone.yazi requires Yazi nightly (vf global only exists there)
+-- yazi stable 26.9.1 has no `vf`, so only setup when available
+if vf then
+  require("rclone"):setup()
+end
 -- -- https://github.com/llanosrocas/githead.yazi
 -- require("githead"):setup({
 --   -- powerlevel10k style

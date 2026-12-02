@@ -406,6 +406,8 @@ brew "python-setuptools"
 brew "python@3.11"
 # File browser
 brew "ranger"
+# Rsync for cloud storage
+brew "rclone"
 # Reddit, refined for the terminal
 brew "reddix"
 # Persistent key-value database, with built-in net interface
@@ -720,6 +722,7 @@ vscode "xabikos.javascriptsnippets"
 vscode "zhuangtongfa.material-theme"
 go "github.com/Done-0/fuck-u-code/cmd/fuck-u-code"
 cargo "himalaya-tui", source: "https://github.com/pimalaya/himalaya-tui.git"
+cargo "yazi-build", source: "https://github.com/sxyazi/yazi.git"
 npm "@agentclientprotocol/claude-agent-acp"
 npm "@deepseek-ai/dsh"
 npm "@mermaid-js/mermaid-cli"
