@@ -84,11 +84,12 @@
             "minimal": null,
             "low": null,
             "medium": null,
-            "high": null,
-            "xhigh": null,
-            "max": null
+            "high": null
           },
           "cost": { "input": 0, "output": 0, "cacheRead": 0, "cacheWrite": 0 }
+        },
+        "amazon/ergo-1.0": {
+          "cost": { "input": 1, "output": 3, "cacheRead": 0.03, "cacheWrite": 1.25 }
         }
       }
     },

@@ -6,7 +6,9 @@ description: Add and validate Go-only commandcode model overrides.
 
 # commandcode-go-models
 
-Pin: `0137ace` (repo `patlux/pi-commandcode-provider`). Upstream reviewed through `origin/main` at `a063270` (2026-11-23, one commit past `v0.8.7`); re-audit past it with `git -C ~/.local/share/nvim/lazy/pi-commandcode-provider log --oneline a063270..origin/main` before trusting the audit below.
+Sync the local Command Code Go model overrides with the official Go model list and upstream catalog. Reconcile `providers.commandcode.modelOverrides` directly, then apply and validate using the steps below. If nothing changed, report that the overrides are up to date.
+
+Pin: `0137ace` (repo `patlux/pi-commandcode-provider`). Upstream reviewed through `origin/main` at `7d71cc7` (`v0.8.8`, 2026-11-28); re-audit past it with `git -C ~/.local/share/nvim/lazy/pi-commandcode-provider log --oneline 7d71cc7..origin/main` before trusting the audit below.
 
 ## Why the pin holds
 
@@ -26,7 +28,9 @@ Six Go models postdate the 1.88.3 snapshot and carry overrides transcribed from 
 
 `meta/muse-ember`, `Qwen/Qwen4-Max`, `tencent/hy4`, `tencent/hy4-flash`, `thinkingmachines/inkling-2-mini`, `recursive/flint-v1.0:free`.
 
-Keep the set exact. `deepseek/deepseek-v4.1-flash-ultrafast`, `claude-fable-5-2` and `google/gemini-4-carbon` now have upstream capability entries, but none is on the Go table, so a Go account cannot run them; leave them unoverridden rather than copying metadata for models the plan rejects.
+`amazon/ergo-1.0` is on the Go table as of 2026-12-02 and has a price-only override: neither the provider's 1.93.5 catalog nor the command-code 1.93.6 package supplies capability metadata for it. Keep the pinned defaults until an upstream snapshot verifies the capabilities.
+
+Leave non-Go models unoverridden even when upstream lists their capabilities.
 
 ## Pareto line
 
@@ -66,7 +70,7 @@ Pi's `ModelOverrideSchema`. `baseUrl` and `apiKey` stay undeclared: the extensio
 }
 ```
 
-Prices and efforts drift. The 2026-11-26 Go read and the 2026-11-23 upstream snapshot both age; re-read the two sources before trusting the numbers.
+Prices and efforts drift. Re-read the Go table and upstream snapshot before trusting the numbers.
 
 An override fixes pi's model metadata, not the extension's own diagnostics: `/commandcode-status` still prints `capabilities: not explicitly catalogued` and `price: unknown`, and the extension warns once per model, because `src/diagnostics.ts` reads the pinned 1.88.3 snapshot. pi's usage footer uses the override, so treat that mismatch as expected.
 
