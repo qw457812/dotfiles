@@ -1,0 +1,10 @@
+providers:
+  neuralwatt:
+    baseUrl: https://api.neuralwatt.com/v1
+    api: openai-completions
+    apiKey: NEURALWATT_API_KEY
+    discovery:
+      type: openai-models-list
+    modelOverrides:
+      nw-flash:
+        maxTokens: 131072

@@ -1,0 +1,4 @@
+modelRoles:
+  default: neuralwatt/nw-flash
+setupVersion: 3
+symbolPreset: nerd

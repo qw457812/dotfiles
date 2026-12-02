@@ -95,6 +95,14 @@ M.claude = {
         ANTHROPIC_DEFAULT_HAIKU_MODEL = "deepseek-v4-flash",
         CLAUDE_CODE_EFFORT_LEVEL = "max",
       },
+      -- https://docs.neuralwatt.com/integrations/claude-code
+      neuralwatt = {
+        ANTHROPIC_BASE_URL = "https://api.neuralwatt.com",
+        ANTHROPIC_AUTH_TOKEN = vim.env.NEURALWATT_API_KEY,
+        ANTHROPIC_DEFAULT_OPUS_MODEL = "nw-flash",
+        ANTHROPIC_DEFAULT_SONNET_MODEL = "nw-flash",
+        ANTHROPIC_DEFAULT_HAIKU_MODEL = "nw-flash",
+      },
     },
   },
 }

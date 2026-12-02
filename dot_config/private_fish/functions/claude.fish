@@ -1,3 +1,3 @@
 function claude --wraps=claude
-    claude_hyper $argv
+    claude_neuralwatt $argv
 end

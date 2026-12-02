@@ -301,7 +301,7 @@ return {
               -- "255b938c-0cb9-4858-83a0-6929fa42b927", -- specific session ID
               -- "--fork-session",
             }),
-            env = vim.deepcopy(U.ai.claude.provider.plan.glm),
+            env = vim.deepcopy(U.ai.claude.provider.payg.neuralwatt),
           },
         },
       },
@@ -317,12 +317,13 @@ return {
       local tools = {
         ["<leader>ac"] = "claude",
         ["<leader>ax"] = "codex",
-        ["<leader>ao"] = "opencode",
+        -- ["<leader>ao"] = "opencode",
         ["<leader>ai"] = "pi",
         -- ["<leader>ag"] = "claude_glm",
         ["<leader>at"] = "pi_tmp",
-        ["<leader>ae"] = "dsh",
+        -- ["<leader>ae"] = "dsh",
         ["<leader>az"] = "zaly",
+        ["<leader>ao"] = "omp",
       }
       local favourite_tool = "pi"
       for i = 1, 9 do
@@ -820,6 +821,16 @@ return {
             env = {
               MANPAGER = "col -bx",
               __AI_AGENT = "zaly",
+              NVIM_FLATTEN_NEST = "1",
+            },
+          },
+          omp = {
+            cmd = { "omp" },
+            is_proc = "\\<omp\\>",
+            url = "https://github.com/can1357/oh-my-pi",
+            env = {
+              MANPAGER = "col -bx",
+              __AI_AGENT = "omp",
               NVIM_FLATTEN_NEST = "1",
             },
           },
