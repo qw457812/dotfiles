@@ -2,6 +2,7 @@ contextFiles:
   extra:
     - AGENTS.local.md
 extensions:
+  - ~/.pi/agent/extensions/chezmoi.ts
   - ~/.pi/agent/extensions/dirty-repo-guard.ts
   - ~/.pi/agent/extensions/input-guard.ts
 modelRoles:
