@@ -1,0 +1,27 @@
+contextFiles:
+  extra:
+    - AGENTS.local.md
+extensions:
+  - ~/.pi/agent/extensions/input-guard.ts
+skills:
+  customDirectories:
+    - ~/.pi/agent/skills
+modelRoles: { default: openai-codex/gpt-6.2-sol:medium, smol: neuralwatt/nw-flash:max, tiny: openai-codex/gpt-6-luna:max, slow: openai-codex/gpt-6.2-sol:high }
+setupVersion: 3
+symbolPreset: nerd
+hideThinkingBlock: true
+statusLine:
+  transparent: true
+  preset: custom
+  leftSegments: [ pi, vim, model, cache, cache_hit, token_rate, mode, collab, stream, pr, context_pct, usage ]
+  rightSegments: [ session_name, cost, time_spent ]
+composer:
+  shape: claude
+  tokenRate: true
+display:
+  cacheMissMarker: true
+tui:
+  vimMode: true
+  vimYankToClipboard: true
+power:
+  sleepPrevention: display

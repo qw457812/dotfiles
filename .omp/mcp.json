@@ -5,7 +5,8 @@
       "command": "atuin",
       "args": [
         "mcp"
-      ]
+      ],
+      "enabled": false
     }
   }
 }

@@ -1,4 +1,6 @@
 node_modules/
 .pnpm-store/
 /private_dot_pi/private_agent/extensions/prompt-editor/pi-vim.generated.ts
+/symlinks/omp/agent/config.yml.lock
+/.omp/mcp.json.lock
 !.lazy.lua

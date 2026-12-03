@@ -249,6 +249,7 @@ return {
     "can1357/oh-my-pi",
     version = "*",
     lazy = true,
+    build = vim.g.user_is_termux and "mise upgrade oh-my-pi" or "omp update",
     config = function() end,
   },
 
@@ -417,8 +418,8 @@ return {
       end
 
       numbered_tools({ name = "claude", count = 1 })
-      numbered_tools({ name = "codex", count = 1 })
-      numbered_tools({ name = "opencode", count = 1 })
+      -- numbered_tools({ name = "codex", count = 1 })
+      -- numbered_tools({ name = "opencode", count = 1 })
       numbered_tools({ name = "pi", count = 9 })
       -- numbered_tools({
       --   name = "claude_glm",
@@ -440,8 +441,9 @@ return {
         },
         count = 0,
       })
-      numbered_tools({ name = "dsh", count = 1 })
-      numbered_tools({ name = "zaly", count = 1 })
+      -- numbered_tools({ name = "dsh", count = 1 })
+      -- numbered_tools({ name = "zaly", count = 1 })
+      numbered_tools({ name = "omp", count = 2 })
 
       require("sidekick").setup(opts)
     end,
@@ -683,6 +685,7 @@ return {
                   or name:find("^pi")
                   or name:find("^dsh")
                   or name:find("^codebuddy")
+                  or name:find("^omp")
                 then
                   U.ai.sidekick.cli.tools.actions.send_keys({ "<C-g>" })(t)
                   vim.cmd.startinsert()
@@ -1295,6 +1298,7 @@ return {
           tmpdir .. "/[0-9]*.md", -- https://github.com/sst/opencode/blob/041353f4ff992e7be4455eaf6e71f492a97a123f/packages/opencode/src/cli/cmd/tui/util/editor.ts#L12
           tmpdir .. "/.*.md", -- https://github.com/openai/codex/blob/f6b563ec6403392aadbc31f449226aaabd881c01/codex-rs/tui/src/external_editor.rs#L60
           tmpdir .. "/pi-editor-*/prompt.md", -- https://github.com/earendil-works/pi/blob/75e6123aba58342d5e464c5b8417effa3dc441d2/packages/coding-agent/src/modes/interactive/external-editor.ts#L14-L15
+          tmpdir .. "/omp-editor-*.omp.md", -- https://github.com/can1357/oh-my-pi/blob/f94a57db67fa91670ef89787e5f9ea4bf547848f/packages/coding-agent/src/utils/external-editor.ts#L83-L84
           tmpdir .. "/dsh-tui-prompt-*/input.md", -- https://github.com/ccch1mneyyy/dsh-TUI/blob/d7ba76d70dfcf3821268ae3d1e116160dabd62f1/src/utils/externalEditor.ts#L251-L253
           tmpdir .. "/codebuddy_edit_*.md",
         },
