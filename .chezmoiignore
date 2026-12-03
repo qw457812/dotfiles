@@ -15,6 +15,7 @@ AGENTS.local.md
 .pi/agent/node_modules/
 .pi/agent/extensions/*/node_modules/
 .pi/agent/extensions/prompt-editor/pi-vim.generated.ts
+.omp/agent/node_modules/
 
 {{ if ne .chezmoi.os "darwin" }}
 Library/

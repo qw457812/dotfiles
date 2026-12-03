@@ -1,0 +1,21 @@
+{
+  "name": "@dotfiles/omp-agent",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "check": "bun check --no-script -p tsconfig.json",
+    "lint": "oxlint extensions",
+    "format": "oxfmt extensions",
+    "format:check": "oxfmt --check extensions",
+    "verify": "bun run check && bun run lint && bun run format:check"
+  },
+  "engines": {
+    "bun": ">=1.4.4"
+  },
+  "devDependencies": {
+    "@oh-my-pi/pi-coding-agent": "19.4.1",
+    "@types/bun": "1.4.5",
+    "oxfmt": "0.80.0",
+    "oxlint": "1.95.0"
+  }
+}
