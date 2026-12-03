@@ -24,10 +24,15 @@ export const SUCCESS_CODES = new Set([0, 200]);
 export const PENDING_CODES = new Set([11217]);
 
 // ── Product metadata ────────────────────────────────────────────────────────
-// Tracks the installed CodeBuddy CLI; the gateway checks the UA shape only, so a stale
+// Tracks the installed CodeBuddy CLI (`package.json` version, matching `platformVersion`
+// and `X-IDE-Version` defaults); the gateway checks the UA shape only, so a stale
 // value is log drift rather than a functional break.
-export const VERSION = "2.181.0";
+export const VERSION = "2.188.1";
 export const USER_AGENT = `CLI/${VERSION} CodeBuddy/${VERSION}`;
+// `product.json`'s `deploymentType` (`el.PRODUCT` write site), falling back to "SaaS" in
+// the `ProductEndpointHttpInterceptor` when the configuration omits it.
 export const PRODUCT = "SaaS";
-// pi is always a local session, which the CLI reports as "other".
+// The CLI resolves `CODEBUDDY_AGENT_RUNTIME` through `normalizeAgentRuntime`, whose
+// allowlist is `["local-agent","cloud-agent","agent-agent"]`; any other value, and
+// the ambient default when the variable is unset, is reported as "other".
 export const AGENT_RUNTIME = "other";

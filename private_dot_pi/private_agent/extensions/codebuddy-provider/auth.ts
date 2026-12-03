@@ -53,6 +53,7 @@ const NO_AUTH_HEADERS: Record<string, string> = {
   "X-No-User-Id": "true",
   "X-No-Enterprise-Id": "true",
   "X-No-Department-Info": "true",
+  "X-No-Tenant-Id": "true",
 };
 
 const COMMON_HEADERS: Record<string, string> = {

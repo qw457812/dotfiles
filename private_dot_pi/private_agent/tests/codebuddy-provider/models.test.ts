@@ -338,6 +338,7 @@ describe("CodeBuddy CLI header parity", () => {
     expect(headers.get("x-product")).toBe("SaaS");
     expect(headers.get("x-agent-runtime")).toBeNull();
     expect(headers.get("user-agent")).toBe(USER_AGENT);
+    expect(headers.get("x-product-version")).toBeNull();
   });
 
   it("forwards enterprise identity onto chat requests", async () => {
@@ -454,10 +455,12 @@ describe("CodeBuddy CLI header parity", () => {
       .result();
 
     const headers = new Headers(fetch.mock.calls[0][1]?.headers);
-    expect(headers.get("x-agent-purpose")).toBe("conversation");
+    // The CLI omits this when no purpose is active; it is never defaulted here.
+    expect(headers.get("x-agent-purpose")).toBeNull();
     expect(headers.get("x-agent-type")).toBe("main");
     expect(headers.get("x-agent-runtime")).toBe("other");
     expect(headers.get("x-product")).toBe("SaaS");
+    expect(headers.get("x-product-version")).toBeNull();
     expect(headers.get("user-agent")).toBe(USER_AGENT);
   });
 });

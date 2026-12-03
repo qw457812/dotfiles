@@ -87,7 +87,6 @@ function buildRequestHeaders(
     "X-IDE-Type": "CLI",
     "X-IDE-Name": "CLI",
     "X-IDE-Version": VERSION,
-    "X-Product-Version": VERSION,
     // Unconditional in the CLI even though the gateway ignores them.
     "X-Product": PRODUCT,
     "X-Agent-Runtime": AGENT_RUNTIME,
@@ -97,7 +96,8 @@ function buildRequestHeaders(
     "X-Conversation-Message-ID": conversationMessageId,
     "X-Request-ID": conversationMessageId,
     "X-Agent-Intent": "craft",
-    "X-Agent-Purpose": agentPurpose ?? "conversation",
+    // The CLI omits this when no purpose is active; it is never defaulted here.
+    ...(agentPurpose ? { "X-Agent-Purpose": agentPurpose } : {}),
     // pi exposes no per-request compaction marker, so a summary is indistinguishable from
     // a normal turn; guessing "compaction" would corrupt telemetry.
     "X-Agent-Type": "main",

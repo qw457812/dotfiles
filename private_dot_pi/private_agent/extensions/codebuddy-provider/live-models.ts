@@ -85,8 +85,9 @@ function buildProductConfigHeaders(
     "X-IDE-Type": "CLI",
     "X-IDE-Name": "CLI",
     "X-IDE-Version": VERSION,
-    "X-Product-Version": VERSION,
-    // The CLI sends no X-Agent-Runtime on /v3/config, unlike on chat requests.
+    // The CLI sends no X-Agent-Runtime on /v3/config, unlike on chat requests. It also
+    // never writes X-Product-Version (`PRODUCT_VERSION_HEADER`, `writeCount: 0` in the
+    // installed bundle) on any route, so it is omitted here too.
     "X-Product": PRODUCT,
     "X-Requested-With": "XMLHttpRequest",
     "User-Agent": USER_AGENT,
