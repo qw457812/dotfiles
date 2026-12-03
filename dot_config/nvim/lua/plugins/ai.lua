@@ -246,6 +246,13 @@ return {
   { "qw457812/claude-code-sourcemap", pin = true, lazy = true, config = function() end },
 
   {
+    "can1357/oh-my-pi",
+    version = "*",
+    lazy = true,
+    config = function() end,
+  },
+
+  {
     "folke/zaly",
     version = "*",
     lazy = true,

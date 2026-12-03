@@ -1,4 +1,11 @@
+contextFiles:
+  extra:
+    - AGENTS.local.md
+extensions:
+  - ~/.pi/agent/extensions/dirty-repo-guard.ts
+  - ~/.pi/agent/extensions/input-guard.ts
 modelRoles:
   default: neuralwatt/nw-flash
 setupVersion: 3
 symbolPreset: nerd
+hideThinkingBlock: true
