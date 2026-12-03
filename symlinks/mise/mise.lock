@@ -81,6 +81,20 @@ url = "https://nodejs.org/dist/v26.13.0/node-v26.13.0-linux-arm64.tar.gz"
 checksum = "sha256:d38bd5e5a2ddce6bbb5ce45e46e208337da4d51fffe611e567fd32073d6439f6"
 url = "https://nodejs.org/dist/v26.13.0/node-v26.13.0-darwin-arm64.tar.gz"
 
+[[tools.oh-my-pi]]
+version = "19.4.1"
+backend = "github:can1357/oh-my-pi"
+specifiers = ["latest"]
+
+[tools.oh-my-pi.options]
+asset_pattern = "omp-linux-arm64"
+
+[tools.oh-my-pi."platforms.android-arm64"]
+checksum = "sha256:6bedfa2586156e7afdea5885c994b4f46e9b60369cb044c67d7bdca8e36af320"
+checksum_source = "mise-versions"
+url = "https://github.com/can1357/oh-my-pi/releases/download/v19.4.1/omp-linux-arm64"
+url_api = "https://api.github.com/repos/can1357/oh-my-pi/releases/assets/818723947"
+
 [[tools.pnpm]]
 version = "12.23.0"
 backend = "aqua:pnpm/pnpm"

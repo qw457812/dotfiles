@@ -121,6 +121,22 @@ mise trust system-packages/fedora/mise.toml
 mise -C system-packages/fedora bootstrap packages apply --manager dnf --dry-run
 ```
 
+### Oh My Pi on Termux
+
+`just packages` enables the glibc repository and installs `grun`. On ARM64
+Termux, apply the mise fragment, then install and check Oh My Pi:
+
+```sh
+chezmoi apply ~/.config/mise/conf.d
+mise install oh-my-pi
+mise reshim
+mise exec -- omp --version
+```
+
+mise downloads the Linux ARM64 release and runs it through `grun`, without
+PRoot. If you previously installed `~/.local/bin/omp`, move it aside after
+verifying the mise installation. Use `mise upgrade oh-my-pi`, not `omp update`.
+
 ### Run Ansible locally on Termux
 
 `just ansible-setup` installs Ansible Core in `~/.venvs/ansible` and tests it

@@ -35,8 +35,8 @@ case ${1:-} in
                     [[ -z $package || $package == \#* ]] && continue
                     declared+=("$package")
                     [[ $(dpkg-query -W -f='${db:Status-Status}' "$package" 2>/dev/null) == installed ]] && continue
-                    if [[ $package == x11-repo ]]; then
-                        pkg install --no-remove x11-repo
+                    if [[ $package == x11-repo || $package == glibc-repo ]]; then
+                        pkg install --no-remove "$package"
                     else
                         missing+=("$package")
                     fi

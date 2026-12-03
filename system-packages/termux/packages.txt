@@ -8,6 +8,8 @@ fzf
 gh
 git
 git-delta
+glibc-repo
+glibc-runner
 jq
 just
 lazygit

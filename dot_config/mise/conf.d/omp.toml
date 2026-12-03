@@ -1,0 +1,10 @@
+[tools.oh-my-pi]
+version = "latest"
+os = ["android"]
+asset_pattern = "omp-linux-arm64"
+bin = "omp-linux-arm64"
+postinstall = 'grun "$MISE_TOOL_INSTALL_PATH/omp-linux-arm64" --version'
+
+[wrappers.omp]
+command = "grun"
+args = ['{{ tools["oh-my-pi"].path }}/omp-linux-arm64']
