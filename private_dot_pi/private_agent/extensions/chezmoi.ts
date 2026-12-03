@@ -1,5 +1,5 @@
 /**
- * Auto-sync chezmoi source <-> target after Pi and OMP edits:
+ * Auto-sync chezmoi source <-> target after pi edits:
  *   Source edited -> `chezmoi apply`  -> push to target
  *   Target edited -> `chezmoi re-add` -> pull to source
  *
@@ -13,17 +13,6 @@ import {
   isWriteToolResult,
 } from "@earendil-works/pi-coding-agent";
 import { isAbsolute, relative, resolve } from "node:path";
-
-interface EditFileResult {
-  path?: unknown;
-  isError?: boolean;
-  op?: string;
-  move?: string;
-}
-
-interface EditResult extends EditFileResult {
-  perFileResults?: EditFileResult[];
-}
 
 function isSubpath(parent: string, child: string): boolean {
   const rel = relative(parent, child);
@@ -104,31 +93,17 @@ export default function (pi: ExtensionAPI) {
   });
 
   pi.on("tool_result", async (event, ctx) => {
-    if (event.isError) return;
-    if (!isEditToolResult(event) && !isWriteToolResult(event)) return;
+    if (!sourceDir) return;
+    if (!(isEditToolResult(event) || isWriteToolResult(event)) || event.isError) return;
+    if (typeof event.input.path !== "string") return;
 
-    const details = isEditToolResult(event) ? (event.details as EditResult | undefined) : undefined;
-    const files = details?.perFileResults ?? [
-      { ...details, path: details?.path ?? event.input.path },
-    ];
-    const paths = new Set<string>();
-    for (const file of files) {
-      if (file.isError || file.op === "delete" || file.move) continue;
-      if (typeof file.path === "string" && file.path) paths.add(resolve(ctx.cwd, file.path));
-    }
-    if (paths.size === 0) return;
+    const filePath = resolve(ctx.cwd, event.input.path);
+    const inSourceDir = isSubpath(sourceDir, filePath);
 
-    const next = queue.then(async () => {
-      if (!sourceDir) return;
+    const run = () =>
+      inSourceDir ? chezmoiApply(pi, ctx, filePath) : chezmoiReAdd(pi, ctx, filePath);
 
-      for (const path of paths) {
-        if (isSubpath(sourceDir, path)) {
-          await chezmoiApply(pi, ctx, path);
-        } else {
-          await chezmoiReAdd(pi, ctx, path);
-        }
-      }
-    });
+    const next = queue.then(run, run);
     queue = next.catch(() => {});
     await next;
   });
