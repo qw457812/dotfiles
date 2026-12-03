@@ -1,18 +1,17 @@
-# see dot_config/private_fish/conf.d/mise.fish for `MISE_DISABLE_TOOLS`, `MISE_LOCKFILE` envs
 [tools]
-bun = "latest"
+bun = { version = "latest", os = ["linux", "macos"] }
 himalaya = "latest"
-java = "zulu-25"
-node = "lts"
-pnpm = "latest"
+java = { version = "zulu-25", os = ["linux", "macos"] }
+node = { version = "lts", os = ["linux", "macos"] }
+pnpm = { version = "latest", os = ["linux", "macos"] }
 pre-commit = { version = "latest", os = ["linux", "macos"] }
 "github:pre-commit/pre-commit" = { version = "latest", os = ["android"], asset_pattern = "pre-commit-*.pyz", rename_exe = "pre-commit" }
-python = "latest"
-scala = "latest"
+python = { version = "latest", os = ["linux", "macos"] }
+scala = { version = "latest", os = ["linux", "macos"] }
 
 [settings]
 idiomatic_version_file_enable_tools = ["python", "node"]
 idiomatic_version_file_disable_files = ["node:package.json"]
 experimental = true
 python.uv_venv_auto = true
-lockfile_platforms = ["macos-arm64", "linux-arm64"]
+lockfile_platforms = ["macos-arm64", "linux-arm64", "android-arm64"]

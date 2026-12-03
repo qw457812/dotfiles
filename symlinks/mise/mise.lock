@@ -19,10 +19,30 @@ url = "https://github.com/oven-sh/bun/releases/download/bun-v1.3.12/bun-linux-aa
 checksum = "sha256:6c4bb87dd013ed1a8d6a16e357a3d094959fd5530b4d7061f7f3680c3c7cea1c"
 url = "https://github.com/oven-sh/bun/releases/download/bun-v1.3.12/bun-darwin-aarch64.zip"
 
+[[tools."github:pre-commit/pre-commit"]]
+version = "4.7.0"
+backend = "github:pre-commit/pre-commit"
+specifiers = ["latest"]
+
+[tools."github:pre-commit/pre-commit".options]
+asset_pattern = "pre-commit-*.pyz"
+
+[tools."github:pre-commit/pre-commit"."platforms.android-arm64"]
+checksum = "sha256:393488513aed286d7a5a978a1fe79b2f5a8802927242a2d241ff10c1a8e8c885"
+checksum_source = "mise-versions"
+url = "https://github.com/pre-commit/pre-commit/releases/download/v4.7.0/pre-commit-4.7.0.pyz"
+url_api = "https://api.github.com/repos/pre-commit/pre-commit/releases/assets/637459099"
+
 [[tools.himalaya]]
 version = "3.0.0"
 backend = "github:pimalaya/himalaya"
 specifiers = ["latest"]
+
+[tools.himalaya."platforms.android-arm64"]
+checksum = "sha256:2045bb610f8c6829866a5f89f5e0e91606c3612c66533ff93c7eebbf36c1815f"
+checksum_source = "mise-versions"
+url = "https://github.com/pimalaya/himalaya/releases/download/v3.0.0/himalaya.aarch64-linux.tgz"
+url_api = "https://api.github.com/repos/pimalaya/himalaya/releases/assets/796968845"
 
 [tools.himalaya."platforms.linux-arm64"]
 checksum = "sha256:2045bb610f8c6829866a5f89f5e0e91606c3612c66533ff93c7eebbf36c1815f"
