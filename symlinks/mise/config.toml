@@ -5,7 +5,8 @@ himalaya = "latest"
 java = "zulu-25"
 node = "lts"
 pnpm = "latest"
-pre-commit = "latest"
+pre-commit = { version = "latest", os = ["linux", "macos"] }
+"github:pre-commit/pre-commit" = { version = "latest", os = ["android"], asset_pattern = "pre-commit-*.pyz", rename_exe = "pre-commit" }
 python = "latest"
 scala = "latest"
 
