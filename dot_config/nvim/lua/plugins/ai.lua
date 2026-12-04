@@ -1339,7 +1339,10 @@ return {
 
       vim.api.nvim_create_autocmd("BufRead", {
         group = vim.api.nvim_create_augroup("my_pi_extension_pager", { clear = true }),
-        pattern = tmpdir .. "/pi-extension-pager-*/*", -- https://github.com/qw457812/dotfiles/blob/6dd88d5a84d4c3beeea754faf2b8f82d452ea874/private_dot_pi/private_agent/extensions/skill-visibility.ts
+        pattern = {
+          tmpdir .. "/pi-extension-pager-*/*", -- https://github.com/qw457812/dotfiles/blob/6dd88d5a84d4c3beeea754faf2b8f82d452ea874/private_dot_pi/private_agent/extensions/skill-visibility.ts
+          tmpdir .. "/omp-extension-pager-*/*",
+        },
         once = true,
         callback = function(ev)
           vim.bo[ev.buf].modifiable = false
