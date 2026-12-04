@@ -12,6 +12,6 @@ disable-model-invocation: true
 
 ## Local behavior to preserve
 
-- **Wallpaper:** Keep one root image and a translucent tint over it. The terminal, its ancestors, and the pane header must let that image through; `terminal_opacity` alone cannot remove an opaque layer. Check `pane_gaps` overrides too. Rebase the transparent `pane-clear` header on the new upstream header when it changes, retaining its new behavior without the opaque fill. Programs still control their own cell backgrounds.
+- **Wallpaper:** Keep one root image and a translucent tint over it. The terminal, its ancestors, and the pane header must let that image through; `terminal_opacity` alone cannot remove an opaque layer. Check `pane_gaps` overrides too. Rebase the transparent `pane-glass` header on the new upstream header when it changes, retaining its new behavior without the opaque fill. Programs still control their own cell backgrounds.
 - **Navigation:** Keep a rendered, zero-size `pane-nav` floating block and the `layout:main-custom` bindings in `keys.json`. Installing the mod alone does not load a copy when the layout changes. Keep the global `pane.go` fallback for layouts without `pane-nav`; it moves Herdr panes but does not do smart passthrough.
 - **Paste menu:** Preserve the root `terminal_menu` hook for the local right-click paste menu.
