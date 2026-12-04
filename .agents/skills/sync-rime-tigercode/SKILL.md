@@ -1,10 +1,10 @@
 ---
-name: sync-tiger
+name: sync-rime-tigercode
 description: Sync or review updates to the local Rime TigerCode configuration against zhhmn/huma-rime, preserving personal customizations.
 disable-model-invocation: true
 ---
 
-# Sync TigerCode
+# Sync Rime TigerCode
 
 1. Refresh `zhhmn/huma-rime` using the librarian skill. Record the upstream commit and identify the local baseline from dictionary versions and Git history; compare actual files, not just version strings. Inspect the upstream changelog and all changed files relevant to the enabled `tiger` scheme and its dependencies.
 2. Check the working tree and local history across `private_Library/Rime/`, `dot_local/share/fcitx5/rime/`, `dot_config/trime/`, and `run_onchange_after_sync-trime-config.sh.tmpl`. Compare every affected local file against both the recorded upstream baseline and the new upstream revision; identify local customizations and platform-specific effects on templates, keybindings, themes, and deployment. Report behavioral changes, conflicts, compatibility risks, and the proposed file-by-file sync before editing. If there are issues or behavior changes, wait for user approval; honor an explicitly approved scope.

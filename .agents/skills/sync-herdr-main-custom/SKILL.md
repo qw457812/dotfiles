@@ -1,6 +1,6 @@
 ---
-name: sync-main-custom
-description: Rebase Herdr’s main-custom layout onto a released main layout while preserving local behavior.
+name: sync-herdr-main-custom
+description: Sync Herdr’s main-custom layout with the released main layout, preserving local customizations.
 disable-model-invocation: true
 ---
 
