@@ -1,16 +1,16 @@
 ---
-name: lazy-update-review
+name: review-lazy-nvim-updates
 description: Review pending lazy.nvim package updates against local configuration.
 disable-model-invocation: true
 ---
 
-# Lazy update review
+# Review lazy.nvim updates
 
 Review the packages named by the caller, or all eligible packages if none are named. Leave installations and runtime configuration unchanged unless the caller explicitly requests an apply.
 
 ## 1. Establish the review range
 
-Run `bash .pi/skills/lazy-update-review/scripts/lazy-update-review.sh` from the chezmoi root, appending only the requested **exact lazy names** (e.g. `pi`). The script compares installed HEAD with lazy's target from on-disk refs. This is **not** a check for the latest upstream commit. Never run `:Lazy check`, including headless `Lazy! check`.
+Run `bash .pi/skills/review-lazy-nvim-updates/scripts/lazy-update-review.sh` from the chezmoi root, appending only the requested **exact lazy names** (e.g. `pi`). The script compares installed HEAD with lazy's target from on-disk refs. This is **not** a check for the latest upstream commit. Never run `:Lazy check`, including headless `Lazy! check`.
 
 Keep the footer and each outdated package's `installed..target`, checkout directory and host/repo from its header. Read the full commit log for each range. For a large report, use `--list` with the same scope to plan batches, then read the uncapped logs by name. A list or a `--limit` sample is not a reviewed log.
 

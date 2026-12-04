@@ -1,10 +1,10 @@
 ---
-name: opencode-mirror
+name: sync-opencode-web-tools
 description: Sync Pi’s webfetch and websearch mirrors with OpenCode, or review a finding for upstream parity.
 disable-model-invocation: true
 ---
 
-# OpenCode mirrors
+# Sync OpenCode web tools
 
 **Upstream** is `anomalyco/opencode` on `origin/dev`; `v2` is a historical branch. The **pin** is the hash and date in each mirror README’s first paragraph. The **ledger** is its “Differences from Upstream” section. Read the relevant README for the current contract, intentional differences, and golden test command: [webfetch](../../../private_dot_pi/private_agent/extensions/webfetch/README.md) · [websearch](../../../private_dot_pi/private_agent/extensions/websearch/README.md).
 

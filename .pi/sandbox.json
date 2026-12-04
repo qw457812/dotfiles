@@ -9,7 +9,7 @@
       "node",
       "npm",
       "npx",
-      "nvim", // in favor of `/skill:lazy-update-review`
+      "nvim", // in favor of `/skill:review-lazy-nvim-updates`
       "pi",
       "rg", // built-in rg is a slow JS impl over the virtual FS
       "fd"

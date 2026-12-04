@@ -1,10 +1,10 @@
 ---
-name: commandcode-go-models
+name: sync-commandcode-go-models
 disable-model-invocation: true
-description: Add and validate Go-only commandcode model overrides.
+description: Sync local Command Code Go model overrides with the upstream catalog.
 ---
 
-# commandcode-go-models
+# Sync Command Code Go models
 
 Sync the local Command Code Go model overrides with the official Go model list and upstream catalog. Reconcile `providers.commandcode.modelOverrides` directly, then apply and validate using the steps below. If nothing changed, report that the overrides are up to date.
 

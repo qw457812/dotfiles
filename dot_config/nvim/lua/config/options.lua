@@ -160,7 +160,7 @@ if vim.g.user_is_termux then
     }
   end
 
-  -- FIXME: PREFIX is not set in Pi just-bash sandbox (when `/skill:lazy-update-review`)
+  -- FIXME: PREFIX is not set in Pi just-bash sandbox (when `/skill:review-lazy-nvim-updates`)
   -- https://github.com/qw457812/dotfiles/blob/481cd77492094ee91199d0f21afb9c0dc53e12fb/.pi/skills/lazy-update-review/scripts/dump-plugin-state.lua
   -- https://github.com/qw457812/dotfiles/blob/04037799adf20f008d2971303f642e1cf6ad102c/private_dot_pi/private_agent/extensions/sandbox/just-bash-ops.ts
   if vim.env.PREFIX then
