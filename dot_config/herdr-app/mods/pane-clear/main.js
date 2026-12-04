@@ -1,28 +1,7 @@
-// A pane's header, for layouts that frame their panes:
-//   { "tab": "active", "pane": { "header": { "content": { "mod": "pane-clear" } } } }
-// Shows the program's icon (the app's program table), the agent's name or
-// the terminal's title, the folder, and the agent's status; buttons split, zoom and close
-// this pane. Props from the app: { pane, terminal }. Click: focus the pane.
-
+// Keep the pane header transparent so the layout wallpaper shows through.
 import { View, div, svg, image } from "gpui-kit";
 import { h_flex } from "gpui-base";
-import { panes, props, run, theme, home, layout } from "herdr";
-
-// Match the first visible tab frame, including the active child of a stack.
-function paneFrame(node) {
-  if (!node || node.hidden) return null;
-  if (node.content?.tab && node.content.pane) return node.content.pane;
-  let children = node.children ?? [];
-  if (node.type === "stack") {
-    const visible = children.filter(child => !child.hidden);
-    children = [visible.find(child => child.id === node.active) ?? visible[0]];
-  }
-  for (const child of children) {
-    const frame = paneFrame(child);
-    if (frame) return frame;
-  }
-  return null;
-}
+import { panes, props, run, theme, home } from "herdr";
 
 function icon(p, size, color) {
   if (!p?.icon) return null;
@@ -38,10 +17,6 @@ function folder(cwd) {
 export default class Pane extends View {
   init() { this.hovered = false; }
 
-  me() {
-    return panes().find((p) => p.pane === props()?.pane);
-  }
-
   button(t, id, icon, command, args) {
     return div()
       .id(id)
@@ -56,30 +31,35 @@ export default class Pane extends View {
       .child(svg(`mods/pane-clear/${icon}.svg`).size(14));
   }
 
-  render(cx) {
-    const t = theme();
-    const p = this.me();
+  render() {
+    const pane = props()?.pane;
+    const all = panes();
+    const p = all.find(p => p.pane === pane);
     if (!p) return div();
-    const name = ((p.program?.agent || p.program?.shell) && p.program.name) || p.title || p.program?.name || "shell";
-    const pic = icon(p.program, 14, t.dim);
+    const t = theme();
+    // A program that sets no title leaves the terminal's address ("t16"): that isn't a name.
+    const title = p.title && p.title !== p.terminal && !/^t\d+$/.test(p.title) ? p.title : null;
+    const name = p.name || ((p.program?.agent || p.program?.shell) && p.program.name) || title || p.program?.name || "terminal";
+    const pic = icon(p.program, 14, p.focused ? t.foreground : t.dim);
     const st = p.status;
-    const pane = p.pane;
-    const bottom = paneFrame(layout())?.header?.position === "bottom";
     return h_flex()
       .id(`pane-head-${pane}`)
       .size_full()
-      .px(10)
+      .px(14)
       .gap(8)
       .items_center()
-      .when(bottom, el => el.border_t(1))
-      .when(!bottom, el => el.border_b(1))
-      .border_color(t.border)
-      .text_size(12)
+      .text_size(12.5)
       .on_hover((hovered, cx) => { this.hovered = hovered; cx.notify(); })
       .on_click(() => run("pane.focus", { pane }))
-      .when(Boolean(pic), (el) => el.child(pic))
-      .child(div().flex_none().truncate().max_w(260).font_medium().text_color(t.foreground).child(name))
-      .child(div().flex_1().truncate().text_color(t.dim).child(folder(p.cwd)))
+      .when(Boolean(pic), (el) => el.child(div().flex_none().opacity(p.focused ? 1 : 0.6).child(pic)))
+      .child(div().flex_none().truncate().max_w(260).font_medium().text_color(p.focused ? t.foreground : t.muted).child(name))
+      .when(p.zoomed, el => el.child(h_flex().id(`ph-zoomed-${pane}`).flex_none().h(20).px(7).gap(5).items_center().rounded(6)
+        .bg(t.accent + "24").text_size(11).font_medium().text_color(t.accent).cursor_pointer()
+        .hover(s => s.bg(t.accent + "38")).tooltip("Show all panes")
+        .on_click((_e, cx) => { cx.stop_propagation(); run("pane.zoom", { pane }); })
+        .child(svg("mods/pane-clear/unzoom.svg").size(12))
+        .child(`Zoomed · ${all.filter(o => o.tab === p.tab).length} panes`)))
+      .child(div().flex_1().truncate().text_color(t.dim).child(p.branch ? `${folder(p.cwd)} · ${p.branch}` : folder(p.cwd)))
       .when(st === "working", el => el.child(svg("mods/workspace-chrome/spinner.svg").size(12).flex_none().text_color(t.working).spin(900)))
       .when(st === "blocked", el => el.child(div().flex_none().px(6).h(18).flex().items_center().rounded(5).bg(t.blocked + "26").text_size(10.5).font_semibold().text_color(t.blocked).child("Needs you")))
       .when(st === "done", el => el.child(div().size(7).flex_none().rounded(4).bg(t.done)))

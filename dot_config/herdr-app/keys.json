@@ -32,15 +32,15 @@
     "cmd-shift-p": "app.palette",
     "cmd-:": "app.palette",
     "cmd-,": "app.settings",
-    "ctrl-h": "pane-nav.left",
-    "ctrl-j": "pane-nav.down",
-    "ctrl-k": "pane-nav.up",
-    "ctrl-l": "pane-nav.right",
     "cmd-enter": "mod.open:smart-split",
     "cmd-d": "pane.split:right",
     "cmd-shift-d": "pane.split:down",
     "cmd-shift-w": "pane.close",
     "cmd-shift-enter": "pane.zoom",
+    "ctrl-h": "pane.go:left",
+    "ctrl-j": "pane.go:down",
+    "ctrl-k": "pane.go:up",
+    "ctrl-l": "pane.go:right",
     "cmd-alt-left": "pane.go:left",
     "cmd-alt-right": "pane.go:right",
     "cmd-alt-up": "pane.go:up",
@@ -76,6 +76,12 @@
     "ctrl-7": "space.select:7",
     "ctrl-8": "space.select:8",
     "ctrl-9": "space.select:9"
+  },
+  "layout:main-custom": {
+    "ctrl-h": "pane-nav.left",
+    "ctrl-j": "pane-nav.down",
+    "ctrl-k": "pane-nav.up",
+    "ctrl-l": "pane-nav.right"
   },
   "terminal": {
     "cmd-f": "terminal.search",
