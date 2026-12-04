@@ -12,7 +12,7 @@ Use for target SDK/behavior checks before apply, or when diagnosing environment 
 
 ## Interactive target checks
 
-Use [interactive-testing](../../../../../.agents/skills/interactive-testing/SKILL.md) for fixed-size tmux setup and cleanup. Start the exact target in a temporary `PI_CODING_AGENT_DIR` with copied settings and extensions that generate files; make its reviewed packages available under that directory's `npm/node_modules`. `--no-session` alone only isolates session persistence. Load only the affected extensions (`--no-extensions -e ...`).
+Use [interactive-testing](../../../interactive-testing/SKILL.md) for fixed-size tmux setup and cleanup. Start the exact target in a temporary `PI_CODING_AGENT_DIR` with copied settings and extensions that generate files; make its reviewed packages available under that directory's `npm/node_modules`. `--no-session` alone only isolates session persistence. Load only the affected extensions (`--no-extensions -e ...`).
 
 For UI-only tests add `--offline` and prefer OS-level network isolation (macOS: `sandbox-exec -p '(version 1)(allow default)(deny network*)'`). `--offline` does not block model calls. If OS isolation is unavailable, use credential-free fixtures, intercept unexpected prompt submissions and reject provider requests; report the weaker isolation. Before sending a slash command, verify the entire editor is empty; Ctrl+U may clear just one line.
 
