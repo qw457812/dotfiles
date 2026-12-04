@@ -4,9 +4,10 @@
  *   /<alias> [level]  e.g. /sol high
  *
  * The requested level is applied after `setModel`, so it wins over whatever the
- * model switch itself resolved.
+ * model switch itself resolved. Without an argument, a max-level provider's model
+ * lands on its top effort.
  */
-import type { Model } from "@oh-my-pi/pi-ai";
+import type { Effort, Model } from "@oh-my-pi/pi-ai";
 import { ThinkingLevel } from "@oh-my-pi/pi-agent-core";
 import type { AutocompleteItem } from "@oh-my-pi/pi-coding-agent/autocomplete/autocomplete";
 import type { ExtensionAPI, ExtensionCommandContext, ExtensionContext } from "@oh-my-pi/pi-coding-agent";
@@ -43,9 +44,8 @@ const ALIASES: Record<string, ModelTarget | readonly ModelTarget[]> = {
 	flex: { provider: "neuralwatt", id: "kimi-k3.1-pro-flex" },
 };
 
-/** Selectable levels, least to most intensive; `off` disables reasoning. */
-const ALL_LEVELS: readonly ThinkingLevel[] = [
-	ThinkingLevel.Off,
+/** Efforts, least to most intensive; `ThinkingLevel` also carries `off` and `inherit`. */
+const EFFORT_LEVELS: readonly Effort[] = [
 	ThinkingLevel.Minimal,
 	ThinkingLevel.Low,
 	ThinkingLevel.Medium,
@@ -53,6 +53,8 @@ const ALL_LEVELS: readonly ThinkingLevel[] = [
 	ThinkingLevel.XHigh,
 	ThinkingLevel.Max,
 ];
+
+const ALL_LEVELS: readonly ThinkingLevel[] = [ThinkingLevel.Off, ...EFFORT_LEVELS];
 
 function label(target: ModelTarget): string {
 	return `${target.provider}/${target.id}`;
@@ -93,7 +95,9 @@ async function switchModel(omp: ExtensionAPI, ctx: ExtensionCommandContext, targ
 	}
 
 	if (!level) {
-		ctx.ui.notify(`Switched to ${name}`, "info");
+		const raised = applyMaxLevelDefault(omp, model);
+		const effective = omp.getThinkingLevel();
+		ctx.ui.notify(`Switched to ${name}${raised && effective ? ` (${effective})` : ""}`, "info");
 		return;
 	}
 
@@ -103,7 +107,37 @@ async function switchModel(omp: ExtensionAPI, ctx: ExtensionCommandContext, targ
 	ctx.ui.notify(`Switched to ${name} (${suffix})`, "info");
 }
 
-/** Efforts the targets serve; every level when a target is not resolvable yet. */
+/** Providers whose models land on their top effort when a `/<alias>` switches to them. */
+const MAX_LEVEL_PROVIDERS: Record<string, true> = {
+	commandcode: true,
+	zai: true,
+	deepseek: true,
+	xiaomi: true,
+	neuralwatt: true,
+	synthetic: true,
+	codebuddy: true,
+	coralbricks: true,
+	"charm-hyper": true,
+};
+
+function topLevel(model: Model): ThinkingLevel | undefined {
+	const efforts: readonly Effort[] = model.reasoning ? (model.thinking?.efforts ?? []) : [];
+	return EFFORT_LEVELS.filter(level => efforts.includes(level)).at(-1);
+}
+
+/**
+ * Scoped to this extension's own switches; no event covers the model picker or
+ * cycling. An explicit level argument skips this, and a manual `/effort` holds
+ * until the next `/<alias>`.
+ */
+function applyMaxLevelDefault(omp: ExtensionAPI, model: Model): boolean {
+	if (!MAX_LEVEL_PROVIDERS[model.provider]) return false;
+	const top = topLevel(model);
+	if (top === undefined || omp.getThinkingLevel() === top) return false;
+	omp.setThinkingLevel(top);
+	return true;
+}
+
 function supportedLevels(modelRegistry: ExtensionContext["modelRegistry"], targets: readonly ModelTarget[]) {
 	const levels = new Set<ThinkingLevel>();
 	for (const target of targets) {
