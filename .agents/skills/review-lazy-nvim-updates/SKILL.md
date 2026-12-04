@@ -27,6 +27,7 @@ Match the **host/repo in the header** against this table. Do the additional revi
 | `github.com/neovim/neovim` | [Neovim executable vs. source checkout](surfaces/neovim-runtime/REVIEW.md) |
 | `github.com/earendil-works/pi` | [Prompt-editor and frozen release ranges](surfaces/prompt-editor/REVIEW.md), then [Pi runtime consumers](surfaces/pi-runtime/REVIEW.md) |
 | `github.com/lajarre/pi-vim` | [Prompt-editor and frozen release ranges](surfaces/prompt-editor/REVIEW.md) |
+| `github.com/can1357/oh-my-pi` | [Omp executable and extension SDK](surfaces/omp-runtime/REVIEW.md) |
 | `github.com/deepseek-ai/deepseek-harness` | [DSH CLI and profile composition](surfaces/deepseek-harness/REVIEW.md) |
 | `github.com/ccch1mneyyy/dsh-TUI` | [DSH profile package](surfaces/dsh-profile-package/REVIEW.md) |
 
