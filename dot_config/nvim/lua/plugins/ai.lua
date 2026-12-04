@@ -2,6 +2,7 @@
 ---@field user_sidekick_indicator? { win: number }
 
 local sidekick_cli_toggle_key = "<M-;>"
+local sidekick_osc7501 = vim.fn.expand("~/.local/bin/sidekick-osc7501")
 local is_narrow = U.is_narrow()
 local copilot_available = not vim.g.user_is_termux or vim.fn.executable("copilot-language-server") == 1
 
@@ -384,19 +385,19 @@ return {
       ---@param _opts { name: string, base_tool?: string, tool_opts?: sidekick.cli.Config|{}, count?: number }
       local function numbered_tools(_opts)
         ---@param name string
-        ---@return sidekick.cli.Config|{}, string|nil
+        ---@return sidekick.cli.Config|{}, integer
         local function get_tool(name)
           local tool = vim.tbl_deep_extend("force", Config.get_tool(name).config or {}, opts.cli.tools[name] or {})
           tool = vim.deepcopy(tool)
           if tool.cmd and tool.cmd[1] == "command" then
             table.remove(tool.cmd, 1)
           end
-          return tool, tool.cmd and tool.cmd[1]
+          return tool, tool.cmd and tool.cmd[1] == sidekick_osc7501 and 2 or 1
         end
 
         local name, base_name = _opts.name, _opts.base_tool or _opts.name
-        local base, base_exe = get_tool(base_name)
-        local base_exepath = base_exe and vim.fn.exepath(base_exe) or ""
+        local base, exe_index = get_tool(base_name)
+        local base_exepath = base.cmd and vim.fn.exepath(base.cmd[exe_index]) or ""
         if base_exepath == "" then
           return
         end
@@ -407,7 +408,7 @@ return {
             vim.uv.fs_symlink(base_exepath, dest) -- use symlink to make `is_proc` behave
           end
           opts.cli.tools[tool] = vim.tbl_deep_extend("force", vim.deepcopy(base), _opts.tool_opts or {})
-          opts.cli.tools[tool].cmd[1], opts.cli.tools[tool].is_proc = dest, "\\<" .. tool .. "\\>"
+          opts.cli.tools[tool].cmd[exe_index], opts.cli.tools[tool].is_proc = dest, "\\<" .. tool .. "\\>"
         end
 
         if name ~= base_name and not get_tool(name).cmd then
@@ -1003,7 +1004,7 @@ return {
         end,
       })
 
-      -- Hiding keeps the terminal client alive; detaching closes it, even if Pi keeps running.
+      -- Hiding keeps the terminal client alive; detaching closes it, even if the agent keeps running.
       vim.api.nvim_create_autocmd({ "TermClose", "BufWipeout" }, {
         group = group,
         callback = function(ev)
@@ -1022,26 +1023,16 @@ return {
         end,
       })
 
-      -- Respect Pi's opt-out
-      if vim.env.PI_PROGRAM_STATUS == "0" then
-        return
+      local tools = opts.cli.tools
+      if vim.fn.executable("omp") == 1 then
+        -- Omp emits reports inside tmux without probing, but tmux drops the bare OSCs.
+        table.insert(tools.omp.cmd, 1, sidekick_osc7501)
       end
-
-      -- tmux neither answers nor forwards bare OSC 7501 queries.
-      -- pi-sidekick sets PI_PROGRAM_STATUS=1 to skip the probe and wraps Pi's reports for tmux DCS passthrough.
-      --
-      -- TODO: Support OSC 7501 detection for agents running inside tmux.
-      -- If an agent uses DA to end detection, ensure it receives the OSC 7501 reply before the DA reply.
-      return U.extend_tbl(opts, {
-        cli = {
-          tools = {
-            pi = {
-              cmd = { vim.fn.expand("~/.local/bin/pi-sidekick") },
-              env = { PI_SIDEKICK_OSC7501 = "1" },
-            },
-          },
-        },
-      })
+      if vim.env.PI_PROGRAM_STATUS ~= "0" then
+        -- pi-sidekick skips Pi's probe and wraps its reports for tmux DCS passthrough.
+        tools.pi.cmd = { vim.fn.expand("~/.local/bin/pi-sidekick") }
+        tools.pi.env.PI_SIDEKICK_OSC7501 = "1"
+      end
     end,
   },
 
