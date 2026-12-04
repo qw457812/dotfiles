@@ -21,3 +21,4 @@
 - <https://github.com/vercel-labs/fx>
 - <https://github.com/withastro/flue>
 - <https://github.com/zai-org/ZCode>
+- <https://github.com/microsoft/FreeHand>

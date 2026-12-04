@@ -14,27 +14,20 @@ import type {
 } from "@earendil-works/pi-coding-agent";
 import type { AutocompleteItem } from "@earendil-works/pi-tui";
 
-// https://artificialanalysis.ai
-// https://commandcode.ai/docs/plans/go
 const ALIASES: Record<string, ModelTarget | readonly ModelTarget[]> = {
   astra: { provider: "openai-codex", id: "gpt-6.2-astra" },
   sol: { provider: "openai-codex", id: "gpt-6.2-sol" },
   terra: { provider: "openai-codex", id: "gpt-6.1-terra" },
   luna: { provider: "openai-codex", id: "gpt-6-luna" },
   glm: [
-    { provider: "codebuddy", id: "glm-5.4" },
+    { provider: "codebuddy", id: "glm-5.3" },
     { provider: "commandcode", id: "zai-org/GLM-5.3" },
     { provider: "neuralwatt", id: "glm-5.3" },
   ],
-  glmflash: [
-    { provider: "neuralwatt", id: "glm-5.3-flash" },
-    { provider: "commandcode", id: "z-ai/glm-5.3-flash" },
-    { provider: "codebuddy", id: "glm-5.3-flash" },
-  ],
   ds: [
     { provider: "neuralwatt", id: "deepseek-v4.1-flash" },
-    { provider: "commandcode", id: "deepseek/deepseek-v4.1-flash" },
     { provider: "codebuddy", id: "deepseek-v4.1-flash" },
+    { provider: "commandcode", id: "deepseek/deepseek-v4.1-flash" },
     { provider: "coralbricks", id: "deepseek-v4.1-flash-fast" },
   ],
   mimo: [
@@ -42,10 +35,10 @@ const ALIASES: Record<string, ModelTarget | readonly ModelTarget[]> = {
     { provider: "neuralwatt", id: "mimo-v2.6-pro" },
     { provider: "xiaomi", id: "mimo-v2.6-pro" },
   ],
+  minimax: { provider: "codebuddy", id: "minimax-m4" },
   kimi: [
     { provider: "commandcode", id: "moonshotai/Kimi-K3.1-Pro" },
     { provider: "neuralwatt", id: "kimi-k3.1-pro" },
-    { provider: "codebuddy", id: "kimi-k3.1-pro" },
   ],
   ember: { provider: "commandcode", id: "meta/muse-ember" },
   flex: { provider: "neuralwatt", id: "kimi-k3.1-pro-flex" },

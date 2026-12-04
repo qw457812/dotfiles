@@ -2,6 +2,8 @@
 
 ### Sandbox and Permission Gate
 
+- <https://github.com/olimorris/codecompanion.nvim/commit/d591c82>
+
 #### LLM or Jev Judge
 
 - [https://github.com/olimorris/codecompanion.nvim/commit/b64ce79484ad407d127c245cc5a35eba520201d6](https://github.com/olimorris/codecompanion.nvim/commit/b64ce79484ad407d127c245cc5a35eba520201d6)

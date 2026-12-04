@@ -6,6 +6,7 @@ extensions:
 skills:
   customDirectories:
     - ~/.pi/agent/skills
+    - .pi/skills
 modelRoles: { default: openai-codex/gpt-6.2-sol:medium, smol: neuralwatt/nw-flash:max, tiny: openai-codex/gpt-6-luna:max, slow: openai-codex/gpt-6.2-sol:high, judge: typesafe/jev-preview }
 setupVersion: 3
 symbolPreset: nerd
@@ -13,8 +14,8 @@ hideThinkingBlock: true
 statusLine:
   transparent: true
   preset: custom
-  leftSegments: [ pi, vim, model, cache, cache_hit, token_rate, mode, collab, stream, pr, context_pct, usage ]
-  rightSegments: [ session_name, cost, time_spent ]
+  leftSegments: [ pi, vim, model, cache, cache_hit, token_rate, mode, collab, stream, pr, context_pct ]
+  rightSegments: [ usage, cost, time_spent, session_name ]
 composer:
   shape: claude
   tokenRate: true
@@ -25,3 +26,5 @@ tui:
   vimYankToClipboard: true
 power:
   sleepPrevention: display
+theme:
+  dark: dark-tokyo-night

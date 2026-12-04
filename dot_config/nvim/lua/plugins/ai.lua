@@ -444,7 +444,7 @@ return {
       })
       -- numbered_tools({ name = "dsh", count = 1 })
       -- numbered_tools({ name = "zaly", count = 1 })
-      numbered_tools({ name = "omp", count = 2 })
+      numbered_tools({ name = "omp", count = 5 })
 
       require("sidekick").setup(opts)
     end,
@@ -843,6 +843,10 @@ return {
               MANPAGER = "col -bx",
               __AI_AGENT = "omp",
               NVIM_FLATTEN_NEST = "1",
+            },
+            keys = {
+              blur_t = false, -- omp uses <c-o> for its own functionality
+              prompt = false, -- omp uses <c-p> for its own functionality
             },
           },
           -- debug = { cmd = { "bash", "-c", "env | sort | bat -l env" } },

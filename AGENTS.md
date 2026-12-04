@@ -14,8 +14,9 @@
 
 ## Subsystem guidance
 
-- **Pi extensions:** Consult `~/.local/share/nvim/lazy/pi` for extension APIs. After any TypeScript change under `private_dot_pi/private_agent/`, run `npm run check && npm run lint` in that directory; both must pass.
+- **Pi extensions:** Consult `~/.local/share/nvim/lazy/pi` for extension APIs. After any TypeScript change under `private_dot_pi/private_agent/`, run `npm run check && npm run lint` in that directory;
 - **Pi updates:** The lazy.nvim build hooks for Pi itself and its packages are in `dot_config/nvim/lua/plugins/ai.lua`.
+- **Omp extensions:** Consult `~/.local/share/nvim/lazy/oh-my-pi` for extension APIs. After any TypeScript change under `dot_omp/private_agent/`, run `bun run verify` in that directory.
 - **DeepSeek Harness plugins:** When changing source-loaded modules in `dsh-plugins/` or building, installing, or publishing profile-scoped npm bundles from `packages/`, follow the [dsh plugin workflow](.dsh/skills/dsh-plugin/SKILL.md) for wiring and validation.
 - **Neovim:** Check inherited defaults in `~/.local/share/nvim/lazy/LazyVim` and plugin behavior in sibling checkouts. Match neighboring specs, reuse helpers in `dot_config/nvim/lua/util/`, and format Lua with StyLua. Keep host-specific locks and config in `symlinks/nvim/<host>/`.
 - **Herdr:** Read `~/.config/herdr-app/AGENTS.md` before changing `dot_config/herdr-app/` or `dot_config/herdr-core/`. To sync `main-custom` with a Herdr release, follow [sync-herdr-main-custom](.agents/skills/sync-herdr-main-custom/SKILL.md).
