@@ -1,4 +1,4 @@
-import type { UsageLimit } from "@oh-my-pi/pi-ai";
+import type { UsageLimit, UsageReport } from "@oh-my-pi/pi-ai";
 import { throwOnUsageAuthFailure } from "@oh-my-pi/pi-ai/usage/shared";
 import type { ExtensionAPI } from "@oh-my-pi/pi-coding-agent";
 
@@ -8,6 +8,9 @@ interface NeuralwattQuota {
 }
 
 const provider = "neuralwatt";
+const creditsLimitId = "neuralwatt:usd-credits";
+const statusKey = "neuralwatt-credits";
+const USD = new Intl.NumberFormat("en-US", { useGrouping: false, minimumFractionDigits: 2, maximumFractionDigits: 2 });
 
 export default function (omp: ExtensionAPI) {
 	omp.registerProvider(provider, {
@@ -62,7 +65,7 @@ export default function (omp: ExtensionAPI) {
 					balance.total_credits_usd > 0
 				) {
 					limits.push({
-						id: "neuralwatt:usd-credits",
+						id: creditsLimitId,
 						label: "USD credits",
 						scope: { provider, shared: true },
 						amount: { used: balance.credits_used_usd, limit: balance.total_credits_usd, unit: "usd" },
@@ -71,5 +74,48 @@ export default function (omp: ExtensionAPI) {
 				return limits.length ? { provider, fetchedAt: Date.now(), limits } : null;
 			},
 		},
+	});
+
+	omp.on("session_start", (_event, ctx) => {
+		if (ctx.mode !== "tui" || ctx.agent.kind !== "main") return;
+		const { modelRegistry } = ctx;
+		let reports: UsageReport[] | null = null;
+		let nextFetch = 0;
+		let fetching = false;
+		let displayed: string | undefined;
+
+		// OMP has no extension-facing model-change event; a 1s poll keeps showing/hiding in step
+		// with model switches, while the reports themselves stay on OMP's own cache.
+		ctx.setInterval(async () => {
+			const active = ctx.model?.provider === provider;
+			let text: string | undefined;
+			if (active && reports?.length) {
+				const amount = reports
+					.filter(report => report.provider === provider)
+					.flatMap(report => report.limits)
+					.find(limit => limit.id === creditsLimitId)?.amount;
+				if (amount?.limit !== undefined && amount.limit > 0) {
+					text =
+						ctx.ui.theme.fg("accent", `$${USD.format(amount.used ?? 0)}`) +
+						ctx.ui.theme.fg("dim", `/$${USD.format(amount.limit)}`);
+				}
+			}
+			if (text !== displayed) {
+				displayed = text;
+				ctx.ui.setStatus(statusKey, text);
+			}
+			const now = Date.now();
+			if (!active || fetching || now < nextFetch) return;
+			fetching = true;
+			nextFetch = now + 60_000;
+			try {
+				reports = await modelRegistry.authStorage.usage.reports({
+					provider,
+					baseUrlResolver: id => modelRegistry.getProviderBaseUrl(id),
+				});
+			} finally {
+				fetching = false;
+			}
+		}, 1000);
 	});
 }
