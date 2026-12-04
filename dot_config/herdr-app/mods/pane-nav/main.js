@@ -1,9 +1,9 @@
 // Adapted from https://github.com/kriswill/dotfiles/blob/5ed9d12df57f4ce976b53a0cc99385018c94cff4/home/herdr-app/.config/herdr-app/mods/vim-nav/main.js
 
 import { View, div } from "gpui-kit";
-import { checking, exec, focused, hc, nextCommand, notify, panes, run, terminals } from "herdr";
+import { checking, exec, focused, nextCommand, notify, panes, run, terminals } from "herdr";
 
-const CHORD = { left: "ctrl+h", down: "ctrl+j", up: "ctrl+k", right: "ctrl+l" };
+const CHORD = { left: "ctrl-h", down: "ctrl-j", up: "ctrl-k", right: "ctrl-l" };
 const PASSTHROUGH = new Set(["nvim", "tmux", "vi-sql"]);
 const VERTICAL_PASSTHROUGH_FALLBACK = new Set(["fzf", "atuin"]);
 // Programs Herdr identifies directly, e.g. `atuin search -i`.
@@ -71,11 +71,9 @@ export default class PaneNav extends View {
       passthrough = await hasProgramInForegroundGroup(info?.pid, VERTICAL_PASSTHROUGH_FALLBACK);
     }
     if (terminal && passthrough) {
-      // NOTE: ctrl-hjkl feels laggy, workaround: `HC_QUIET_MS=0 hc server restart --fresh`.
-      // TODO: Once Herdr App ships terminal.send_key (583985d), use it with ctrl-h syntax
-      // so human key forwarding skips the agent-input quiet period without HC_QUIET_MS=0.
-      const result = await hc(["keys", terminal, CHORD[direction]]);
-      if (result.code !== 0) throw new Error(result.stderr || "Could not forward navigation key.");
+      // The app's own path, unlike `hc keys`, so the key goes in as typing: it waits
+      // for neither HC_QUIET_MS nor an unsent agent draft.
+      run("terminal.send_key", { keys: CHORD[direction], terminal });
     } else {
       run("pane.go", { direction });
     }
