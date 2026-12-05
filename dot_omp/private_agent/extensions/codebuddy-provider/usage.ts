@@ -11,7 +11,7 @@ const USAGE_URL = "https://www.codebuddy.cn/v2/billing/meter/get-enterprise-user
 const WINDOW_ID = "cycle";
 
 interface CodeBuddyQuota {
-	code: number;
+	code: number | string;
 	data?: { credit: number; limitNum: number; cycleResetTime?: string };
 }
 
@@ -41,7 +41,7 @@ export const codebuddyUsage = {
 			return null;
 		}
 		const quota = (await response.json()) as CodeBuddyQuota | null;
-		if (quota?.code !== 0 || !quota.data) return null;
+		if (!quota?.data || Number(quota.code) !== 0) return null;
 		const { credit: used, limitNum: limit, cycleResetTime } = quota.data;
 		if (!Number.isFinite(used) || used < 0 || !Number.isFinite(limit) || limit <= 0) return null;
 		const resetsAt =

@@ -5,7 +5,7 @@ export const CLI_URL = "https://copilot.tencent.com";
 const ACCOUNT_URL = "https://www.codebuddy.cn";
 const DEFAULT_DOMAIN = "www.codebuddy.cn";
 const ANONYMOUS = "anonymous";
-const KEY_PREFIX = "codebuddy-oauth:";
+export const KEY_PREFIX = "codebuddy-oauth:";
 const VERSION = "2.188.1";
 const AGENT_HEADERS = {
 	"user-agent": `CLI/${VERSION} CodeBuddy/${VERSION}`,
@@ -83,11 +83,24 @@ export function encodeAuth({ access, domain, userId, orgId, department }: CodeBu
 
 export function decodeOAuth(key: string): RequestAuth {
 	if (!key.startsWith(KEY_PREFIX)) throw new Error("Invalid CodeBuddy OAuth credential format");
-	return JSON.parse(key.slice(KEY_PREFIX.length)) as RequestAuth;
+	let parsed: unknown;
+	try {
+		parsed = JSON.parse(key.slice(KEY_PREFIX.length));
+	} catch {
+		throw new Error("Invalid CodeBuddy OAuth credential format");
+	}
+	const auth = parsed as Partial<RequestAuth> | null;
+	if (typeof auth?.access !== "string" || !auth.access) {
+		throw new Error("Invalid CodeBuddy OAuth credential format");
+	}
+	return auth as RequestAuth;
 }
 
 export function decodeAuth(key: string): RequestAuth {
-	return key.startsWith("ck_") ? { access: key } : decodeOAuth(key);
+	if (key.startsWith(KEY_PREFIX)) return decodeOAuth(key);
+	// The CLI's API-key path accepts any bearer, so no prefix is required here.
+	if (!key) throw new Error("CodeBuddy credential is empty");
+	return { access: key };
 }
 
 export function identityHeaders(auth: RequestAuth): Record<string, string> {
@@ -255,30 +268,86 @@ export async function login(callbacks: OAuthLoginCallbacks): Promise<OAuthCreden
 	);
 	callbacks.onAuth({ url, instructions: "Complete CodeBuddy authorization in your browser." });
 	callbacks.onProgress?.("Waiting for CodeBuddy authorization…");
-	const timeout = AbortSignal.timeout(5 * 60_000);
-	const pollSignal = signal ? AbortSignal.any([signal, timeout]) : timeout;
-	let token: Token;
-	for (;;) {
-		try {
-			token = await requestData<Token>(
-				`${host}/v2/plugin/auth/token?state=${state}`,
-				{ headers: PUBLIC_AUTH_HEADERS, signal: pollSignal },
-				fetcher,
-			);
-			break;
-		} catch (error) {
-			pollSignal.throwIfAborted();
-			if (error instanceof CodeBuddyError) {
-				if (error.code !== 11217 && error.status !== 408 && error.status !== 429 && error.status < 500) throw error;
-			} else if (!(error instanceof TypeError) && !(error instanceof Error && error.name === "TimeoutError")) {
-				throw error;
-			}
-			await sleep(1000, undefined, { signal: pollSignal });
-		}
-	}
+	const token = await pollStage<Token>(
+		`${host}/v2/plugin/auth/token?state=${state}`,
+		{ headers: PUBLIC_AUTH_HEADERS },
+		fetcher,
+		signal,
+		TOKEN_PENDING,
+		data => Boolean(data.accessToken || data.access_token),
+	);
+	const access = token.accessToken || token.access_token || "";
+	// Second login stage: the token can land while the account record is still pending.
+	await pollStage<unknown>(
+		`${host}/v2/plugin/login/account?state=${state}`,
+		{
+			headers: {
+				...AUTH_HEADERS,
+				authorization: `Bearer ${access}`,
+				"x-domain": token.domain || DEFAULT_DOMAIN,
+				// Identity is what this stage creates, so the CLI suppresses it here.
+				"x-no-user-id": "true",
+				"x-no-enterprise-id": "true",
+				"x-no-department-info": "true",
+				"x-no-tenant-id": "true",
+			},
+		},
+		fetcher,
+		signal,
+		ACCOUNT_PENDING,
+		// `requestData` rejects every non-success code, so any body it returns means the
+		// record landed; its fields are re-read from /accounts.
+		() => true,
+	);
 	const credentials = await withAccount({ ...tokenCredentials(token), authHost: host }, signal, fetcher);
 	signal?.throwIfAborted();
 	return { ...credentials, access: encodeAuth(credentials) };
+}
+
+const TOKEN_PENDING = 11217;
+const ACCOUNT_PENDING = 12151;
+
+/**
+ * Poll one login stage until the gateway answers with usable data, retrying while it
+ * reports `pending` or a transient failure. Deadline and cancellation surface as
+ * CodeBuddy errors rather than raw `AbortError`s.
+ */
+async function pollStage<T>(
+	url: string,
+	init: RequestInit,
+	fetcher: RequestFetch | undefined,
+	signal: AbortSignal | undefined,
+	pendingCode: number,
+	done: (data: T) => boolean,
+): Promise<T> {
+	const timeout = AbortSignal.timeout(5 * 60_000);
+	const pollSignal = signal ? AbortSignal.any([signal, timeout]) : timeout;
+	try {
+		for (;;) {
+			pollSignal.throwIfAborted();
+			let data: T;
+			try {
+				data = await requestData<T>(url, { ...init, signal: pollSignal }, fetcher);
+			} catch (error) {
+				pollSignal.throwIfAborted();
+				if (error instanceof CodeBuddyError) {
+					const retryable =
+						error.code === pendingCode || error.status === 408 || error.status === 429 || error.status >= 500;
+					if (!retryable) throw error;
+				} else if (!(error instanceof TypeError) && !(error instanceof Error && error.name === "TimeoutError")) {
+					throw error;
+				}
+				await sleep(1000, undefined, { signal: pollSignal });
+				continue;
+			}
+			if (done(data)) return data;
+			await sleep(1000, undefined, { signal: pollSignal });
+		}
+	} catch (error) {
+		if (signal?.aborted) throw new Error("CodeBuddy authorization cancelled");
+		if (timeout.aborted) throw new Error("CodeBuddy authorization timed out. Please try again");
+		throw error;
+	}
 }
 
 export async function refresh(stored: CodeBuddyCredentials, signal?: AbortSignal): Promise<OAuthCredentials> {
@@ -304,6 +373,8 @@ export async function refresh(stored: CodeBuddyCredentials, signal?: AbortSignal
 				body: "{}",
 				signal,
 			});
+			// `refreshToken(credentials)` hands over no callbacks, so unlike `login` this
+			// profile lookup runs on the global fetch.
 			const rotated = await withAccount({ ...tokenCredentials(token, credentials), authHost: host }, signal);
 			return { ...rotated, access: encodeAuth(rotated) };
 		},

@@ -12,7 +12,7 @@ import type {
 import { ModelRegistry } from "@oh-my-pi/pi-coding-agent/config/model-registry";
 import { AuthStorage } from "@oh-my-pi/pi-coding-agent/session/auth-storage";
 import codebuddy from "../extensions/codebuddy-provider/index.js";
-import { encodeAuth, refresh } from "../extensions/codebuddy-provider/auth.js";
+import { KEY_PREFIX, encodeAuth, refresh } from "../extensions/codebuddy-provider/auth.js";
 import { startCodeBuddyStatus } from "../extensions/codebuddy-provider/status.js";
 
 const PROVIDER = "codebuddy";
@@ -180,9 +180,12 @@ test("the CodeBuddy picker replaces a stale account catalog before offering mode
 	expect(requests.map(request => request.url)).toEqual([`${ENDPOINT}/v3/config`, `${ENDPOINT}/v3/config`]);
 });
 
-test("rejects malformed OAuth credentials without sending them over the network", async () => {
+test.each([
+	["a non-JSON OAuth blob", `${KEY_PREFIX}not-json`],
+	["an OAuth blob without an access token", `${KEY_PREFIX}{"domain":"fixture.codebuddy.cn"}`],
+])("rejects %s without sending it over the network", async (_label, access) => {
 	register();
-	const stored = { ...credentials(Date.now() + 600_000), access: "malformed-credential" };
+	const stored = { ...credentials(Date.now() + 600_000), access };
 	await auth.credentials.set(PROVIDER, stored);
 
 	await registry.refreshProvider(PROVIDER, "online");
@@ -193,9 +196,25 @@ test("rejects malformed OAuth credentials without sending them over the network"
 	expect(requests).toEqual([]);
 });
 
+test("uses any bare bearer as an opaque token, deriving identity from its JWT", async () => {
+	register();
+	process.env[TOKEN_ENV] = ["e30", Buffer.from(JSON.stringify({ sub: "jwt-user" })).toString("base64url"), "sig"].join(
+		".",
+	);
+	backend(() => json({ models: [MODEL] }));
+
+	await registry.refreshProvider(PROVIDER, "online");
+
+	expect(requests).toHaveLength(1);
+	expect(requests[0].headers.get("authorization")).toBe(`Bearer ${process.env[TOKEN_ENV]}`);
+	expect(requests[0].headers.get("x-user-id")).toBe("jwt-user");
+	expect(registry.getAvailable().some(model => model.provider === PROVIDER && model.id === MODEL.id)).toBe(true);
+});
+
 test("login polls a pending authorization and stores the selected enterprise account", async () => {
 	register();
 	let polls = 0;
+	let accountPolls = 0;
 	backend((_request, url) => {
 		switch (url.pathname) {
 			case "/v2/plugin/auth/state":
@@ -204,6 +223,8 @@ test("login polls a pending authorization and stores the selected enterprise acc
 				return ++polls === 1
 					? json(null, 11217)
 					: json({ accessToken: "new-access", refreshToken: "new-refresh", expiresIn: 1800 });
+			case "/v2/plugin/login/account":
+				return ++accountPolls === 1 ? json(null, 12151) : json({ uid: "account-1" });
 			case "/v2/plugin/accounts":
 				return json({
 					accounts: [
@@ -233,6 +254,14 @@ test("login polls a pending authorization and stores the selected enterprise acc
 		`${ENDPOINT}/v2/plugin/auth/token?state=a%26b`,
 		`${ENDPOINT}/v2/plugin/auth/token?state=a%26b`,
 	]);
+	const accountPoll = requests.filter(request => request.url.includes("/login/account?"));
+	expect(accountPoll.map(request => request.url)).toEqual([
+		`${ENDPOINT}/v2/plugin/login/account?state=a%26b`,
+		`${ENDPOINT}/v2/plugin/login/account?state=a%26b`,
+	]);
+	expect(accountPoll[0].headers.get("authorization")).toBe("Bearer new-access");
+	expect(accountPoll[0].headers.get("x-no-user-id")).toBe("true");
+	expect(accountPoll[0].headers.get("x-no-enterprise-id")).toBe("true");
 	const discovery = requests.find(request => request.url === `${ENDPOINT}/v3/config`);
 	expect(discovery?.headers.get("authorization")).toBe("Bearer new-access");
 	expect(discovery?.headers.get("x-enterprise-id")).toBe("enterprise-1");
@@ -302,7 +331,7 @@ test("discovery uses the rotated enterprise credential even when the profile end
 	expect(auth.credentials.getOAuth(PROVIDER)?.refresh).toBe("next-refresh");
 });
 
-test("streams CodeBuddy SSE, sends the selected thinking mode, and rotates the conversation after compaction", async () => {
+test("streams CodeBuddy SSE, sends the selected effort, and rotates the conversation after compaction", async () => {
 	register();
 	await auth.credentials.set(PROVIDER, credentials(Date.now() + 600_000));
 	backend((_request, url) => {
@@ -342,14 +371,11 @@ test("streams CodeBuddy SSE, sends the selected thinking mode, and rotates the c
 	expect(first.headers.get("authorization")).toBe("Bearer old-access");
 	expect(first.headers.get("x-user-id")).toBe("account-1");
 	expect(first.headers.get("x-enterprise-id")).toBe("enterprise-1");
-	expect(await first.json()).toMatchObject({
-		model: MODEL.id,
-		thinking: { type: "enabled" },
-		reasoning_effort: "high",
-	});
-	const offBody = await second.json();
-	expect(offBody).toMatchObject({ thinking: { type: "disabled" } });
-	expect(offBody).not.toHaveProperty("reasoning_effort");
+	expect(await first.json()).toMatchObject({ model: MODEL.id, reasoning_effort: "high" });
+	expect(await first.json()).not.toHaveProperty("thinking");
+	const offBody = (await second.json()) as Record<string, unknown>;
+	expect(offBody.reasoning_effort).toBe("none");
+	expect(offBody).not.toHaveProperty("thinking");
 	const conversation = first.headers.get("x-conversation-id");
 	expect(conversation).toMatch(/^[a-f0-9]{32}$/);
 	expect(second.headers.get("x-conversation-id")).toBe(conversation);

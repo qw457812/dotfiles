@@ -67,21 +67,6 @@ export default function (omp: ExtensionAPI) {
 				...options,
 				apiKey: auth.access,
 				headers: { ...headers, ...options.headers },
-				onPayload(payload, wireModel, signal) {
-					if (model.reasoning) {
-						// The gateway expects both the DeepSeek toggle and the selected effort.
-						const body = payload as Record<string, unknown>;
-						const effort = options.disableReasoning ? undefined : options.reasoning;
-						if (effort) {
-							body.thinking = { type: "enabled" };
-							body.reasoning_effort = model.thinking?.effortMap?.[effort] ?? effort;
-						} else {
-							delete body.reasoning_effort;
-							if (!model.thinking?.requiresEffort) body.thinking = { type: "disabled" };
-						}
-					}
-					return options.onPayload?.(payload, wireModel, signal);
-				},
 			});
 		},
 	});

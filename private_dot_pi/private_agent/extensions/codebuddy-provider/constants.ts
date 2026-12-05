@@ -12,6 +12,7 @@ export const AUTH_STATE_PATH = "/v2/plugin/auth/state";
 export const AUTH_TOKEN_PATH = "/v2/plugin/auth/token";
 export const AUTH_REFRESH_PATH = "/v2/plugin/auth/token/refresh";
 export const ACCOUNTS_PATH = "/v2/plugin/accounts";
+export const LOGIN_ACCOUNT_PATH = "/v2/plugin/login/account";
 
 // ── Expiry buffer ───────────────────────────────────────────────────────────
 export const EXPIRY_BUFFER_MS = 5 * 60 * 1000; // 5-minute buffer before token expiry
@@ -22,6 +23,7 @@ export const POLL_INTERVAL_MS = 1000;
 export const POLL_TIMEOUT_MS = 5 * 60 * 1000;
 export const SUCCESS_CODES = new Set([0, 200]);
 export const PENDING_CODES = new Set([11217]);
+export const ACCOUNT_PENDING_CODES = new Set([12151]);
 
 // ── Product metadata ────────────────────────────────────────────────────────
 // Tracks the installed CodeBuddy CLI (`package.json` version, matching `platformVersion`

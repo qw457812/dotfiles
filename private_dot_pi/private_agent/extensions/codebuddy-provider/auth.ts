@@ -2,11 +2,13 @@ import type { AuthInteraction, ModelAuth, OAuthCredential } from "@earendil-work
 import {
   ACCOUNTS_PATH,
   ACCOUNT_BASE_URL,
+  ACCOUNT_PENDING_CODES,
   AUTH_REFRESH_PATH,
   AUTH_STATE_PATH,
   AUTH_TOKEN_PATH,
   CLI_BASE_URL,
   DEFAULT_DOMAIN,
+  LOGIN_ACCOUNT_PATH,
   PENDING_CODES,
   POLL_INTERVAL_MS,
   POLL_TIMEOUT_MS,
@@ -77,6 +79,7 @@ export async function loginCodebuddy(
   interaction.notify({ type: "progress", message: "Waiting for CodeBuddy authorization..." });
 
   const token = await pollToken(authState, interaction.signal);
+  await pollLoginAccount(authState, token, interaction.signal);
   const credentials = await enrichCredentials(
     {
       type: "oauth",
@@ -315,6 +318,66 @@ async function pollToken(authState: AuthState, signal?: AbortSignal): Promise<To
       if (!PENDING_CODES.has(code)) {
         throw new Error(
           readResponseMessage(payload) || `CodeBuddy authorization failed (code=${code})`,
+        );
+      }
+      await sleep(POLL_INTERVAL_MS, pollSignal);
+    }
+  } catch (error) {
+    if (signal?.aborted) throw new Error("CodeBuddy authorization cancelled");
+    if (timeout.aborted) throw new Error("CodeBuddy authorization timed out. Please try again");
+    throw error;
+  }
+}
+
+// ── Private: account polling ─────────────────────────────────────────────────
+
+/**
+ * The CLI's second login stage: `auth/token` hands out a token while the account
+ * record is still being provisioned, and this poll answers `12151` until it exists.
+ * Only its completion is observable; the record itself is re-read from `/accounts`,
+ * which stays authoritative for enterprise and department.
+ */
+async function pollLoginAccount(
+  authState: AuthState,
+  token: TokenPayload,
+  signal?: AbortSignal,
+): Promise<void> {
+  const url = `${authState.baseUrl}${LOGIN_ACCOUNT_PATH}?state=${encodeURIComponent(authState.state)}`;
+  const timeout = AbortSignal.timeout(POLL_TIMEOUT_MS);
+  const pollSignal = signal ? AbortSignal.any([signal, timeout]) : timeout;
+
+  try {
+    while (true) {
+      pollSignal.throwIfAborted();
+      let payload: ApiResponse<unknown>;
+      try {
+        payload = await requestJson<ApiResponse<unknown>>(url, {
+          headers: {
+            ...COMMON_HEADERS,
+            Authorization: `Bearer ${token.accessToken}`,
+            "X-Domain": normalizeDomain(token.domain),
+            // Identity is what this stage creates, so the CLI suppresses it here.
+            "X-No-User-Id": "true",
+            "X-No-Enterprise-Id": "true",
+            "X-No-Department-Info": "true",
+            "X-No-Tenant-Id": "true",
+          },
+          signal: pollSignal,
+        });
+      } catch (error) {
+        pollSignal.throwIfAborted();
+        const pending =
+          error instanceof HttpError && error.code !== null && ACCOUNT_PENDING_CODES.has(error.code);
+        if (!pending && !isRetryableRequestError(error)) throw error;
+        await sleep(POLL_INTERVAL_MS, pollSignal);
+        continue;
+      }
+
+      const code = readResponseCode(payload);
+      if (code === null || SUCCESS_CODES.has(code)) return;
+      if (!ACCOUNT_PENDING_CODES.has(code)) {
+        throw new Error(
+          readResponseMessage(payload) || `CodeBuddy account provisioning failed (code=${code})`,
         );
       }
       await sleep(POLL_INTERVAL_MS, pollSignal);

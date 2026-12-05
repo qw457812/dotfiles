@@ -18,7 +18,7 @@ type ProductModel = {
 	canDisableThinking?: boolean;
 	maxInputTokens?: number;
 	maxOutputTokens?: number;
-	reasoning?: { canDisableThinking?: boolean; supportedEfforts?: string[] };
+	reasoning?: { canDisableThinking?: boolean; supportedEfforts?: string[]; defaultEffort?: string };
 };
 type ProductAgent = { name?: string; tags?: string[]; models?: string[] };
 
@@ -31,6 +31,7 @@ function model(
 	reasoning: boolean,
 	requiresEffort: boolean,
 	efforts: readonly Effort[],
+	defaultLevel: Effort | undefined,
 ): ProviderModelConfig {
 	return {
 		id,
@@ -40,11 +41,16 @@ function model(
 		input: images ? ["text", "image"] : ["text"],
 		cost: { input: 0, output: 0, cacheRead: 0, cacheWrite: 0 },
 		reasoning,
-		thinking: reasoning ? { mode: "effort", efforts, requiresEffort } : undefined,
+		thinking: reasoning
+			? { mode: "effort", efforts, requiresEffort, ...(defaultLevel ? { defaultLevel } : {}) }
+			: undefined,
 		compat: {
 			supportsDeveloperRole: false,
 			supportsReasoningEffort: true,
+			// `lowest-effort` would send the lowest tier for a thinking-off request; the
+			// gateway reads the off-switch off `reasoning_effort: "none"`.
 			thinkingFormat: "openai",
+			reasoningDisableMode: "none-effort",
 			maxTokensField: "max_tokens",
 			stripImageInput: false,
 		},
@@ -76,6 +82,9 @@ export async function fetchDynamicModels(key: string | undefined): Promise<Provi
 		const credits = entry.credits?.trim();
 		const supported = entry.reasoning?.supportedEfforts;
 		const efforts = supported?.length ? EFFORTS.filter(effort => supported.includes(effort)) : DEFAULT_EFFORTS;
+		// OMP clamps a thinking-off request on a reasoning-only model up to this level.
+		const declared = entry.reasoning?.defaultEffort;
+		const defaultLevel = efforts.find(effort => effort === declared);
 		chat.set(
 			entry.id,
 			model(
@@ -87,6 +96,7 @@ export async function fetchDynamicModels(key: string | undefined): Promise<Provi
 				Boolean(entry.supportsReasoning || entry.onlyReasoning),
 				entry.onlyReasoning || (entry.canDisableThinking ?? entry.reasoning?.canDisableThinking) === false,
 				efforts.length ? efforts : DEFAULT_EFFORTS,
+				defaultLevel,
 			),
 		);
 	}

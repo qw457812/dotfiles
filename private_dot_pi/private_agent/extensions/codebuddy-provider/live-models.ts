@@ -132,6 +132,10 @@ function resolveAgentModelIds(agents: CodebuddyAgent[] | undefined): string[] {
  *
  * Only levels the gateway declared in `supportedEfforts` are advertised; guessing
  * broader ones would contradict the vendor's own statement of model capability.
+ *
+ * A disableable model maps `off` to the literal `"none"`: the product gateway reads the
+ * off-switch off `reasoning_effort` and ignores a `thinking: { type: "disabled" }` body,
+ * because it skips the compatibility translator that would emit one.
  */
 function buildThinkingLevelMap(model: CodebuddyProductModel): ThinkingLevelMap | undefined {
   const supported = (model.reasoning?.supportedEfforts ?? []).filter(
@@ -143,15 +147,12 @@ function buildThinkingLevelMap(model: CodebuddyProductModel): ThinkingLevelMap |
 
   // No allowlist: leave pi-ai's defaults; omitting `off` keeps thinking disableable.
   if (supported.length === 0) {
-    return canDisable === false ? { off: null } : undefined;
+    return canDisable === false ? { off: null } : { off: "none" };
   }
 
-  const map: ThinkingLevelMap = {};
+  const map: ThinkingLevelMap = { off: canDisable === false ? null : "none" };
   for (const level of PI_THINKING_LEVELS) {
-    if (level === "off") {
-      if (canDisable === false) map.off = null;
-      continue;
-    }
+    if (level === "off") continue;
     map[level] = supported.includes(level) ? level : null;
   }
   return map;
@@ -175,7 +176,7 @@ function toLiveModel(
       supportsDeveloperRole: false,
       supportsReasoningEffort: true,
       maxTokensField: "max_tokens",
-      thinkingFormat: "deepseek",
+      thinkingFormat: "openai",
     },
   };
   return toCodebuddyModel(config);

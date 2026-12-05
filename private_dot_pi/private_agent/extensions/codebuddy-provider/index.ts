@@ -18,21 +18,17 @@ import {
   AGENT_RUNTIME,
   CHAT_BASE_URL,
   DEFAULT_DOMAIN,
-  PRODUCT,
   PROVIDER,
   USER_AGENT,
   VERSION,
 } from "./constants.js";
 import { fetchLiveModels } from "./live-models.js";
 import {
-  type ChatModelConfig,
   type CodebuddyModel,
   getCodebuddyModelOptions,
   isCodebuddyModel,
   parseCodebuddyCredits,
-  toCodebuddyModel,
 } from "./models.js";
-import modelsData from "./models.json" with { type: "json" };
 import type { CodebuddyOAuthCredentials } from "./types.js";
 import { enterpriseHeaders, readHeader, requestId, resolveUserId } from "./utils.js";
 
@@ -40,7 +36,6 @@ import { enterpriseHeaders, readHeader, requestId, resolveUserId } from "./utils
 // ~/.codebuddy/logs/
 // ~/.codebuddy/local_storage/
 // pi --list-models codebuddy
-const MODELS = (modelsData as ChatModelConfig[]).map(toCodebuddyModel);
 const openaiCompletions = openAICompletionsApi();
 
 const apiKeyAuth: ApiKeyAuth = {
@@ -87,10 +82,10 @@ function buildRequestHeaders(
     "X-IDE-Type": "CLI",
     "X-IDE-Name": "CLI",
     "X-IDE-Version": VERSION,
-    // Unconditional in the CLI even though the gateway ignores them.
-    "X-Product": PRODUCT,
+    // The CLI's model-request builder sends neither X-Product nor X-Requested-With;
+    // both appear only on its auxiliary (decision, web-search) paths.
     "X-Agent-Runtime": AGENT_RUNTIME,
-    "X-Requested-With": "XMLHttpRequest",
+    "X-Agent-Core": "agent-cli",
     "X-Conversation-ID": conversationId,
     "X-Conversation-Request-ID": conversationRequestId,
     "X-Conversation-Message-ID": conversationMessageId,
@@ -132,7 +127,7 @@ function createCodebuddyProvider(
   conversationIdFor: (sessionId: string | undefined) => string,
   onModelsChanged: (models: readonly CodebuddyModel[]) => void,
 ): Provider<"openai-completions"> {
-  let models: readonly CodebuddyModel[] = MODELS;
+  let models: readonly CodebuddyModel[] = [];
 
   function updateModels(next: readonly CodebuddyModel[]) {
     models = next;
@@ -146,14 +141,8 @@ function createCodebuddyProvider(
     auth: { apiKey: apiKeyAuth, oauth: oauthAuth },
     getModels: () => models,
     async refreshModels(context) {
-      const cachedModels = context.stored?.models.filter(isCodebuddyModel);
-      if (
-        cachedModels?.length &&
-        !(await context.publish({ update: () => updateModels(cachedModels) }))
-      ) {
-        return;
-      }
-
+      // The stored row is never republished: it can hold a wire format the gateway no
+      // longer reads, and `/v3/config` is the only authority on this catalog.
       if (!context.allowNetwork || context.signal.aborted || !context.credential) return;
 
       const auth =

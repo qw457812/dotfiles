@@ -9,12 +9,7 @@ import type { ExtensionAPI } from "@earendil-works/pi-coding-agent";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import register from "../../extensions/codebuddy-provider/index.js";
 import { fetchLiveModels } from "../../extensions/codebuddy-provider/live-models.js";
-import {
-  type ChatModelConfig,
-  type CodebuddyModel,
-  toCodebuddyModel,
-} from "../../extensions/codebuddy-provider/models.js";
-import modelsData from "../../extensions/codebuddy-provider/models.json" with { type: "json" };
+import type { CodebuddyModel } from "../../extensions/codebuddy-provider/models.js";
 
 const levels = ["off", "minimal", "low", "medium", "high", "xhigh", "max"] as const;
 type ThinkingLevel = (typeof levels)[number];
@@ -94,10 +89,8 @@ function createProvider(): Provider<"openai-completions"> {
   return pi.registerProvider.mock.calls[0][0];
 }
 
-async function liveModels() {
-  const fetch = vi.fn(
-    async () => new Response(JSON.stringify({ code: 0, data: { models: catalog } })),
-  );
+async function liveModels(body: unknown = { code: 0, data: { models: catalog } }) {
+  const fetch = vi.fn(async () => new Response(JSON.stringify(body)));
   vi.stubGlobal("fetch", fetch);
   const models = await fetchLiveModels({ accessToken: "test-token" });
   expect(fetch).toHaveBeenCalledTimes(1);
@@ -145,31 +138,6 @@ async function capturePayload(
 
 afterEach(() => vi.unstubAllGlobals());
 
-describe("CodeBuddy static capability snapshot", () => {
-  it("matches the live capabilities of every fallback model", async () => {
-    const live = await liveModels();
-    for (const config of modelsData as ChatModelConfig[]) {
-      const model = toCodebuddyModel(config);
-      const discovered = live.find((entry) => entry.id === model.id)!;
-      expect(discovered).toBeDefined();
-      expect(model.thinkingLevelMap).toEqual(discovered.thinkingLevelMap);
-      expect(getSupportedThinkingLevels(model)).toEqual(getSupportedThinkingLevels(discovered));
-      expect(model.contextWindow).toBe(discovered.contextWindow);
-      expect(model.maxTokens).toBe(discovered.maxTokens);
-      expect(model.input).toEqual(discovered.input);
-    }
-  });
-
-  it.each(modelsData as ChatModelConfig[])("clamps all levels for fallback $id", async (config) => {
-    const model = toCodebuddyModel(config);
-    for (const [index, level] of levels.entries()) {
-      const payload = await capturePayload(model, level);
-      expect(payload.thinking).toEqual({ type: "enabled" });
-      expect(payload.reasoning_effort).toBe(expectedEfforts[model.id][index]);
-    }
-  });
-});
-
 describe("CodeBuddy live reasoning payloads", () => {
   it.each(catalog)("preserves Pi clamping and the allowlist for $id", async (source) => {
     const model = (await liveModels()).find((entry) => entry.id === source.id)!;
@@ -180,9 +148,16 @@ describe("CodeBuddy live reasoning payloads", () => {
     for (const [index, level] of levels.entries()) {
       const payload = await capturePayload(model, level);
       expect(payload.model).toBe(source.id);
-      expect(payload.thinking).toEqual({ type: "enabled" });
       expect(payload.reasoning_effort).toBe(expectedEfforts[source.id][index]);
       if (declared) expect(declared).toContain(payload.reasoning_effort);
+    }
+  });
+
+  it.each(catalog)("never sends a thinking toggle the gateway does not read for $id", async (source) => {
+    const model = (await liveModels()).find((entry) => entry.id === source.id)!;
+    for (const level of levels) {
+      const payload = await capturePayload(model, level);
+      expect(payload).not.toHaveProperty("thinking");
     }
   });
 
@@ -199,22 +174,51 @@ describe("CodeBuddy live reasoning payloads", () => {
     },
   );
 
-  it.each(modelsData as ChatModelConfig[])(
-    "leaves reasoning unset for fallback $id",
-    async (config) => {
-      const payload = await capturePayload(toCodebuddyModel(config));
-      expect(payload).not.toHaveProperty("reasoning_effort");
-      expect(payload).not.toHaveProperty("thinking");
-    },
-  );
-
-  it("still sends disabled thinking when a model actually supports off", async () => {
-    const model = {
-      ...toCodebuddyModel(modelsData[0] as ChatModelConfig),
-      thinkingLevelMap: undefined,
-    };
+  it("turns thinking off with reasoning_effort none when the model allows it", async () => {
+    const [model] = await liveModels({
+      code: 0,
+      data: {
+        models: [
+          {
+            id: "disableable",
+            name: "Disableable",
+            supportsReasoning: true,
+            reasoning: { canDisableThinking: true, supportedEfforts: ["low", "high"] },
+          },
+        ],
+      },
+    });
+    expect(model.thinkingLevelMap).toMatchObject({ off: "none", low: "low", high: "high" });
     const payload = await capturePayload(model, "off");
-    expect(payload.thinking).toEqual({ type: "disabled" });
-    expect(payload).not.toHaveProperty("reasoning_effort");
+    expect(payload.reasoning_effort).toBe("none");
+    expect(payload).not.toHaveProperty("thinking");
+  });
+
+  it("keeps off unavailable for reasoning-only models", async () => {
+    const [model] = await liveModels({
+      code: 0,
+      data: {
+        models: [
+          {
+            id: "only",
+            name: "Only",
+            supportsReasoning: true,
+            onlyReasoning: true,
+            reasoning: { supportedEfforts: ["high"] },
+          },
+        ],
+      },
+    });
+    expect(model.thinkingLevelMap).toEqual({
+      off: null,
+      minimal: null,
+      low: null,
+      medium: null,
+      high: "high",
+      xhigh: null,
+      max: null,
+    });
+    expect(getSupportedThinkingLevels(model)).toEqual(["high"]);
+    expect((await capturePayload(model, "off")).reasoning_effort).toBe("high");
   });
 });

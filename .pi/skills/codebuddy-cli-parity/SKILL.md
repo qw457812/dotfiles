@@ -1,7 +1,7 @@
 ---
 name: codebuddy-cli-parity
 disable-model-invocation: true
-description: Align the pi CodeBuddy provider's outbound HTTP behaviour with an installed CodeBuddy CLI. Use when matching headers, endpoints, query params, or version/UA strings against the CLI, when a CodeBuddy request silently degrades (empty model catalog, missing quota), or when verifying that a claimed CLI behaviour is real rather than inferred.
+description: Align the pi CodeBuddy provider's outbound HTTP behaviour with an installed CodeBuddy CLI. Use when matching headers, request bodies, endpoints, query params, or version/UA strings against the CLI, when a CodeBuddy request silently degrades (empty model catalog, missing quota, an effort or thinking toggle the gateway ignores), or when verifying that a claimed CLI behaviour is real rather than inferred.
 ---
 
 # CodeBuddy CLI parity
@@ -35,7 +35,15 @@ cd .pi/skills/codebuddy-cli-parity
 
    `defs` gives the constant that names the header; `writes` lists every place that constant lands in a request bag, with `writeCount` reporting the total. Three forms count, and the bundle uses all three: `obj[CONST] = value`, the object literal `{ [CONST]: value }`, and `setHeaderCaseInsensitive(obj, CONST, value)`. It is the write sites, not the constant, that tell you whether a header is conditional: two sites of one constant can carry different guards, so read all of them and grep the surrounding code when a write sits inside a ternary. `symbol` takes a function that *builds* headers (`runIdentityHeaders`), not one that merely stores identity (`resolveRunIdentity`) — the latter returns a lookup result and shows nothing about emission.
 
-   Completion criterion: you can state, for each header in dispute, the constant, the write sites, and the guard condition (unconditional, `if` enterprise id, `if` department name, …). A zero `writeCount` on a header the logs prove is sent means the constant you matched is not the one used at the emission site — check the `defs` block for a sibling constant before concluding the header is dead.
+   **`writeCount` counts write sites, not routes.** A header the CLI sends on one route and omits on another has a non-zero count, so a count alone never proves a header is on *your* route. Classify each site before concluding:
+
+   | Site shape | Route it serves |
+   |---|---|
+   | inside `axiosToFetchAdapter`'s `prepareContext` | chat completions only |
+   | `restOperations.interceptors.request.use(...)` | `/v3/config`, auth, accounts |
+   | a standalone header bag (`[d$.PRODUCT]:…`) | that helper's own route (decision, web-search) |
+
+   Completion criterion: for each header in dispute you can state the constant, every write site with its route, and the guard condition (unconditional, `if` enterprise id, `if` department name, …). A zero `writeCount` means one of three things — the constant you matched is not the one at the emission site (check `defs` for a sibling), the name never reaches a request bag, or the scan pattern missed the write form. Resolve which by reading the `defs` block and grepping the raw bundle for the constant before concluding the header is dead.
 
 3. **Confirm the value is actually emitted, using the CLI's own log for the headers it records.**
 
@@ -66,7 +74,7 @@ cd .pi/skills/codebuddy-cli-parity
      --model codebuddy/glm-5.3-flash
    ```
 
-   That snippet links the rest of `~/.pi/agent/`, so it only isolates the *credential*. A stored model catalog can still satisfy `refreshModels` from cache — `context.stored?.models` is published before any network call — and the provider's own `~/.cache` entries outlive the run. When the question is "does this key produce a live catalog", clear that state too and watch for a network fetch rather than an instant success.
+   That snippet links the rest of `~/.pi/agent/`, so it only isolates the *credential*. pi's provider republishes nothing from cache — `refreshModels` never reads `context.stored` and always fetches `/v3/config` — so a pi run that succeeds did hit the network. The omp provider is different: its runtime catalog manager hardcodes `cacheTtlMs: 24h` with `dynamicModelsAuthoritative: true` and exposes no eviction, so `refreshDiscoverableProviders(…, "offline")` replays the stored row verbatim. For an omp run, delete the `codebuddy` rows from `~/.omp/agent/models.db` (`model_cache`) before concluding anything about a live catalog.
 
    Completion criterion: any claim about `CODEBUDDY_AUTH_TOKEN` behaviour comes from a run where the stored credential was provably absent and the catalog was demonstrably re-fetched, and any claim about OAuth behaviour comes from a run where the credential was present.
 
@@ -112,12 +120,16 @@ cd .pi/skills/codebuddy-cli-parity
 Three kinds, and they earn different treatment when they disagree with the CLI:
 
 - **Identity** (`X-User-Id`, `X-Enterprise-Id`, `X-Tenant-Id`, `X-Department-Info`). The CLI sends these unconditionally except department, which appears only with a department name. These gate responses, so alignment is functional, not cosmetic.
-- **Session classification** (`X-Product`, `X-Agent-Runtime`, `X-Agent-Type`, `X-Agent-Purpose`, `X-Agent-Intent`, compaction headers). The CLI always sets these; the gateway currently ignores them. Align when pi has the value for real, and prefer a stated limitation over a guessed value — `X-Agent-Type: compaction` is unreachable because pi exposes no per-request compaction marker, and inventing one corrupts telemetry rather than aligning it.
+- **Session classification** (`X-Product`, `X-Agent-Runtime`, `X-Agent-Type`, `X-Agent-Purpose`, `X-Agent-Intent`, `X-Agent-Core`, `X-Feature-Module`, compaction headers). Route-scoped, so align per route rather than per header name. On chat completions the CLI sets `X-Agent-Runtime`, `X-Agent-Type`, `X-Agent-Intent`, `X-Agent-Core: agent-cli` and `X-Feature-Module`, and sends **no** `X-Product` or `X-Requested-With` — those two ride the `restOperations` interceptor (so `/v3/config` and auth carry `X-Product: SaaS`) and the decision/web-search header bags. The gateway ignores all of these today. Align when pi has the value for real, and prefer a stated limitation over a guessed value — `X-Agent-Type: compaction` is unreachable because pi exposes no per-request compaction marker, and inventing one corrupts telemetry rather than aligning it.
 - **Version/UA** (`User-Agent`, `X-IDE-Version`, `X-Product-Version`). The CLI validates only the `CLI/<v> CodeBuddy/<v>` shape, so a stale version is log drift, not breakage. Confirm with a probe before treating a version bump as a fix.
 
 ## Pitfalls
 
+- **Body fields are invisible to `header` mode, and the gateway skips the code that writes them.** On product-gateway hosts (`classifyEndpoint` → `product-gateway`, which covers `copilot.tencent.com`) `CompatibilityRequestProcessor.process` returns early, so `adaptChatCompletionsBody` and its `ThinkingFormatTranslatorRule` never run. That rule is the only thing in the bundle that writes a `thinking` body field, so chat completions to the gateway carry `reasoning_effort` alone: an effort string when thinking is on, the literal `"none"` when it is off, and no `thinking` object in either case. A provider that sends `thinking: { type: "enabled" | "disabled" }` is sending a field nothing reads. Verify with `symbol adaptChatCompletionsBody` and `symbol classifyEndpoint`, then read the `Skipped compatibility processing` early return — never from a header scan.
+- **A non-zero `writeCount` is not evidence the header is on your route.** `X-Product` has three write sites and none of them is the chat-completions builder; `X-Requested-With` is only in helper bags. Classify the site (see step 2's table) before aligning.
+- **A zero `writeCount` is a hypothesis, not a verdict.** The alias before a constant is a minified local that may contain digits (`d1`, `d$`); a letters-only alias pattern reports zero for a header that is always sent. Read `defs`, then grep the raw bundle for the constant.
 - `X-Prefix` paths: auth lives under `/v2/plugin/...` (`product.json`'s `prefixPath`), so dropping the `/v2` segment changes the route.
 - The CLI's `/v3/config` failover (`failoverRuntime`, `CONFIG_FETCH_FALLBACK_ADDRESS_KEY`) belongs to the product manager, not to auth. Auth calls one configured endpoint.
 - `platform` is `product.json`'s top-level `platform`, the literal `"CLI"` — not the lowercase endpoint kind.
 - Quota and catalog requests differ: the usage endpoint needs the `/v2` prefix for opaque `ck_` keys while the unprefixed route accepts OAuth, so a single-route fix breaks one credential type.
+- **Login is two stages, and only the first is in most implementations.** `loopGetToken` polls `auth/token` while the code is `11217`, then `loopGetAccount` polls `login/account` while it is `12151`. A provider that goes straight from the token to `/accounts` fails with an empty account list when provisioning has not landed yet.

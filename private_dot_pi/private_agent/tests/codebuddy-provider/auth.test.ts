@@ -24,6 +24,7 @@ const token = () =>
     code: 0,
     data: { accessToken: "new-access", refreshToken: "new-refresh", expiresIn: 3600 },
   });
+const loginAccount = () => json({ code: 0, data: { uid: "user" } });
 const accounts = (profile: Record<string, unknown> = {}) =>
   json({
     code: 0,
@@ -138,6 +139,7 @@ describe("CodeBuddy login polling", () => {
       .mockResolvedValueOnce(
         json({ data: { accessToken: "access", refreshToken: "refresh", expiresIn: 3600 } }),
       )
+      .mockResolvedValueOnce(loginAccount())
       .mockResolvedValueOnce(accounts());
     vi.stubGlobal("fetch", fetch);
     const pending = loginCodebuddy(interaction());
@@ -181,6 +183,7 @@ describe("CodeBuddy login polling", () => {
         .mockResolvedValueOnce(
           json({ data: { accessToken: "access", refreshToken: "refresh", expiresIn: 3600 } }),
         )
+        .mockResolvedValueOnce(loginAccount())
         .mockResolvedValueOnce(accounts());
       vi.stubGlobal("fetch", fetch);
       const result = loginCodebuddy(interaction());
@@ -190,9 +193,46 @@ describe("CodeBuddy login polling", () => {
         refresh: "refresh",
         userId: "user",
       });
-      expect(fetch).toHaveBeenCalledTimes(4);
+      expect(fetch).toHaveBeenCalledTimes(5);
     },
   );
+
+  it("waits for the account record before completing login", async () => {
+    const fetch = vi
+      .fn()
+      .mockResolvedValueOnce(authState())
+      .mockResolvedValueOnce(
+        json({ data: { accessToken: "access", refreshToken: "refresh", expiresIn: 3600 } }),
+      )
+      .mockResolvedValueOnce(json({ code: 12151 }))
+      .mockResolvedValueOnce(loginAccount())
+      .mockResolvedValueOnce(accounts());
+    vi.stubGlobal("fetch", fetch);
+    const result = loginCodebuddy(interaction());
+    await vi.advanceTimersByTimeAsync(POLL_INTERVAL_MS);
+    await expect(result).resolves.toMatchObject({ access: "access", userId: "user" });
+    const accountPoll = new URL(String(fetch.mock.calls[2][0]));
+    expect(accountPoll.pathname).toBe("/v2/plugin/login/account");
+    expect(accountPoll.searchParams.get("state")).toBe("state");
+    const headers = new Headers(fetch.mock.calls[2][1]?.headers);
+    expect(headers.get("authorization")).toBe("Bearer access");
+    expect(headers.get("x-no-user-id")).toBe("true");
+    expect(headers.get("x-no-enterprise-id")).toBe("true");
+    expect(fetch).toHaveBeenCalledTimes(5);
+  });
+
+  it("fails when account provisioning reports a terminal error", async () => {
+    const fetch = vi
+      .fn()
+      .mockResolvedValueOnce(authState())
+      .mockResolvedValueOnce(
+        json({ data: { accessToken: "access", refreshToken: "refresh", expiresIn: 3600 } }),
+      )
+      .mockResolvedValueOnce(json({ code: 12345, message: "Account rejected" }));
+    vi.stubGlobal("fetch", fetch);
+    await expect(loginCodebuddy(interaction())).rejects.toThrow("Account rejected");
+    expect(fetch).toHaveBeenCalledTimes(3);
+  });
 
   it("does not retry invalid JSON", async () => {
     vi.stubGlobal(

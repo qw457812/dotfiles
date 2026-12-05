@@ -26,10 +26,24 @@ import {
   parseCodebuddyCredits,
   toCodebuddyModel,
 } from "../../extensions/codebuddy-provider/models.js";
-import modelsData from "../../extensions/codebuddy-provider/models.json" with { type: "json" };
 
-const configs = modelsData as ChatModelConfig[];
-const chat = toCodebuddyModel(configs[0]);
+// Every CodeBuddy model comes from /v3/config; this stands in for one live row.
+const CHAT_CONFIG: ChatModelConfig = {
+  id: "glm",
+  name: "GLM",
+  reasoning: true,
+  input: ["text", "image"],
+  cost: { input: 0, output: 0, cacheRead: 0, cacheWrite: 0 },
+  contextWindow: 1_000_000,
+  maxTokens: 32_000,
+  compat: {
+    supportsDeveloperRole: false,
+    supportsReasoningEffort: true,
+    maxTokensField: "max_tokens",
+    thinkingFormat: "openai",
+  },
+};
+const chat = toCodebuddyModel(CHAT_CONFIG);
 
 afterEach(() => vi.unstubAllGlobals());
 
@@ -47,16 +61,14 @@ describe("CodeBuddy credits parsing", () => {
 });
 
 describe("CodeBuddy chat models", () => {
-  it("preserves static metadata and thinking levels", () => {
-    for (const config of configs) {
-      expect(toCodebuddyModel(config)).toMatchObject({
-        ...config,
-        provider: PROVIDER,
-        api: "openai-completions",
-        baseUrl: CHAT_BASE_URL,
-      });
-    }
-    expect(toCodebuddyModel({ ...configs[0], baseUrl: "https://example.com" }).baseUrl).toBe(
+  it("preserves the live row's metadata and thinking levels", () => {
+    expect(toCodebuddyModel(CHAT_CONFIG)).toMatchObject({
+      ...CHAT_CONFIG,
+      provider: PROVIDER,
+      api: "openai-completions",
+      baseUrl: CHAT_BASE_URL,
+    });
+    expect(toCodebuddyModel({ ...CHAT_CONFIG, baseUrl: "https://example.com" }).baseUrl).toBe(
       "https://example.com",
     );
   });
@@ -181,6 +193,7 @@ describe("CodeBuddy chat models", () => {
         xhigh: null,
         max: "max",
       },
+      compat: { thinkingFormat: "openai" },
     });
     expect(models[1].thinkingLevelMap).toBeUndefined();
   });
@@ -212,6 +225,32 @@ describe("CodeBuddy reasoning-only models", () => {
     );
     const models = await fetchLiveModels({ accessToken: "test-token" });
     expect(models[0].thinkingLevelMap).toEqual({ off: null });
+  });
+
+  it("maps off to the gateway's reasoning_effort none when thinking is disableable", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(
+        async () =>
+          new Response(
+            JSON.stringify({
+              code: 0,
+              data: {
+                models: [
+                  {
+                    id: "disableable",
+                    name: "Disableable",
+                    supportsReasoning: true,
+                    canDisableThinking: true,
+                  },
+                ],
+              },
+            }),
+          ),
+      ),
+    );
+    const models = await fetchLiveModels({ accessToken: "test-token" });
+    expect(models[0].thinkingLevelMap).toEqual({ off: "none" });
   });
 });
 
@@ -459,7 +498,9 @@ describe("CodeBuddy CLI header parity", () => {
     expect(headers.get("x-agent-purpose")).toBeNull();
     expect(headers.get("x-agent-type")).toBe("main");
     expect(headers.get("x-agent-runtime")).toBe("other");
-    expect(headers.get("x-product")).toBe("SaaS");
+    expect(headers.get("x-agent-core")).toBe("agent-cli");
+    expect(headers.get("x-product")).toBeNull();
+    expect(headers.get("x-requested-with")).toBeNull();
     expect(headers.get("x-product-version")).toBeNull();
     expect(headers.get("user-agent")).toBe(USER_AGENT);
   });
@@ -501,13 +542,20 @@ describe("CodeBuddy credits status", () => {
 
   async function refreshCatalog(
     provider: Provider<"openai-completions">,
-    models: (typeof cheap)[],
-    { allowNetwork = false, accepted = true } = {},
+    models: { id: string; name: string }[],
+    { accepted = true } = {},
   ) {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(
+        async () =>
+          new Response(JSON.stringify({ code: 0, data: { models } })),
+      ),
+    );
     await provider.refreshModels!({
-      stored: { models, checkedAt: Date.now() },
+      stored: { models: [{ ...chat, id: "stale", name: "Stale (x9.99 credits)" }], checkedAt: 0 },
       credential: { type: "api_key", key: "test-token" },
-      allowNetwork,
+      allowNetwork: true,
       signal: new AbortController().signal,
       publish: async (publication) => {
         if (accepted) publication.update?.();
@@ -516,7 +564,7 @@ describe("CodeBuddy credits status", () => {
     });
   }
 
-  it("shows cached credits even when publication precedes session start", async () => {
+  it("publishes the live catalog even when a stored one exists", async () => {
     const { ctx, emit, provider } = setupStatus({ ...cheap, name: "Cheap" });
     await refreshCatalog(provider, [cheap]);
     emit("session_start");
@@ -526,19 +574,7 @@ describe("CodeBuddy credits status", () => {
   it("updates credits after live publication without a model selection event", async () => {
     const { ctx, emit, provider } = setupStatus(cheap);
     emit("session_start");
-    vi.stubGlobal(
-      "fetch",
-      vi.fn(
-        async () =>
-          new Response(
-            JSON.stringify({
-              code: 0,
-              data: { models: [{ id: cheap.id, name: "Cheap", credits: "x0.15 credits" }] },
-            }),
-          ),
-      ),
-    );
-    await refreshCatalog(provider, [cheap], { allowNetwork: true });
+    await refreshCatalog(provider, [{ id: cheap.id, name: "Cheap", credits: "x0.15 credits" }]);
     expect(ctx.model).toBe(cheap);
     expect(ctx.ui.setStatus).toHaveBeenLastCalledWith("codebuddy-model-credits", "dim:x0.15");
   });

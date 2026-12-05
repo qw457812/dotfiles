@@ -39,14 +39,33 @@ function bundle() {
   return readFileSync(bundlePath, "utf8");
 }
 
-function grep(text, pattern, window = 200) {
+/**
+ * Same result as running `pattern` over the whole bundle, without paying for a
+ * 36 MB regex scan: jump to each literal `needle` with `indexOf`, test the window
+ * around it, and dedupe by absolute match offset.
+ *
+ * `window` must cover everything `pattern` can reach backwards from the needle.
+ * The write forms need at most `setHeaderCaseInsensitive(<one token>, <alias>.)`
+ * before the constant, so 240 is ample.
+ */
+function scanAround(text, needle, pattern, window) {
+  const seen = new Set();
   const out = [];
-  for (const match of text.matchAll(pattern)) {
-    const start = Math.max(0, match.index - window);
-    const end = Math.min(text.length, match.index + match[0].length + window);
-    out.push(text.slice(start, end).replace(/\s+/g, " "));
+  let from = 0;
+  for (;;) {
+    const at = text.indexOf(needle, from);
+    if (at === -1) return out;
+    from = at + 1;
+    const start = Math.max(0, at - window);
+    const slice = text.slice(start, at + needle.length + window);
+    for (const match of slice.matchAll(pattern)) {
+      const absolute = start + match.index;
+      if (seen.has(absolute)) continue;
+      seen.add(absolute);
+      const from2 = Math.max(0, absolute - window);
+      out.push(text.slice(from2, Math.min(text.length, absolute + match[0].length + window)).replace(/\s+/g, " "));
+    }
   }
-  return out;
 }
 
 function escapeRe(value) {
@@ -62,20 +81,23 @@ if (mode === "header") {
 
   // The header name is defined once as a constant (`el.X="X-Name"`) and every write
   // refers to that constant, so resolve the identifier first, then search for it.
-  const defs = grep(text, new RegExp(`[A-Za-z_$][\\w$]*="${escapeRe(subject)}"`, "g"), 40);
+  const defs = scanAround(text, `"${subject}"`, new RegExp(`[A-Za-z_$][\\w$]*="${escapeRe(subject)}"`, "g"), 40);
   const constant = new RegExp(`([A-Za-z_$][\\w$]*)="${escapeRe(subject)}"`).exec(text)?.[1];
 
   // All three write forms must be matched. Matching only `=` reports "never sent" for
   // headers that are always sent; matching only bracket forms misses every header
-  // written through the helper.
+  // written through the helper. The alias before the constant is a minified local
+  // (`d1`, `eI`, `d$`, …), so it may hold digits — a letters-only class silently
+  // reports writeCount 0 for headers that are always sent.
   const writes = constant
-    ? grep(
+    ? scanAround(
         text,
+        constant,
         new RegExp(
-          String.raw`(?:\[\s*(?:[A-Za-z_$][\w$]*\.)?${constant}\s*\]\s*[=:]|setHeaderCaseInsensitive\([^,]+,\s*(?:[a-z]{2}\.)?${constant}\b)`,
+          String.raw`(?:\[\s*(?:[A-Za-z_$][\w$]*\.)?${constant}\s*\]\s*[=:]|setHeaderCaseInsensitive\([^,]+,\s*(?:[A-Za-z_$][\w$]*\.)?${constant}\b)`,
           "g",
         ),
-        180,
+        240,
       )
     : [];
 
@@ -93,7 +115,14 @@ if (mode === "symbol") {
     process.exit(2);
   }
   const text = bundle();
-  const hits = grep(text, new RegExp(`(?:function|const|let)\\s+${escapeRe(subject)}\\b`, "g"), 400);
+  // Definitions are top-level functions, class methods (`async pollToken(…)`), and
+  // `const`/`let` bindings. A methods-only pattern misses every stage of a login flow.
+  const hits = scanAround(
+    text,
+    subject,
+    new RegExp(`(?:function\\s+|const\\s+|let\\s+|async\\s+)${escapeRe(subject)}\\s*\\(`, "g"),
+    400,
+  );
   if (hits.length === 0) {
     console.error(`no definition of ${subject}`);
     process.exit(2);
