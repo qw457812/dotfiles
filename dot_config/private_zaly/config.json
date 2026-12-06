@@ -1,0 +1,8 @@
+{
+  "ui": {
+    "mode": "scrollback"
+  },
+  "permissions": {
+    "preset": "yolo"
+  }
+}
