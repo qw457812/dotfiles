@@ -2,7 +2,6 @@
 ---@field user_sidekick_indicator? { win: number }
 
 local sidekick_cli_toggle_key = "<M-;>"
-local sidekick_osc7501 = vim.fn.expand("~/.local/bin/sidekick-osc7501")
 local is_narrow = U.is_narrow()
 local copilot_available = not vim.g.user_is_termux or vim.fn.executable("copilot-language-server") == 1
 
@@ -385,19 +384,19 @@ return {
       ---@param _opts { name: string, base_tool?: string, tool_opts?: sidekick.cli.Config|{}, count?: number }
       local function numbered_tools(_opts)
         ---@param name string
-        ---@return sidekick.cli.Config|{}, integer
+        ---@return sidekick.cli.Config|{}
         local function get_tool(name)
           local tool = vim.tbl_deep_extend("force", Config.get_tool(name).config or {}, opts.cli.tools[name] or {})
           tool = vim.deepcopy(tool)
           if tool.cmd and tool.cmd[1] == "command" then
             table.remove(tool.cmd, 1)
           end
-          return tool, tool.cmd and tool.cmd[1] == sidekick_osc7501 and 2 or 1
+          return tool
         end
 
         local name, base_name = _opts.name, _opts.base_tool or _opts.name
-        local base, exe_index = get_tool(base_name)
-        local base_exepath = base.cmd and vim.fn.exepath(base.cmd[exe_index]) or ""
+        local base = get_tool(base_name)
+        local base_exepath = base.cmd and vim.fn.exepath(base.cmd[1]) or ""
         if base_exepath == "" then
           return
         end
@@ -408,7 +407,7 @@ return {
             vim.uv.fs_symlink(base_exepath, dest) -- use symlink to make `is_proc` behave
           end
           opts.cli.tools[tool] = vim.tbl_deep_extend("force", vim.deepcopy(base), _opts.tool_opts or {})
-          opts.cli.tools[tool].cmd[exe_index], opts.cli.tools[tool].is_proc = dest, "\\<" .. tool .. "\\>"
+          opts.cli.tools[tool].cmd[1], opts.cli.tools[tool].is_proc = dest, "\\<" .. tool .. "\\>"
         end
 
         if name ~= base_name and not get_tool(name).cmd then
@@ -445,7 +444,12 @@ return {
       })
       -- numbered_tools({ name = "dsh", count = 1 })
       -- numbered_tools({ name = "zaly", count = 1 })
-      numbered_tools({ name = "omp", count = 5 })
+      for i = 1, 5 do
+        local name = "omp" .. i
+        local tool = vim.deepcopy(opts.cli.tools.omp)
+        tool.env.__SIDEKICK_OMP = name
+        opts.cli.tools[name] = tool
+      end
 
       require("sidekick").setup(opts)
     end,
@@ -838,11 +842,18 @@ return {
           },
           omp = {
             cmd = { "omp" },
-            is_proc = "\\<omp\\>",
+            is_proc = function(self, proc)
+              if vim.fn.match(proc.cmd, [[\%(^\|\s\|/\)omp\%(-linux-arm64\)\?\%(\s\|$\)]]) == -1 then
+                return false
+              end
+              -- Numbered Omp sessions share the same launch command; distinguish them by environment.
+              return ((proc.env and proc.env.__SIDEKICK_OMP) or "omp") == self.name
+            end,
             url = "https://github.com/can1357/oh-my-pi",
             env = {
               MANPAGER = "col -bx",
               __AI_AGENT = "omp",
+              __SIDEKICK_OMP = "omp",
               NVIM_FLATTEN_NEST = "1",
             },
             keys = {
@@ -1024,10 +1035,11 @@ return {
       })
 
       local tools = opts.cli.tools
-      if vim.fn.executable("omp") == 1 then
-        -- Omp emits reports inside tmux without probing, but tmux drops the bare OSCs.
-        table.insert(tools.omp.cmd, 1, sidekick_osc7501)
-      end
+      -- Omp emits reports inside tmux without probing, but tmux drops the bare OSCs.
+      tools.omp.cmd = vim.list_extend({
+        "python3",
+        vim.fs.joinpath(vim.fn.stdpath("config"), "scripts", "sidekick-osc7501.py"),
+      }, tools.omp.cmd)
       if vim.env.PI_PROGRAM_STATUS ~= "0" then
         -- pi-sidekick skips Pi's probe and wraps its reports for tmux DCS passthrough.
         tools.pi.cmd = { vim.fn.expand("~/.local/bin/pi-sidekick") }

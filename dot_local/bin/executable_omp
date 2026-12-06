@@ -1,0 +1,6 @@
+#!/system/bin/sh
+
+install_dir=$(mise where oh-my-pi) || exit $?
+# Neovim on Termux can pass Bionic libraries in LD_PRELOAD to its children.
+unset LD_PRELOAD
+exec "$PREFIX/glibc/bin/grun" "$install_dir/omp-linux-arm64" "$@"

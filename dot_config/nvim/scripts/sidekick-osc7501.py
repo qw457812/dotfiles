@@ -1,4 +1,3 @@
-#!/usr/bin/env python3
 import errno
 import fcntl
 import os
