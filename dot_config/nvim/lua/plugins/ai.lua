@@ -246,6 +246,7 @@ return {
   { "qw457812/claude-code-sourcemap", pin = true, lazy = true, config = function() end },
 
   -- omp plugin install 'github:patlux/pi-commandcode-provider#0137ace'
+  -- omp plugin link "$HOME/.local/share/nvim/lazy/pi-commandcode-provider"
   {
     "can1357/oh-my-pi",
     version = "*",

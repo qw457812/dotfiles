@@ -10,6 +10,7 @@ bash
 bat
 bc
 build-essential
+bun
 bzip2
 ca-certificates
 chafa
@@ -44,6 +45,8 @@ gh
 git
 git-delta
 git-lfs
+glibc-repo
+glibc-runner
 golang
 gpgv
 grep
