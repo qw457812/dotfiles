@@ -1,6 +1,7 @@
 import {
   type AnyModel,
   type Provider,
+  InMemoryModelsStore,
   createModels,
   normalizeContext,
 } from "@earendil-works/pi-ai";
@@ -284,6 +285,40 @@ function setupPicker({
   return { pi, ctx, run: () => handler("", ctx as unknown as ExtensionCommandContext) };
 }
 
+describe("CodeBuddy model catalog restoration", () => {
+  it("restores CodeBuddy models before network access and replaces them after refresh", async () => {
+    const { pi } = setupPicker();
+    const provider = pi.registerProvider.mock.calls[0][0] as Provider<"openai-completions">;
+    const modelsStore = new InMemoryModelsStore();
+    const stored = {
+      models: [cheap, { ...expensive, provider: "other" }],
+      checkedAt: 0,
+    };
+    await modelsStore.write(PROVIDER, stored);
+    const models = createModels({
+      modelsStore,
+      authContext: {
+        env: async (name) => (name === "CODEBUDDY_AUTH_TOKEN" ? "test-token" : undefined),
+        fileExists: async () => false,
+      },
+    });
+    models.setProvider(provider);
+    const fetch = vi.fn(async () =>
+      new Response(JSON.stringify({ code: 0, data: { models: [{ id: "live", name: "Live" }] } })),
+    );
+    vi.stubGlobal("fetch", fetch);
+
+    expect((await models.refresh({ allowNetwork: false })).errors.size).toBe(0);
+    expect(provider.getModels().map((model) => model.id)).toEqual([cheap.id]);
+    expect(await modelsStore.read(PROVIDER)).toEqual(stored);
+    expect(fetch).not.toHaveBeenCalled();
+
+    expect((await models.refresh({ allowNetwork: true })).errors.size).toBe(0);
+    expect(provider.getModels().map((model) => model.id)).toEqual(["live"]);
+    expect(fetch).toHaveBeenCalledTimes(1);
+  });
+});
+
 describe("CodeBuddy ambient authentication", () => {
   it("discovers models through Pi using only CODEBUDDY_AUTH_TOKEN", async () => {
     const { pi } = setupPicker();
@@ -542,7 +577,7 @@ describe("CodeBuddy credits status", () => {
 
   async function refreshCatalog(
     provider: Provider<"openai-completions">,
-    models: { id: string; name: string }[],
+    models: { id: string; name: string; credits?: string }[],
     { accepted = true } = {},
   ) {
     vi.stubGlobal(

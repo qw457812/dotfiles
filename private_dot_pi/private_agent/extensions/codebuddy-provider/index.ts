@@ -141,9 +141,14 @@ function createCodebuddyProvider(
     auth: { apiKey: apiKeyAuth, oauth: oauthAuth },
     getModels: () => models,
     async refreshModels(context) {
-      // The stored row is never republished: it can hold a wire format the gateway no
-      // longer reads, and `/v3/config` is the only authority on this catalog.
-      if (!context.allowNetwork || context.signal.aborted || !context.credential) return;
+      if (context.signal.aborted) return;
+      if (!context.allowNetwork) {
+        // Pi resolves startup model IDs before fetching /v3/config.
+        const restored = context.stored?.models.filter(isCodebuddyModel);
+        if (restored?.length) await context.publish({ update: () => updateModels(restored) });
+        return;
+      }
+      if (!context.credential) return;
 
       const auth =
         context.credential.type === "oauth"
