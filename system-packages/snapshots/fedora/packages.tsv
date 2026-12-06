@@ -33,7 +33,7 @@ at-spi2-core	aarch64	Group	updates
 atheros-firmware	noarch	Group	updates
 attr	aarch64	Group	fedora
 audiocd-kio	aarch64	Group	updates
-audit	aarch64	Group	fedora
+audit	aarch64	Group	updates
 b43-fwcutter	aarch64	Group	fedora
 b43-openfwwf	noarch	Group	fedora
 bash	aarch64	Group	fedora
@@ -87,7 +87,7 @@ dhcp-client	aarch64	External User	fedora
 digikam	aarch64	Group	fedora
 dnf5	aarch64	User	updates
 dnf5-plugins	aarch64	Group	updates
-dnsmasq	aarch64	Group	fedora
+dnsmasq	aarch64	Group	updates
 dolphin	aarch64	Group	updates
 dos2unix	aarch64	Group	updates
 dosfstools	aarch64	Group	fedora
@@ -285,7 +285,7 @@ ntfs-3g	aarch64	Group	fedora
 ntfsprogs	aarch64	Group	fedora
 nxpwireless-firmware	noarch	Group	updates
 okular	aarch64	Group	updates
-open-vm-tools-desktop	aarch64	Group	fedora
+open-vm-tools-desktop	aarch64	Group	updates
 openh264	aarch64	User	fedora-cisco-openh264
 opensc	aarch64	Group	fedora
 openssh-clients	aarch64	Group	updates
@@ -384,13 +384,13 @@ systemd-resolved	aarch64	Group	updates
 systemd-udev	aarch64	Group	updates
 tailscale	aarch64	User	updates
 tar	aarch64	Group	fedora
-tcpdump	aarch64	Group	fedora
+tcpdump	aarch64	Group	updates
 time	aarch64	Group	fedora
 tiny-dfr	aarch64	User	fedora
 tiwilink-firmware	noarch	Group	updates
 tldr	noarch	User	fedora
 tmux	aarch64	User	updates
-toolbox	aarch64	Group	fedora
+toolbox	aarch64	Group	updates
 traceroute	aarch64	Group	fedora
 tree	aarch64	Group	fedora
 uboot-images-armv8	noarch	User	copr:copr.fedorainfracloud.org:group_asahi:u-boot
