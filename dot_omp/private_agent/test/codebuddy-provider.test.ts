@@ -197,10 +197,10 @@ test.each([
 });
 
 test("uses any bare bearer as an opaque token, deriving identity from its JWT", async () => {
-	register();
 	process.env[TOKEN_ENV] = ["e30", Buffer.from(JSON.stringify({ sub: "jwt-user" })).toString("base64url"), "sig"].join(
 		".",
 	);
+	register();
 	backend(() => json({ models: [MODEL] }));
 
 	await registry.refreshProvider(PROVIDER, "online");
@@ -352,7 +352,13 @@ test("streams CodeBuddy SSE, sends the selected effort, and rotates the conversa
 	const apiKey = await registry.getApiKey(model, sessionId);
 	const context = { messages: [{ role: "user" as const, content: "Say OK", timestamp: 0 }] };
 	const stream = (reasoning?: NonNullable<typeof model.thinking>["efforts"][number]) =>
-		streamSimple(model, context, { apiKey, sessionId, reasoning, fetch: globalThis.fetch }).result();
+		streamSimple(model, context, {
+			apiKey,
+			sessionId,
+			reasoning,
+			disableReasoning: reasoning === undefined,
+			fetch: globalThis.fetch,
+		}).result();
 
 	expect(await stream(model.thinking?.efforts.at(-1))).toMatchObject({
 		stopReason: "stop",
@@ -371,8 +377,9 @@ test("streams CodeBuddy SSE, sends the selected effort, and rotates the conversa
 	expect(first.headers.get("authorization")).toBe("Bearer old-access");
 	expect(first.headers.get("x-user-id")).toBe("account-1");
 	expect(first.headers.get("x-enterprise-id")).toBe("enterprise-1");
-	expect(await first.json()).toMatchObject({ model: MODEL.id, reasoning_effort: "high" });
-	expect(await first.json()).not.toHaveProperty("thinking");
+	const firstBody = await first.json();
+	expect(firstBody).toMatchObject({ model: MODEL.id, reasoning_effort: "high" });
+	expect(firstBody).not.toHaveProperty("thinking");
 	const offBody = (await second.json()) as Record<string, unknown>;
 	expect(offBody.reasoning_effort).toBe("none");
 	expect(offBody).not.toHaveProperty("thinking");

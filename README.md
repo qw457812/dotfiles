@@ -127,15 +127,24 @@ mise -C system-packages/fedora bootstrap packages apply --manager dnf --dry-run
 Termux, apply the mise fragment, then install and check Oh My Pi:
 
 ```sh
-chezmoi apply ~/.config/mise/conf.d
+chezmoi apply ~/.config/mise/conf.d ~/.local/bin/omp
 mise install oh-my-pi
-mise reshim
-mise exec -- omp --version
+omp --version
 ```
 
-mise downloads the Linux ARM64 release and runs it through `grun`, without
-PRoot. If you previously installed `~/.local/bin/omp`, move it aside after
-verifying the mise installation. Use `mise upgrade oh-my-pi`, not `omp update`.
+mise downloads the Linux ARM64 release; `~/.local/bin/omp` runs it through
+`grun`, without PRoot. Use `mise upgrade oh-my-pi`, not `omp update`.
+
+To verify the Omp extensions from this checkout with Termux's Bun:
+
+```sh
+cd dot_omp/private_agent
+bun install --frozen-lockfile --os=android --os=linux
+bun run verify
+```
+
+The install keeps the Android lint and format binaries and adds the Linux ARM64
+SDK addon. `bun run test` uses the managed Omp launcher's glibc Bun on Termux.
 
 ### Run Ansible locally on Termux
 

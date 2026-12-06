@@ -4,10 +4,10 @@
   "type": "module",
   "scripts": {
     "check": "bun check --no-script -p tsconfig.json",
-    "lint": "oxlint extensions test",
-    "format": "oxfmt extensions test",
-    "format:check": "oxfmt --check extensions test",
-    "test": "bun test ./test",
+    "lint": "bun ./node_modules/oxlint/bin/oxlint extensions test",
+    "format": "bun ./node_modules/oxfmt/bin/oxfmt extensions test",
+    "format:check": "bun ./node_modules/oxfmt/bin/oxfmt --check extensions test",
+    "test": "bun ./test/run.ts",
     "verify": "bun run check && bun run lint && bun run format:check && bun run test"
   },
   "engines": {
