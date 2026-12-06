@@ -891,7 +891,7 @@ preset_keys:
   Vim_k: {label: k, send: k, repeatable: true}
   Vim_l: {label: l, send: l, repeatable: true}
   Control_L: {label: Ctrl, send: Control_L}
-  Alt_L: {label: Alt, send: Alt_L}
+  Alt_L: {label: '⌥', send: Alt_L}
   Tab: {label: '↹', send: Tab}
   tmux: {label: C-b, send: Control+b}
   Alt_space: {label: 'A-␣', send: Alt+space} # ~/.pi/agent/pi-voice.json
@@ -1038,7 +1038,7 @@ preset_keyboards:
       - {click: 'm', long_click: ':'}
       - {click: Shift_L}
       - {click: BackSpace, width: 20}
-      - {click: Control_L, width: 15} # TODO: long_click
+      - {click: Control_L, long_click: VOICE_ASSIST, width: 15} # https://github.com/BryceWG/BiBi-Keyboard
       - {click: Mode_switch, long_click: Keyboard_symbols, swipe_up: Deploy}
       - {click: ',', long_click: Alt_space}
       - {click: space, swipe_left: Left, swipe_down: Down, swipe_up: Up, swipe_right: Right, long_click: '/', width: 30}
