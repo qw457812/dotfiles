@@ -47,7 +47,7 @@ set fzf_diff_highlighter delta --paging=never --width=20
 set fzf_history_opts --preview-window=border-rounded
 set fzf_processes_opts --preview-window=border-rounded
 fzf_configure_bindings \
-    --directory=\ct \
+    --directory=\ef \
     --git_log=\cg \
     --git_status=\cs \
     --history= \

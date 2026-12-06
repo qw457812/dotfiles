@@ -11,7 +11,8 @@
       ],
       "toolExposure": {
         "atuin_output": "hidden",
-        "atuin_output_search": "hidden"
+        "atuin_output_search": "hidden",
+        "atuin_submit_feedback": "hidden"
       }
     },
     "artificial-analysis": {

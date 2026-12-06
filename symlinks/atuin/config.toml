@@ -33,7 +33,7 @@ search_mode = "daemon-fuzzy"
 
 ## which keys `atuin init` binds to interactive search
 # bind_ctrl_r = true
-# bind_up_arrow = true
+bind_up_arrow = false
 
 ## whether `atuin init` binds ctrl-t to `atuin resume`. only applies when
 ## `threads.enabled` is true.
