@@ -31,10 +31,13 @@
 ## possible values: prefix, fulltext, fuzzy, daemon-fuzzy
 search_mode = "daemon-fuzzy"
 
-## whether `atuin init` binds ctrl-r and the up arrow to search
-## passing `--disable-ctrl-r` or `--disable-up-arrow` to `atuin init` turns them off either way
+## which keys `atuin init` binds to interactive search
 # bind_ctrl_r = true
 # bind_up_arrow = true
+
+## whether `atuin init` binds ctrl-t to `atuin resume`. only applies when
+## `threads.enabled` is true.
+# bind_ai_resume = true
 
 ## which search mode to use when atuin is invoked from a shell up-key binding
 ## the accepted values are identical to those of "search_mode"
@@ -49,7 +52,7 @@ search_mode = "daemon-fuzzy"
 ## which filter mode to use when atuin is invoked from a shell up-key binding
 ## the accepted values are identical to those of "filter_mode"
 ## leave unspecified to use same mode set in "filter_mode"
-filter_mode_shell_up_key_binding = "workspace"
+# filter_mode_shell_up_key_binding = "global"
 
 ## With workspace filtering enabled, Atuin will filter for commands executed
 ## in any directory within a repository tree, Git or Jujutsu (default: true).
@@ -65,7 +68,6 @@ filter_mode_shell_up_key_binding = "workspace"
 
 ## the maximum number of lines the interface should take up
 ## set it to 0 to always go full screen
-## same look as fzf
 inline_height = 18
 
 ## the maximum number of lines the interface should take up
@@ -260,6 +262,15 @@ prefers_reduced_motion = true
 ## static: length of the longest command stored in the history.
 ## fixed: use max_preview_height as fixed height.
 # strategy = "auto"
+
+[sync]
+## How this machine syncs encrypted records with the sync server.
+## possible values: full, upload, download, off
+## full: upload this machine's records and download records from other machines
+## upload: upload this machine's records without downloading records from other machines
+## download: download records from other machines without uploading this machine's records
+## off: do not sync encrypted records
+# mode = "full"
 
 [daemon]
 ## Enables using the daemon to sync.
