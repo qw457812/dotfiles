@@ -84,7 +84,7 @@ checksum = "sha256:d38bd5e5a2ddce6bbb5ce45e46e208337da4d51fffe611e567fd32073d643
 url = "https://nodejs.org/dist/v26.13.0/node-v26.13.0-darwin-arm64.tar.gz"
 
 [[tools.oh-my-pi]]
-version = "19.4.4"
+version = "19.4.5"
 backend = "github:can1357/oh-my-pi"
 specifiers = ["latest"]
 
@@ -92,10 +92,9 @@ specifiers = ["latest"]
 asset_pattern = "omp-linux-arm64"
 
 [tools.oh-my-pi."platforms.android-arm64"]
-checksum = "sha256:b203832b7a232d50148c4e7b070fb897a09156f1bc9a13111525491c90c59ef6"
-checksum_source = "mise-versions"
-url = "https://github.com/can1357/oh-my-pi/releases/download/v19.4.4/omp-linux-arm64"
-url_api = "https://api.github.com/repos/can1357/oh-my-pi/releases/assets/833562266"
+checksum = "sha256:36a160d63a9409cc2d255355d66e120918f33db7246183e7d302312260db85dd"
+url = "https://github.com/can1357/oh-my-pi/releases/download/v19.4.5/omp-linux-arm64"
+url_api = "https://api.github.com/repos/can1357/oh-my-pi/releases/assets/838070709"
 
 [[tools.pnpm]]
 version = "12.23.0"

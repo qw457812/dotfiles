@@ -858,8 +858,9 @@ return {
               NVIM_FLATTEN_NEST = "1",
             },
             keys = {
-              blur_t = false, -- omp uses <c-o> for its own functionality
-              prompt = false, -- omp uses <c-p> for its own functionality
+              blur_t = false,
+              prompt = false,
+              buffers = false,
             },
           },
           -- debug = { cmd = { "bash", "-c", "env | sort | bat -l env" } },
