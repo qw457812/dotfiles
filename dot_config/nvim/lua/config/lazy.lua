@@ -157,44 +157,18 @@ require("lazy").setup({
         end,
         desc = "Yank Plugin Path",
       },
-      ["<leader>ac"] = {
-        function(plugin)
-          vim.cmd.close()
-          local orig_cwd = vim.fn.chdir(plugin.dir)
-          U.ai.sidekick.cli.quick.show("claude" .. (vim.v.count == 0 and "" or vim.v.count))
-          if orig_cwd ~= "" then
-            vim.schedule(function()
-              vim.fn.chdir(orig_cwd)
-            end)
-          end
-        end,
-        desc = "Claude",
-      },
-      ["<leader>ax"] = {
-        function(plugin)
-          vim.cmd.close()
-          local orig_cwd = vim.fn.chdir(plugin.dir)
-          U.ai.sidekick.cli.quick.show("codex" .. (vim.v.count == 0 and "" or vim.v.count))
-          if orig_cwd ~= "" then
-            vim.schedule(function()
-              vim.fn.chdir(orig_cwd)
-            end)
-          end
-        end,
-        desc = "Codex",
-      },
       ["<leader>ao"] = {
         function(plugin)
           vim.cmd.close()
           local orig_cwd = vim.fn.chdir(plugin.dir)
-          U.ai.sidekick.cli.quick.show("opencode" .. (vim.v.count == 0 and "" or vim.v.count))
+          U.ai.sidekick.cli.quick.show("omp" .. (vim.v.count == 0 and "" or vim.v.count))
           if orig_cwd ~= "" then
             vim.schedule(function()
               vim.fn.chdir(orig_cwd)
             end)
           end
         end,
-        desc = "OpenCode",
+        desc = "omp",
       },
       ["<leader>ai"] = {
         function(plugin)
@@ -215,6 +189,31 @@ require("lazy").setup({
           require("sidekick.cli").send({ msg = "@" .. U.path.home_to_tilde(plugin.dir), filter = { installed = true } })
         end,
         desc = "Plugin Dir (Sidekick)",
+      },
+      ["<localleader>r"] = {
+        function(plugin)
+          vim.cmd.close()
+          require("sidekick.cli").send({
+            msg = "/skill:review-lazy-nvim-updates " .. plugin.name,
+            filter = { installed = true },
+          })
+        end,
+        desc = "Review Plugin Updates (Sidekick)",
+      },
+      ["<localleader>c"] = {
+        function(plugin)
+          local commit = vim.api.nvim_get_current_line():match("%f[%w](" .. string.rep("[a-f0-9]", 7) .. ")%f[%W]")
+          if commit then
+            require("sidekick.cli").send({
+              msg = plugin.url:gsub("%.git$", "") .. "/commit/" .. commit,
+              filter = { installed = true },
+              focus = false,
+            })
+          else
+            LazyVim.warn("Not a commit", { title = "Sidekick" })
+          end
+        end,
+        desc = "Send Plugin Commit (Sidekick)",
       },
       ["<leader>gg"] = {
         function(plugin)
