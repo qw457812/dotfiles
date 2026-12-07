@@ -1,4 +1,16 @@
 {
   "$schema": "https://raw.githubusercontent.com/earendil-works/pi/867444aa64f64a5dd69efe74a620530fa5fd37ea/packages/coding-agent/schemas/mcp.schema.json",
-  "mcpServers": {}
+  "mcpServers": {
+    "atuin": {
+      "command": "atuin",
+      "args": [
+        "mcp"
+      ],
+      "toolExposure": {
+        "atuin_output": "hidden",
+        "atuin_output_search": "hidden",
+        "atuin_submit_feedback": "hidden"
+      }
+    }
+  }
 }
