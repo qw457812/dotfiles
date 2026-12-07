@@ -114,6 +114,7 @@
   "nvim-ts-autotag": { "branch": "main", "commit": "d7220b55e16ed3c04e88086256def5d282429493" },
   "nvim-various-textobjs": { "branch": "main", "commit": "bf2133af67b31bdd3c30248b76b5f058bb9b762e" },
   "obscure.nvim": { "branch": "main", "commit": "5b35a4e1b1df49c3f66747355c75bee871c6a60f" },
+  "obsidian-skills": { "branch": "main", "commit": "9c9560a870fd490b0e1a847f2c8401a50e2d931d" },
   "ogulcancelik-pi-extensions": { "branch": "main", "commit": "89cc61bcc24311e7aae1da47fb2f036fccda87c8" },
   "oh-my-pi": { "branch": "main", "commit": "95ebe3e61da61c2d6e1bfaee8e95f604db5312f0" },
   "oh-my-tmux": { "branch": "master", "commit": "58a3dcc0d718ec0fa1c0d5a2fddd640a1ad7a5b7" },

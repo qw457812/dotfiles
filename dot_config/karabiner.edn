@@ -1097,6 +1097,7 @@
            [:!Qp :same_wind_app :Preview]
            [:!Qm [:open "/Applications/Thunderbird.app"] :!Thunderbird] ; email
            [:!Qm :same_wind_app :Thunderbird]
+           [:!Qn [:open "/Applications/Obsidian.app"]]
            ;; [:!Qspacebar [:open "/Applications/KeePassXC.app"]]
            [:!Qspacebar [:open "/Applications/Bitwarden.app"]]
            [:!Qcomma [:open "/System/Applications/System Settings.app"]] ; cmd+, for setting
@@ -1372,6 +1373,7 @@
            [:!Wv [:left_command [:open "/Applications/Neovide.app"]]]
            [:!Wm [:left_command [:open "/Applications/Thunderbird.app"]] :!Thunderbird] ; email
            [:!Wm :same_wind_app :Thunderbird]
+           [:!Wn [:left_command [:open "/Applications/Obsidian.app"]]]
            [:!Wcomma [:left_command [:open "/System/Applications/System Settings.app"]]] ; cmd+, for setting
            [:!Wperiod [:left_command [:open "/System/Applications/Apps.app"]]] ; 启动台
            [:!Wopen_bracket [:left_command [:open "/Applications/Hillstone Secure Connect.app"]]]

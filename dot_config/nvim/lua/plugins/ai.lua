@@ -93,6 +93,7 @@ return {
         config = function() end,
       },
       { "vercel-labs/skills", name = "vercel-labs-skills", version = "*", lazy = true, config = function() end },
+      { "obsidianmd/obsidian-skills", lazy = true, config = function() end },
       -- TODO: https://github.com/getsentry/skills/blob/main/skills/agents-md/SKILL.md
       {
         "addyosmani/agent-skills",

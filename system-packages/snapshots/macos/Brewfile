@@ -54,8 +54,6 @@ brew "automake"
 brew "autossh"
 # Bourne-Again SHell, a UNIX command interpreter
 brew "bash"
-# Cryptography and SSL/TLS Toolkit
-brew "openssl@3"
 # Clone of cat(1) with syntax highlighting and Git integration
 brew "bat"
 # Bash scripts that integrate bat with various command-line tools
@@ -86,6 +84,8 @@ brew "cheat"
 brew "chezmoi"
 # Formatting tools for C, C++, Obj-C, Java, JavaScript, TypeScript
 brew "clang-format"
+# Cryptography and SSL/TLS Toolkit
+brew "openssl@3"
 # Cut, copy, and paste anything, anywhere, all from the terminal
 brew "clipboard"
 # Cross-platform make
@@ -610,6 +610,8 @@ cask "monitorcontrol"
 cask "neovide-app"
 # Simple application that will prevent iTunes or Apple Music from launching
 cask "notunes"
+# Knowledge base that works on top of a local folder of plain text Markdown files
+cask "obsidian"
 # Archive manager for data compression and backups
 cask "rar"
 # Tool that provides consistent, highly configurable symbols for apps
