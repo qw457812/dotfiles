@@ -251,7 +251,7 @@ return {
     "can1357/oh-my-pi",
     version = "*",
     lazy = true,
-    build = vim.g.user_is_termux and "mise upgrade oh-my-pi" or "omp update",
+    build = vim.g.user_is_termux and 'mise upgrade "github:can1357/oh-my-pi"' or "omp update",
     config = function() end,
   },
 

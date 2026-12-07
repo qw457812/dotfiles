@@ -127,13 +127,14 @@ mise -C system-packages/fedora bootstrap packages apply --manager dnf --dry-run
 Termux, apply the mise fragment, then install and check Oh My Pi:
 
 ```sh
-chezmoi apply ~/.config/mise/conf.d ~/.local/bin/omp
-mise install oh-my-pi
+chezmoi apply ~/.config/mise ~/.local/bin/omp
+mise install "github:can1357/oh-my-pi"
 omp --version
 ```
 
 mise downloads the Linux ARM64 release; `~/.local/bin/omp` runs it through
-`grun`, without PRoot. Use `mise upgrade oh-my-pi`, not `omp update`.
+`grun`, without PRoot. Use `mise upgrade "github:can1357/oh-my-pi"`, not
+`omp update`.
 
 To verify the Omp extensions from this checkout with Termux's Bun:
 

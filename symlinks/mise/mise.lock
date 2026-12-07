@@ -21,6 +21,19 @@ url_api = "https://api.github.com/repos/oven-sh/bun/releases/assets/766782668"
 checksum = "sha256:b5d6bc2e13caf14e57c89661e89efd073ff16165b41bfe43882616410609cd10"
 url = "https://github.com/oven-sh/bun/releases/download/bun-v1.4.5/bun-darwin-aarch64.zip"
 
+[[tools."github:can1357/oh-my-pi"]]
+version = "19.4.7"
+backend = "github:can1357/oh-my-pi"
+specifiers = ["latest"]
+
+[tools."github:can1357/oh-my-pi".options]
+asset_pattern = "omp-linux-arm64"
+
+[tools."github:can1357/oh-my-pi"."platforms.android-arm64"]
+checksum = "sha256:494bce0722a53ebf7e48e16c6adc0c86740b598cafb3a7e90fd1898e4b11af14"
+url = "https://github.com/can1357/oh-my-pi/releases/download/v19.4.7/omp-linux-arm64"
+url_api = "https://api.github.com/repos/can1357/oh-my-pi/releases/assets/842430673"
+
 [[tools."github:pre-commit/pre-commit"]]
 version = "4.7.0"
 backend = "github:pre-commit/pre-commit"
@@ -82,19 +95,6 @@ url = "https://nodejs.org/dist/v26.13.0/node-v26.13.0-linux-arm64.tar.gz"
 [tools.node."platforms.macos-arm64"]
 checksum = "sha256:d38bd5e5a2ddce6bbb5ce45e46e208337da4d51fffe611e567fd32073d6439f6"
 url = "https://nodejs.org/dist/v26.13.0/node-v26.13.0-darwin-arm64.tar.gz"
-
-[[tools.oh-my-pi]]
-version = "19.4.5"
-backend = "github:can1357/oh-my-pi"
-specifiers = ["latest"]
-
-[tools.oh-my-pi.options]
-asset_pattern = "omp-linux-arm64"
-
-[tools.oh-my-pi."platforms.android-arm64"]
-checksum = "sha256:36a160d63a9409cc2d255355d66e120918f33db7246183e7d302312260db85dd"
-url = "https://github.com/can1357/oh-my-pi/releases/download/v19.4.5/omp-linux-arm64"
-url_api = "https://api.github.com/repos/can1357/oh-my-pi/releases/assets/838070709"
 
 [[tools.pnpm]]
 version = "12.23.0"

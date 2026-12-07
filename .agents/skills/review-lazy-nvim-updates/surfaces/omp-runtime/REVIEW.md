@@ -1,6 +1,6 @@
 # Omp: checkout, executable, and extension SDK
 
-1. **Record the three versions separately.** Resolve the release at the frozen target SHA. On macOS, record `command -v omp` and `omp --version`; on Termux, trace `dot_config/mise/conf.d/omp.toml` and `symlinks/mise/mise.lock`, then use `mise exec -- omp --version` on the device if available. Verify that the target release provides the asset selected by each installer. The lazy build hook in `dot_config/nvim/lua/plugins/ai.lua` does not pass the target SHA to either installer. Record the `@oh-my-pi/pi-coding-agent` pin and resolution in `dot_omp/private_agent/package.json` and `bun.lock` separately: `:Lazy update` does not update them.
+1. **Record the three versions separately.** Resolve the release at the frozen target SHA. On macOS, record `command -v omp` and `omp --version`; on Termux, trace the `[tools."github:can1357/oh-my-pi"]` entry in `symlinks/mise/config.toml` and `symlinks/mise/mise.lock`, then use `mise exec -- omp --version` on the device if available. Verify that the target release provides the asset selected by each installer. The lazy build hook in `dot_config/nvim/lua/plugins/ai.lua` does not pass the target SHA to either installer. Record the `@oh-my-pi/pi-coding-agent` pin and resolution in `dot_omp/private_agent/package.json` and `bun.lock` separately: `:Lazy update` does not update them.
 
    **Done when:** the report names the frozen SHA and release, each platform's installer and observed executable version (or marks it unchecked), and the extension SDK pin and resolution.
 

@@ -6,6 +6,7 @@ node = { version = "lts", os = ["linux", "macos"] }
 pnpm = { version = "latest", os = ["linux", "macos"] }
 pre-commit = { version = "latest", os = ["linux", "macos"] }
 "github:pre-commit/pre-commit" = { version = "latest", os = ["android"], asset_pattern = "pre-commit-*.pyz", rename_exe = "pre-commit" }
+"github:can1357/oh-my-pi" = { version = "latest", os = ["android"], asset_pattern = "omp-linux-arm64", bin = "omp-linux-arm64", postinstall = 'grun "$MISE_TOOL_INSTALL_PATH/omp-linux-arm64" --version' }
 python = { version = "latest", os = ["linux", "macos"] }
 scala = { version = "latest", os = ["linux", "macos"] }
 
@@ -15,3 +16,4 @@ idiomatic_version_file_disable_files = ["node:package.json"]
 experimental = true
 python.uv_venv_auto = true
 lockfile_platforms = ["macos-arm64", "linux-arm64", "android-arm64"]
+minimum_release_age_excludes = ["github:can1357/oh-my-pi"]
