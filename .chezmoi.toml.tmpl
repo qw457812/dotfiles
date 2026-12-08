@@ -2,9 +2,13 @@ encryption = "age"
 umask = 0o22
 
 [age]
-identity = "{{ .chezmoi.homeDir }}/.config/chezmoi/key.txt"
+identity = {{ printf "%s/.config/chezmoi/key.txt" (.chezmoi.homeDir | replace "\\" "/") | toJson }}
 recipient = "age1dsx0ury5zqfdts367xzglrnvftlxyn8yxaq96tg6jaefwhwc5g9sur8v4v"
 
+{{ if eq .chezmoi.os "windows" -}}
+[edit]
+command = "notepad.exe"
+{{ else -}}
 [edit]
 command = "nvim"
 
@@ -20,3 +24,4 @@ args = [
   {{ printf "%q" "{{ .Source }}" }},
   {{ printf "%q" "{{ .Target }}" }},
 ]
+{{ end -}}

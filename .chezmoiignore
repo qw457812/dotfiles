@@ -1,3 +1,20 @@
+{{ if eq .chezmoi.os "windows" -}}
+*
+!.gitignore_global
+!.inputrc
+!.ripgreprc
+!.vimrc
+!.config/
+.config/*
+!.config/powershell/
+.config/powershell/*
+!.config/powershell/user_profile.ps1
+{{ if stat (joinPath .chezmoi.homeDir ".config" "chezmoi" "key.txt") -}}
+!.config/mihomo/
+.config/mihomo/*
+!.config/mihomo/config.yaml
+{{ end -}}
+{{ else -}}
 symlinks/
 packages/
 system-packages/
@@ -5,6 +22,7 @@ dsh-plugins/
 windows/
 backup/
 servers/
+.config/powershell/
 justfile
 README.md
 CLAUDE.md
@@ -72,4 +90,5 @@ wallpapers/
 .local/bin/vscode-tmux
 .local/bin/vscode-tmux-aider
 {{ end }}
+{{ end -}}
 

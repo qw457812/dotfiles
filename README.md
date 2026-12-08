@@ -1,7 +1,7 @@
 # Dotfiles
 
-I manage my dotfiles for macOS, Fedora Asahi Remix, and Android (Termux) with
-[chezmoi](https://www.chezmoi.io/).
+I manage my dotfiles for macOS, Fedora Asahi Remix, Android (Termux), and a
+minimal native Windows setup with [chezmoi](https://www.chezmoi.io/).
 
 ## Main tools
 
@@ -47,6 +47,65 @@ Pi's settings, edit [settings.json](symlinks/pi/agent/settings.json); edit the
 [link template](private_dot_pi/private_agent/symlink_settings.json.tmpl) only
 to change the destination. The [symlinks/](symlinks/) directory stays in this
 checkout; chezmoi does not copy it to `~/symlinks/`.
+
+### Native Windows
+
+In PowerShell, install chezmoi with `winget install --id twpayne.chezmoi -e`,
+then reopen the terminal. Leave `sourceDir` unset to use the default checkout
+at `$HOME\.local\share\chezmoi`:
+
+```powershell
+chezmoi init https://github.com/qw457812/dotfiles.git
+chezmoi managed
+chezmoi diff
+chezmoi apply
+```
+
+Review the diff before applying. Native Windows applies `.gitignore_global`,
+`.inputrc`, `.ripgreprc`, `.vimrc`, and a small PowerShell profile fragment
+without an age key or `delta`. It does not run package installers or the Unix
+scripts, or apply the Git, Neovim, or Pi configurations.
+
+Install Git, PowerShell 7, mise, and Mihomo from the [WinGet manifest](windows/winget.json):
+
+```powershell
+winget import --import-file (Join-Path (chezmoi source-path) 'windows\winget.json') --no-upgrade
+```
+
+After `chezmoi apply`, open **PowerShell 7** (`pwsh`), not Windows PowerShell.
+Create the profile if it does not exist, then open it without overwriting any
+existing settings:
+
+```powershell
+$PROFILE
+New-Item -ItemType Directory -Force -Path (Split-Path -Parent $PROFILE) | Out-Null
+if (-not (Test-Path $PROFILE)) {
+    New-Item -ItemType File -Path $PROFILE | Out-Null
+}
+notepad.exe $PROFILE
+```
+
+Append this line once, including the leading dot and space. Save the file and
+reopen PowerShell 7 to activate mise:
+
+```powershell
+. "$HOME\.config\powershell\user_profile.ps1"
+```
+
+Chezmoi manages the fragment, not `$PROFILE`. The shared mise configuration and
+lockfile are not applied on Windows.
+
+If the matching age identity is present at `$HOME\.config\chezmoi\key.txt`,
+chezmoi also manages `$HOME\.config\mihomo\config.yaml`:
+
+```powershell
+chezmoi apply "$HOME\.config\mihomo"
+mihomo -d "$HOME\.config\mihomo"
+```
+
+Without the age identity, copy a rendered `config.yaml` from a trusted machine
+instead. To avoid downloading the rule databases on first launch, place
+`geoip.metadb` and `GeoSite.dat` alongside `config.yaml`.
 
 ## Keyboards and input methods
 
