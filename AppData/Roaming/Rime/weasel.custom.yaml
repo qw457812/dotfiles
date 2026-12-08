@@ -247,3 +247,9 @@ patch:
     preedit_type: input
     vertical_auto_reverse: true
   "style/color_scheme": win11light
+
+  "app_options/+":
+    windowsterminal.exe:
+      vim_mode: true
+    WXWork.exe:
+      ascii_mode: false
