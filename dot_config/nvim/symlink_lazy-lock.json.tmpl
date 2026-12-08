@@ -4,6 +4,8 @@
 {{ .chezmoi.sourceDir }}/symlinks/nvim/fedora-asahi/lazy-lock.json
 {{ else if eq .chezmoi.os "darwin" }}
 {{ .chezmoi.sourceDir }}/symlinks/nvim/macos/lazy-lock.json
+{{ else if eq .chezmoi.os "windows" }}
+{{ .chezmoi.sourceDir }}/symlinks/nvim/windows/lazy-lock.json
 {{ else }}
 {{ fail (printf "unsupported os: %s" .chezmoi.os) }}
 {{ end }}

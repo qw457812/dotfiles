@@ -39,6 +39,7 @@ vim.g.user_is_herdr_app = not vim.g.neovide and vim.env.HC_TERMINAL_ID ~= nil
 vim.g.user_is_tmux = not vim.g.neovide and vim.env.TMUX ~= nil
 vim.g.user_is_termux = vim.env.TERMUX_VERSION ~= nil
 vim.g.user_is_macos = vim.fn.has("mac") == 1
+vim.g.user_is_windows = jit.os:find("Windows") ~= nil
 vim.g.user_is_asahi = jit.os == "Linux" and vim.uv.os_uname().machine == "aarch64"
 if vim.g.user_is_asahi and vim.g.user_is_kitty and not vim.g.user_is_tmux and not vim.g.neovide then
   vim.g.clipboard = "osc52" -- to avoid nvim freezing
@@ -168,6 +169,11 @@ if vim.g.user_is_termux then
     -- https://github.com/nvim-lua/plenary.nvim/blob/f031bef84630f556c2fb81215826ea419d81f4e9/lua/plenary/curl.lua#L81
     vim.env.XDG_RUNTIME_DIR = vim.env.XDG_RUNTIME_DIR or vim.env.PREFIX .. "/tmp"
   end
+end
+
+if vim.g.user_is_windows then
+  -- Mason's tree-sitter CLI is an MSVC build; the cc crate would look for cl.exe.
+  vim.env.CC = vim.env.CC or "gcc"
 end
 
 if vim.g.neovide then

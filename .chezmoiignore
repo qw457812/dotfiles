@@ -21,6 +21,10 @@
 !.config/powershell/
 .config/powershell/*
 !.config/powershell/user_profile.ps1
+
+!.config/mise/
+
+!.config/nvim/
 !.config/starship.toml
 !.config/starship-statusline.toml
 !.config/glide/

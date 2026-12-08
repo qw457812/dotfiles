@@ -62,14 +62,23 @@ chezmoi apply
 ```
 
 Review the diff before applying. Native Windows applies `.gitignore_global`,
-`.inputrc`, `.ripgreprc`, `.vimrc`, a small PowerShell profile fragment, and
-portable Pi files without an age key or `delta`. It does not run package
-installers or Unix scripts, or apply the Git or Neovim configurations.
+`.inputrc`, `.ripgreprc`, `.vimrc`, a small PowerShell profile fragment,
+portable Pi files, the shared [mise](dot_config/mise/) toolchains, and the
+Neovim configuration, without an age key or `delta`. It does not run package
+installers or Unix scripts, or apply the Git configuration.
 
 Install Git, PowerShell 7, mise, and Mihomo from the [WinGet manifest](windows/winget.json):
 
 ```powershell
 winget import --import-file (Join-Path (chezmoi source-path) 'windows\winget.json') --no-upgrade
+```
+
+Tools that winget lacks or packages less well come from [Scoop](windows/scoop.json):
+Neovide, Kanata, Maple Mono NF CN, gh, bat, ImageMagick, Starship, and `mingw`,
+the C compiler that Tree-sitter invokes.
+
+```powershell
+scoop import (Join-Path (chezmoi source-path) 'windows\scoop.json')
 ```
 
 After `chezmoi apply`, open **PowerShell 7** (`pwsh`), not Windows PowerShell.
@@ -92,8 +101,7 @@ reopen PowerShell 7 to activate mise:
 . "$HOME\.config\powershell\user_profile.ps1"
 ```
 
-Chezmoi manages the fragment, not `$PROFILE`. The shared mise configuration and
-lockfile are not applied on Windows.
+Chezmoi manages the fragment, not `$PROFILE`.
 
 If the matching age identity is present at `$HOME\.config\chezmoi\key.txt`,
 chezmoi also manages `$HOME\.config\mihomo\config.yaml`:
@@ -106,6 +114,62 @@ mihomo -d "$HOME\.config\mihomo"
 Without the age identity, copy a rendered `config.yaml` from a trusted machine
 instead. To avoid downloading the rule databases on first launch, place
 `geoip.metadb` and `GeoSite.dat` alongside `config.yaml`.
+
+### Toolchains on Windows
+
+[mise](dot_config/mise/) manages the shared Node, Python, and Rust versions.
+The lockfile pins the same releases on every platform, so `mise install` on
+Windows installs what macOS and Fedora already run rather than the newest
+release.
+
+Rust uses the GNU ABI here: `rustup-init` would otherwise expect the MSVC
+linker from Visual Studio, and this machine has none. `rust.default_host` selects
+`x86_64-pc-windows-gnu`, which links with the MinGW `gcc` that Scoop installs.
+The trade-off is that crates needing MSVC libraries will not build. Check the
+result with:
+
+```powershell
+mise exec -- rustc -Vv | Select-String host
+```
+
+mise handles the Windows quirks for Python itself: the precompiled builds ship
+only `python.exe`, so mise adds the `python3.exe` alias and `pip.cmd` wrappers
+that Mason and other tools look for.
+
+### Neovim on Windows
+
+Neovim reads `%LOCALAPPDATA%\nvim`, but chezmoi writes `~\.config\nvim`. A
+directory junction bridges the two without elevation and without exporting
+`XDG_CONFIG_HOME`, which would redirect every other XDG-aware tool:
+
+```powershell
+cmd /c mklink /J "$env:LOCALAPPDATA\nvim" "$HOME\.config\nvim"
+```
+
+Neovim is the only configuration whose lock files are symlinks, so applying it
+needs either **Developer Mode** (Settings → System → For developers) or an
+elevated shell. This registry switch is what Developer Mode sets:
+
+```powershell
+New-ItemProperty -Path 'HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\AppModelUnlock' `
+  -Name AllowDevelopmentWithoutDevLicense -PropertyType DWord -Value 1 -Force
+```
+
+The three lock files link to [symlinks/nvim/windows/](symlinks/nvim/windows/),
+which keeps a separate lock per platform. Its `mason-lock.json` starts empty
+instead of copying another platform, because `:MasonLockRestore` reinstalls
+every listed package: run `:MasonLock` once to record what this machine
+actually needs.
+
+Tree-sitter parsers compile locally. Mason supplies the `tree-sitter` CLI, but
+no package manager supplies the C compiler it drives, so the Scoop toolchain
+above adds `mingw`. Mason's `tree-sitter` is an MSVC build, so the
+[options](dot_config/nvim/lua/config/options.lua) export `CC=gcc` on Windows to
+keep the `cc` crate from looking for `cl.exe`. Install parsers with `:TSUpdate`.
+
+Windows is slower to clone plugins than the other platforms, so
+[lazy.lua](dot_config/nvim/lua/config/lazy.lua) caps its clone concurrency at
+four there; higher fan-out fails with `invalid index-pack output`.
 
 ## Keyboards and input methods
 

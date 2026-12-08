@@ -136,7 +136,9 @@ return {
     "LazyVim/LazyVim",
     opts = function()
       -- The OceanBase I am using does not work with MySQL >9.0
-      vim.env.PATH = "/opt/homebrew/opt/mysql@8.4/bin:" .. vim.env.PATH
+      if vim.g.user_is_macos then
+        vim.env.PATH = "/opt/homebrew/opt/mysql@8.4/bin:" .. vim.env.PATH
+      end
 
       U.sql.add_dbs_to_dadbod_ui({
         mysql = {
