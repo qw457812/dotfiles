@@ -62,9 +62,9 @@ chezmoi apply
 ```
 
 Review the diff before applying. Native Windows applies `.gitignore_global`,
-`.inputrc`, `.ripgreprc`, `.vimrc`, and a small PowerShell profile fragment
-without an age key or `delta`. It does not run package installers or the Unix
-scripts, or apply the Git, Neovim, or Pi configurations.
+`.inputrc`, `.ripgreprc`, `.vimrc`, a small PowerShell profile fragment, and
+portable Pi files without an age key or `delta`. It does not run package
+installers or Unix scripts, or apply the Git or Neovim configurations.
 
 Install Git, PowerShell 7, mise, and Mihomo from the [WinGet manifest](windows/winget.json):
 
