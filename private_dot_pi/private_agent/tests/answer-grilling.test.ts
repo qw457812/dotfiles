@@ -128,6 +128,15 @@ describe("parseGrillingRound", () => {
       parseGrillingRound(`❓ ${question}\n➡️ 是。\n---\n❓ ${question}\n➡️ 是。`),
     ).toThrow("Duplicate");
   });
+  it.each([
+    ["**Q1** - **要启用自动换行吗？** 是否默认打开 `wrap` 选项？", ""],
+    ["**Q1** — **要用浅色主题吗？**", "\n\n是否把浅色主题设为默认？"],
+  ])("accepts separately bolded titles without a colon: %s", (heading, body) => {
+    const question = heading + body;
+    expect(parseGrillingRound(`❓ ${question}\n\n➡️ 建议：**是**。`)).toEqual([
+      { id: "Q1", question, recommendation: "建议：**是**。" },
+    ]);
+  });
   it("preserves punctuation inside a standalone bold question", () => {
     const question = "**Q1 — Scope: Use Pi?**";
     expect(parseGrillingRound(`❓ ${question}\n➡️ Yes.`)).toEqual([
