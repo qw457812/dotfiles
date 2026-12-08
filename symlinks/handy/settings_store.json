@@ -189,7 +189,7 @@
       "en",
       "zh"
     ],
-    "start_hidden": false,
+    "start_hidden": true,
     "theme": "system",
     "transcribe_accelerator": "auto",
     "transcribe_gpu_device": null,

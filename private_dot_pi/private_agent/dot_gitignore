@@ -10,6 +10,7 @@ extensions/*/node_modules
 /pi-crash.log
 /crashes.json
 /pi-debug.log
+/install/releases
 
 # https://github.com/badlogic/pi-subagent
 /subagents

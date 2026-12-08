@@ -28,14 +28,8 @@
     "openai-codex/gpt-6.2-sol",
     "openai-codex/gpt-6.1-terra",
     "openai-codex/gpt-6-luna",
-    "openai/gpt-6.2-astra",
-    "openai/gpt-6.2-sol",
-    "openai/gpt-6.1-terra",
-    "openai/gpt-6-luna",
     "neuralwatt/deepseek-v4.1-flash",
-    "commandcode/deepseek/deepseek-v4.1-flash",
-    "codebuddy/deepseek-v4.1-flash",
-    "coralbricks/deepseek-v4.1-flash-fast",
+    "codebuddy/minimax-m4",
     "jev/auto"
   ],
   "modelThinkingLevels": {
