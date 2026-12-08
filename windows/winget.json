@@ -11,11 +11,23 @@
       "Packages": [
         { "PackageIdentifier": "Git.Git" },
         { "PackageIdentifier": "Microsoft.PowerShell" },
+        { "PackageIdentifier": "Microsoft.WindowsTerminal" },
         { "PackageIdentifier": "jdx.mise" },
         { "PackageIdentifier": "MetaCubeX.Mihomo" },
         { "PackageIdentifier": "Bitwarden.Bitwarden" },
         { "PackageIdentifier": "sharkdp.fd" },
-        { "PackageIdentifier": "BurntSushi.ripgrep.MSVC" }
+        { "PackageIdentifier": "BurntSushi.ripgrep.MSVC" },
+        { "PackageIdentifier": "JesseDuffield.lazygit" },
+        { "PackageIdentifier": "sxyazi.yazi" },
+        { "PackageIdentifier": "Atuinsh.Atuin" },
+        { "PackageIdentifier": "Neovim.Neovim.Nightly" },
+        { "PackageIdentifier": "dandavison.delta" },
+        { "PackageIdentifier": "Gyan.FFmpeg" },
+        { "PackageIdentifier": "7zip.7zip" },
+        { "PackageIdentifier": "jqlang.jq" },
+        { "PackageIdentifier": "junegunn.fzf" },
+        { "PackageIdentifier": "ajeetdsouza.zoxide" },
+        { "PackageIdentifier": "eza-community.eza" }
       ]
     }
   ]
