@@ -20,7 +20,7 @@
         { "PackageIdentifier": "JesseDuffield.lazygit" },
         { "PackageIdentifier": "sxyazi.yazi" },
         { "PackageIdentifier": "Atuinsh.Atuin" },
-        { "PackageIdentifier": "Neovim.Neovim.Nightly" },
+        { "PackageIdentifier": "Neovim.Neovim" },
         { "PackageIdentifier": "dandavison.delta" },
         { "PackageIdentifier": "Gyan.FFmpeg" },
         { "PackageIdentifier": "7zip.7zip" },

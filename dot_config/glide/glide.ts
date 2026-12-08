@@ -356,17 +356,14 @@ glide.keymaps.set("normal", "<C-p>", async ({ tab_id }) => {
 });
 glide.keymaps.set("normal", "<leader><BS>", "quit");
 glide.keymaps.set("normal", "<leader>,", "commandline_show tab ");
+const tab_mod = glide.ctx.os === "macosx" ? "D" : glide.ctx.os === "win" ? "C" : "A";
 for (let i = 1; i <= 9; i++) {
-  glide.keymaps.set(
-    "normal",
-    `<leader>${i}`,
-    `keys <${glide.ctx.os === "macosx" ? "D" : "A"}-${i}>`,
-  );
+  glide.keymaps.set("normal", `<leader>${i}`, `keys <${tab_mod}-${i}>`);
 }
-glide.keymaps.set("normal", "gh", glide.ctx.os === "macosx" ? "keys <D-1>" : "keys <A-1>");
-glide.keymaps.set("normal", "gl", glide.ctx.os === "macosx" ? "keys <D-9>" : "keys <A-9>");
-glide.keymaps.set("normal", "<leader>bH", glide.ctx.os === "macosx" ? "keys <D-1>" : "keys <A-1>");
-glide.keymaps.set("normal", "<leader>bL", glide.ctx.os === "macosx" ? "keys <D-9>" : "keys <A-9>");
+glide.keymaps.set("normal", "gh", `keys <${tab_mod}-1>`);
+glide.keymaps.set("normal", "gl", `keys <${tab_mod}-9>`);
+glide.keymaps.set("normal", "<leader>bH", `keys <${tab_mod}-1>`);
+glide.keymaps.set("normal", "<leader>bL", `keys <${tab_mod}-9>`);
 glide.keymaps.set(
   "normal",
   "<leader>bh",

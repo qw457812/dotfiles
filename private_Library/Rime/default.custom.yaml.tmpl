@@ -12,5 +12,7 @@ patch:
   ascii_composer/switch_key/Control_R: commit_code
   {{- else if eq .chezmoi.os "linux" }}
   ascii_composer/switch_key/Super_R: commit_code
+  {{- else if eq .chezmoi.os "windows" }}
+  ascii_composer/switch_key/Control_R: commit_code
   {{- end }}
   ascii_composer/switch_key/Shift_R: noop

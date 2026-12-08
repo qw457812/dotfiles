@@ -2,11 +2,20 @@ if (Get-Command mise -CommandType Application -ErrorAction SilentlyContinue) {
     (& mise activate pwsh) | Out-String | Invoke-Expression
 }
 
+if (Get-Command starship -CommandType Application -ErrorAction SilentlyContinue) {
+    Invoke-Expression (& starship init powershell)
+}
+
 if (-not $env:YAZI_FILE_ONE) {
     $fileOne = 'C:\Program Files\Git\usr\bin\file.exe'
     if (Test-Path $fileOne) {
         $env:YAZI_FILE_ONE = $fileOne
     }
+}
+
+$sevenZip = 'C:\Program Files\7-Zip'
+if ((Test-Path $sevenZip) -and ($env:Path -split ';' -notcontains $sevenZip)) {
+    $env:Path = "$sevenZip;$env:Path"
 }
 
 Set-Alias -Name g -Value git
