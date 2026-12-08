@@ -27,7 +27,8 @@
         { "PackageIdentifier": "jqlang.jq" },
         { "PackageIdentifier": "junegunn.fzf" },
         { "PackageIdentifier": "ajeetdsouza.zoxide" },
-        { "PackageIdentifier": "eza-community.eza" }
+        { "PackageIdentifier": "eza-community.eza" },
+        { "PackageIdentifier": "Rime.Weasel" }
       ]
     }
   ]
