@@ -1,3 +1,26 @@
+# Must precede atuin init: -EditMode re-applies default bindings and drops atuin's Ctrl+r.
+# -ViModeIndicator Cursor is overridden by starship init, so set a handler it can wrap instead.
+Set-PSReadLineOption -EditMode Vi -ViModeIndicator Script -ViModeChangeHandler {
+    param($mode)
+    if ($mode -eq 'Command') { $env:PS_VI_MODE = 'N' } else { $env:PS_VI_MODE = 'I' }
+}
+
+$env:EDITOR = 'nvim'
+$env:VISUAL = 'nvim'
+
+# ViEditVisually spawns $VISUAL as a child, so the flag only needs to cover that call.
+# https://github.com/PowerShell/PSReadLine/blob/98d5610f7210924b79f553d982e10a9bd64dd52f/PSReadLine/VisualEditing.vi.cs#L17-L61
+Set-PSReadLineKeyHandler -Chord v -ViMode Command -BriefDescription ViEditVisually -ScriptBlock {
+    $previous = $env:SHELL_COMMAND_EDITOR
+    try {
+        $env:SHELL_COMMAND_EDITOR = 1
+        [Microsoft.PowerShell.PSConsoleReadLine]::ViEditVisually()
+    }
+    finally {
+        $env:SHELL_COMMAND_EDITOR = $previous
+    }
+}
+
 if (Get-Command mise -CommandType Application -ErrorAction SilentlyContinue) {
     (& mise activate pwsh) | Out-String | Invoke-Expression
 }

@@ -91,12 +91,14 @@ return {
       })
 
       local tmpdir = (vim.env.TMPDIR or "/tmp"):gsub("/$", "")
+      local wintmp = (vim.env.TMP or vim.env.TEMP or ""):gsub("\\", "/"):gsub("/$", "")
       vim.api.nvim_create_autocmd("BufRead", {
         group = vim.api.nvim_create_augroup("shell_command_buffer", { clear = true }),
         pattern = {
           tmpdir .. (jit.os == "OSX" and "/" or "") .. "/fish.*/command-line.fish", -- https://github.com/fish-shell/fish-shell/blob/97ae05b69dbd01d3e5954dbd11a01dad6f5e0cdc/share/functions/edit_command_buffer.fish#L2-L4
           tmpdir .. "/qutebrowser-editor-*", -- https://github.com/qutebrowser/qutebrowser/blob/7315c34957fd3b7c08d3314ba645eafd0eb6a815/qutebrowser/misc/editor.py#L118
           tmpdir .. "/glide-editor-*", -- see bulk_tab_close in ~/.config/glide/glide.ts
+          wintmp .. "/*.ps1", -- https://github.com/PowerShell/PSReadLine/blob/98d5610f7210924b79f553d982e10a9bd64dd52f/PSReadLine/VisualEditing.vi.cs#L63-L72
         },
         once = true,
         callback = function(ev)
