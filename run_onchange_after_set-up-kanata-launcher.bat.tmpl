@@ -1,0 +1,12 @@
+{{ if eq .chezmoi.os "windows" -}}
+@echo off
+powershell.exe -NoProfile -NonInteractive -Command ^
+    "$ErrorActionPreference = 'Stop';" ^
+    "$launcher = Join-Path $env:APPDATA 'kanata\launcher.ahk';" ^
+    "$startup = [Environment]::GetFolderPath('Startup');" ^
+    "$shortcut = (New-Object -ComObject WScript.Shell).CreateShortcut((Join-Path $startup 'Kanata Launcher.lnk'));" ^
+    "$shortcut.TargetPath = $launcher;" ^
+    "$shortcut.Arguments = '';" ^
+    "$shortcut.WorkingDirectory = Split-Path -Parent $launcher;" ^
+    "$shortcut.Save()"
+{{ end -}}

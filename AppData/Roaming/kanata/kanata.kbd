@@ -1,0 +1,45 @@
+(defcfg
+  process-unmapped-keys yes
+  concurrent-tap-hold yes
+)
+
+(defsrc
+  spc v m f j k scln lmet lalt ralt l , s
+)
+
+(defalias
+  space-shift (tap-hold-release 250 250 spc lsft)
+  v-ctrl (tap-hold-release 250 250 v lctl)
+  m-ctrl (tap-hold-release 250 250 m lctl)
+  left-win (tap-hold-press 0 250 C-b lmet)
+  left-alt (tap-hold-press 0 250 A-tab lalt)
+  right-alt (tap-hold-press 0 250 rctl (multi ralt (layer-while-held launcher)))
+  ;; Only j and s activate f-mode; waiting alone does not activate it.
+  f-layer (tap-hold-except-keys 250 250 f (layer-while-held f-mode)
+    (esc f1 f2 f3 f4 f5 f6 f7 f8 f9 f10 f11 f12
+     grv 1 2 3 4 5 6 7 8 9 0 - = bspc
+     tab q w e r t y u i o p [ ] bksl
+     caps a d f g h k l scln '
+     lsft z x c v b n m , . / rsft
+     lctl lmet lalt spc ralt rmet rctl
+     ins del home end pgup pgdn left down up rght))
+  semicolon (fork S-scln (unshift scln) (lsft rsft))
+)
+
+(deflayer base
+  @space-shift @v-ctrl @m-ctrl @f-layer j k @semicolon @left-win @left-alt @right-alt l , s
+)
+
+(deflayer f-mode
+  _ _ _ _ bspc _ _ _ _ _ _ _ M-S-s
+)
+
+;; Right Alt is already held; add only the remaining shortcut modifiers.
+(deflayer launcher
+  C-S-f6 _ _ _ C-S-f7 C-S-f8 C-S-M-l _ _ _ C-S-M-k C-S-M-s _
+)
+
+;; Disable in f-mode and launcher so their j/k actions take precedence.
+(defchordsv2
+  (j k) esc 30 first-release (f-mode launcher)
+)

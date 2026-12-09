@@ -1,5 +1,6 @@
 {{ if eq .chezmoi.os "windows" -}}
 *
+!set-up-kanata-launcher.bat
 !.gitconfig
 !.gitignore_global
 !.inputrc
@@ -69,6 +70,9 @@ AppData/Roaming/bat/*
 !AppData/Roaming/herdr-core/
 AppData/Roaming/herdr-core/*
 !AppData/Roaming/herdr-core/config.toml
+!AppData/Roaming/kanata/
+AppData/Roaming/kanata/*
+!AppData/Roaming/kanata/{kanata.kbd,launcher.ahk}
 !AppData/Roaming/Rime/
 AppData/Roaming/Rime/*
 !AppData/Roaming/Rime/{default.custom.yaml,weasel.custom.yaml,PY_c.dict.yaml,PY_c.schema.yaml,core2022.dict.yaml,core2022.schema.yaml,easy_english.dict.yaml,easy_english.schema.yaml,stroke.dict.yaml,stroke.schema.yaml,symbols.yaml,rime.lua,tiger.custom.yaml,tiger.dict.yaml,tiger.extended.dict.yaml,tiger.schema.yaml}

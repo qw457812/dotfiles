@@ -15,6 +15,7 @@
         { "PackageIdentifier": "jdx.mise" },
         { "PackageIdentifier": "MetaCubeX.Mihomo" },
         { "PackageIdentifier": "Bitwarden.Bitwarden" },
+        { "PackageIdentifier": "AutoHotkey.AutoHotkey" },
         { "PackageIdentifier": "sharkdp.fd" },
         { "PackageIdentifier": "BurntSushi.ripgrep.MSVC" },
         { "PackageIdentifier": "JesseDuffield.lazygit" },

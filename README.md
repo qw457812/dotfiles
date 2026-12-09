@@ -67,7 +67,7 @@ portable Pi files, the shared [mise](dot_config/mise/) toolchains, and the
 Neovim configuration, without an age key or `delta`. It does not run package
 installers or Unix scripts, or apply the Git configuration.
 
-Install Git, PowerShell 7, mise, and Mihomo from the [WinGet manifest](windows/winget.json):
+Install Windows packages, including AutoHotkey v2, from the [WinGet manifest](windows/winget.json):
 
 ```powershell
 winget import --import-file (Join-Path (chezmoi source-path) 'windows\winget.json') --no-upgrade
@@ -80,6 +80,11 @@ the C compiler that Tree-sitter invokes.
 ```powershell
 scoop import (Join-Path (chezmoi source-path) 'windows\scoop.json')
 ```
+
+Chezmoi deploys the [Kanata config and AutoHotkey launcher](AppData/Roaming/kanata/)
+under `%APPDATA%\kanata` and creates a Startup shortcut for the launcher.
+Start Kanata separately with the Scoop **Kanata** shortcut. With both running,
+Right Alt + Space, J, and K launch or focus Bitwarden, Glide, and Herdr.
 
 After `chezmoi apply`, open **PowerShell 7** (`pwsh`), not Windows PowerShell.
 Create the profile if it does not exist, then open it without overwriting any
