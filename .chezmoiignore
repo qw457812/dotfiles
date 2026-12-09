@@ -34,6 +34,26 @@
 .config/glide/*
 !.config/glide/glide.ts
 
+!.config/herdr-app/
+.config/herdr-app/*
+!.config/herdr-app/{keys.json,settings.json}
+!.config/herdr-app/backgrounds/
+.config/herdr-app/backgrounds/*
+!.config/herdr-app/backgrounds/beach-shop.png
+!.config/herdr-app/layouts/
+.config/herdr-app/layouts/*
+!.config/herdr-app/layouts/main-custom.json
+!.config/herdr-app/mods/
+.config/herdr-app/mods/*
+!.config/herdr-app/mods/{copy-mode,pane-glass,pane-nav,paste-menu,smart-split}/
+.config/herdr-app/mods/{copy-mode,pane-glass,pane-nav,paste-menu,smart-split}/*
+!.config/herdr-app/mods/{copy-mode,pane-glass,pane-nav,paste-menu,smart-split}/{main.js,mod.json}
+!.config/herdr-app/mods/pane-glass/{close,split-down,split-right,unzoom,zoom}.svg
+
+!wallpapers/
+wallpapers/*
+!wallpapers/beach-shop.png
+
 !AppData/
 AppData/*
 !AppData/Local/
@@ -46,6 +66,9 @@ AppData/Roaming/*
 !AppData/Roaming/bat/
 AppData/Roaming/bat/*
 !AppData/Roaming/bat/config
+!AppData/Roaming/herdr-core/
+AppData/Roaming/herdr-core/*
+!AppData/Roaming/herdr-core/config.toml
 !AppData/Roaming/Rime/
 AppData/Roaming/Rime/*
 !AppData/Roaming/Rime/{default.custom.yaml,weasel.custom.yaml,PY_c.dict.yaml,PY_c.schema.yaml,core2022.dict.yaml,core2022.schema.yaml,easy_english.dict.yaml,easy_english.schema.yaml,stroke.dict.yaml,stroke.schema.yaml,symbols.yaml,rime.lua,tiger.custom.yaml,tiger.dict.yaml,tiger.extended.dict.yaml,tiger.schema.yaml}

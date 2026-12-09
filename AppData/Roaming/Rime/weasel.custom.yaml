@@ -251,5 +251,7 @@ patch:
   "app_options/+":
     windowsterminal.exe:
       vim_mode: true
+    herdr-app.exe:
+      vim_mode: true
     WXWork.exe:
       ascii_mode: false

@@ -8,7 +8,12 @@
   "terminal_cell_width": 1,
   "terminal_scroll_speed": 1,
   "minimum_contrast": 1,
+{{- if eq .chezmoi.os "windows" }}
+  "appearance": "dark",
+  "terminal_rtl": false,
+{{- else }}
   "option_as_alt": "on",
+{{- end }}
   "font": "{{ if eq .chezmoi.os "linux" }}Maple Mono Normal NF CN{{ else }}Maple Mono NF CN{{ end }}",
   "font_size": {{ if eq .chezmoi.os "linux" }}16{{ else }}12{{ end }}
 }

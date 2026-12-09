@@ -1,7 +1,7 @@
 // https://github.com/SiegfredLorelle/.dotfiles/blob/aa19918189dd3a502035c61986acd6093046a2e7/herdr-app/.config/herdr-app/mods/copy-mode/main.js
 
 import { View, div } from "gpui-kit";
-import { checking, closeOverlay, focused, hc, notify, props, run, terminals } from "herdr";
+import { checking, closeOverlay, focused, hc, home, notify, props, run, terminals, window } from "herdr";
 
 const HISTORY_LINES = 50000;
 const SHOW_ATTEMPTS = 30;
@@ -18,6 +18,21 @@ nvim --cmd 'lua vim.g.terminal_scrollback_pager = true' \\
   -- "$tmpdir/scrollback"
 `;
 
+const WINDOWS_SCROLLBACK_SCRIPT = `
+$ErrorActionPreference = 'Stop'
+[Console]::OutputEncoding = [Text.Encoding]::UTF8
+$dir = [IO.Directory]::CreateTempSubdirectory('herdr-copy-')
+try {
+  $json = & hc read --json --lines ${HISTORY_LINES} $args[0] | Out-String
+  if ($LASTEXITCODE -ne 0) { throw "hc read failed: $LASTEXITCODE" }
+  $file = Join-Path $dir.FullName 'scrollback'
+  [IO.File]::WriteAllText($file, ($json | ConvertFrom-Json).text)
+  & nvim --cmd 'lua vim.g.terminal_scrollback_pager = true' -c 'lua U.terminal.colorize()' -- $file
+} finally {
+  $dir.Delete($true)
+}
+`;
+
 export default class CopyMode extends View {
   init(_props, cx) {
     if (checking()) return;
@@ -30,19 +45,12 @@ export default class CopyMode extends View {
     cx.spawn(async (cx) => {
       let address;
       try {
-        const result = await hc([
-          "run",
-          "--bg",
-          "--rm",
-          "--no-parent",
-          "--json",
-          "--",
-          "sh",
-          "-c",
-          SCROLLBACK_SCRIPT,
-          "herdr-copy-mode",
-          terminal,
-        ]);
+        // With WSL, the window is still on Windows but hc runs in the Linux guest.
+        const nativeWindows = window().platform === "windows" && !home().startsWith("/");
+        const pager = nativeWindows
+          ? ["pwsh", "-NoProfile", "-CommandWithArgs", WINDOWS_SCROLLBACK_SCRIPT]
+          : ["sh", "-c", SCROLLBACK_SCRIPT, "herdr-copy-mode"];
+        const result = await hc(["run", "--bg", "--rm", "--no-parent", "--json", "--", ...pager, terminal]);
         if (result.code !== 0) throw new Error(result.stderr || `hc exited ${result.code}`);
         address = JSON.parse(result.stdout).address;
         for (let i = 0; i < SHOW_ATTEMPTS; i++) {
