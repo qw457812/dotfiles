@@ -172,8 +172,10 @@ if vim.g.user_is_termux then
 end
 
 if vim.g.user_is_windows then
-  -- Mason's tree-sitter CLI is an MSVC build; the cc crate would look for cl.exe.
-  vim.env.CC = vim.env.CC or "gcc"
+  -- Mason's tree-sitter CLI is an MSVC build, so the cc crate it drives looks
+  -- for cl.exe. Point only the msvc target at the MinGW gcc; gnu-target builds
+  -- still resolve `cc` from PATH.
+  vim.env.CC_x86_64_pc_windows_msvc = vim.env.CC_x86_64_pc_windows_msvc or "gcc"
 end
 
 if vim.g.neovide then

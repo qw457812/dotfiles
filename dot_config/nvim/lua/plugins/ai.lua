@@ -755,7 +755,7 @@ return {
         },
         ---@type sidekick.cli.Mux
         mux = {
-          enabled = true,
+          enabled = not vim.g.user_is_windows,
           dump = 10000,
         },
         ---@type table<string, sidekick.cli.Config|{}>

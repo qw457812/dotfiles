@@ -74,9 +74,8 @@ require("lazy").setup({
     version = false, -- always use the latest git commit
     -- version = "*", -- try installing the latest stable version for plugins that support semver
   },
-  -- Windows git clones fail with `invalid index-pack output` past a few parallel fetches.
-  concurrency = jit.os:find("Windows") and math.min(vim.uv.available_parallelism(), 4)
-    or ((vim.env.TERMUX_VERSION or vim.env.GHOSTTY_RESOURCES_DIR) and vim.uv.available_parallelism() * 2)
+  concurrency = (jit.os:find("Windows") or vim.env.TERMUX_VERSION or vim.env.GHOSTTY_RESOURCES_DIR)
+      and (vim.uv.available_parallelism() * 2)
     or nil,
   git = {
     log = { "--since=7 days ago" }, -- show commits from the last x days

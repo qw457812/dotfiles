@@ -161,15 +161,17 @@ instead of copying another platform, because `:MasonLockRestore` reinstalls
 every listed package: run `:MasonLock` once to record what this machine
 actually needs.
 
-Tree-sitter parsers compile locally. Mason supplies the `tree-sitter` CLI, but
-no package manager supplies the C compiler it drives, so the Scoop toolchain
-above adds `mingw`. Mason's `tree-sitter` is an MSVC build, so the
-[options](dot_config/nvim/lua/config/options.lua) export `CC=gcc` on Windows to
-keep the `cc` crate from looking for `cl.exe`. Install parsers with `:TSUpdate`.
+Tree-sitter parsers compile locally. LazyVim requires both `tree-sitter-cli`
+and a C compiler; Mason already ships the CLI (0.27.2, and `nvim-treesitter`
+requires it to come from a package manager rather than npm), but no package
+manager ships the compiler.
 
-Windows is slower to clone plugins than the other platforms, so
-[lazy.lua](dot_config/nvim/lua/config/lazy.lua) caps its clone concurrency at
-four there; higher fan-out fails with `invalid index-pack output`.
+That CLI is an MSVC build, so the `cc` crate it drives looks for `cl.exe` on a
+`-msvc` target and falls back to Visual Studio, neither of which exists here.
+[options](dot_config/nvim/lua/config/options.lua) set the crate's documented
+target-specific `CC_x86_64_pc_windows_msvc` to the MinGW `gcc` from the Scoop
+manifest, leaving gnu-target builds to resolve `cc` from PATH. Install parsers
+with `:TSUpdate`.
 
 ## Keyboards and input methods
 
