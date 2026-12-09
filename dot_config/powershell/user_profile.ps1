@@ -6,6 +6,14 @@ if (Get-Command starship -CommandType Application -ErrorAction SilentlyContinue)
     Invoke-Expression (& starship init powershell)
 }
 
+if (Get-Command atuin -CommandType Application -ErrorAction SilentlyContinue) {
+    atuin init powershell | Out-String | Invoke-Expression
+}
+
+if (Get-Command zoxide -CommandType Application -ErrorAction SilentlyContinue) {
+    Invoke-Expression (& { (zoxide init powershell | Out-String) })
+}
+
 if (-not $env:YAZI_FILE_ONE) {
     $fileOne = 'C:\Program Files\Git\usr\bin\file.exe'
     if (Test-Path $fileOne) {
@@ -18,19 +26,37 @@ if ((Test-Path $sevenZip) -and ($env:Path -split ';' -notcontains $sevenZip)) {
     $env:Path = "$sevenZip;$env:Path"
 }
 
+Set-Alias -Name v -Value nvim
 Set-Alias -Name g -Value git
 Set-Alias -Name gg -Value lazygit
 Set-Alias -Name cz -Value chezmoi
-Set-Alias -Name v -Value nvim
+
+function gs { git status @args }
+function gp { git pull @args }
+function gpp { git push @args }
+function gppf { git push --force-with-lease --force-if-includes @args }
+function gd { git diff @args }
+function gds { git diff --staged @args }
+function gf { git fetch @args }
+function glgp { git log --stat --patch @args }
+function gm { git merge @args }
+function grb { git rebase @args }
+function grv { git remote --verbose @args }
+function gss { git status --short @args }
+function gsw { git switch @args }
+function gswc { git switch --create @args }
+function gwt { git worktree @args }
+function gwta { git worktree add @args }
+function gwtls { git worktree list @args }
+function gwtmv { git worktree move @args }
+function gwtrm { git worktree remove @args }
 
 function czs { chezmoi status @args }
 function cza { chezmoi add @args }
 function czd { chezmoi diff @args }
 function czap { chezmoi apply @args }
 function czu { chezmoi update @args }
-
 function czz { Set-Location (chezmoi source-path) }
-
 function czm { chezmoi managed --path-style=absolute . @args }
 function czum { chezmoi unmanaged --path-style=absolute . @args }
 

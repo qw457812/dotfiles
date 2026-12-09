@@ -6,6 +6,10 @@
 !.ripgreprc
 !.vimrc
 
+!.atuin/
+.atuin/*
+!.atuin/config.toml
+
 !.pi/
 .pi/*
 !.pi/agent/
@@ -22,9 +26,7 @@
 !.config/powershell/
 .config/powershell/*
 !.config/powershell/user_profile.ps1
-
 !.config/mise/
-
 !.config/nvim/
 !.config/starship.toml
 !.config/starship-statusline.toml
