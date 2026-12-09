@@ -21,6 +21,10 @@ if (-not $env:YAZI_FILE_ONE) {
     }
 }
 
+if (-not $env:YAZI_CONFIG_HOME) {
+    $env:YAZI_CONFIG_HOME = "$HOME\.config\yazi"
+}
+
 $sevenZip = 'C:\Program Files\7-Zip'
 if ((Test-Path $sevenZip) -and ($env:Path -split ';' -notcontains $sevenZip)) {
     $env:Path = "$sevenZip;$env:Path"

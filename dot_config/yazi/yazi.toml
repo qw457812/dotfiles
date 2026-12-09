@@ -7,6 +7,13 @@
 show_hidden = true
 
 [opener]
+# Defining `edit` replaces the whole default array, so the unix entry must be repeated
+# https://github.com/sxyazi/yazi/blob/8dd895c695a5950330c2623eb43debf323b60654/yazi-config/preset/yazi-default.toml#L33-L37
+edit = [
+  { run = "${EDITOR:-vi} %s", desc = "$EDITOR", for = "unix", block = true },
+  { run = "nvim %s", desc = "nvim", for = "windows", block = true },
+]
+
 zathura = [
   { run = 'zathura "$@"', orphan = true, desc = "zathura", for = "unix" },
 ]

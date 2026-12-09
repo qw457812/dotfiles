@@ -27,6 +27,14 @@
 !.config/powershell/
 .config/powershell/*
 !.config/powershell/user_profile.ps1
+!.config/yazi/
+.config/yazi/*
+!.config/yazi/{yazi.toml,keymap.toml,theme.toml,init.lua}
+!.config/yazi/plugins/
+.config/yazi/plugins/*
+!.config/yazi/plugins/{folder-rules.yazi,parent-arrow.yazi}/
+.config/yazi/plugins/*/*
+!.config/yazi/plugins/*/{main.lua}
 !.config/mise/
 !.config/nvim/
 !.config/starship.toml
