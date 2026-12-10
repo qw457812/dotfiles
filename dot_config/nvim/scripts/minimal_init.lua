@@ -6,6 +6,8 @@ local root = vim.fs.dirname(vim.fs.dirname(init_path))
 vim.opt.runtimepath:append(root)
 vim.opt.runtimepath:prepend(vim.fn.stdpath("data") .. "/lazy/mini.test")
 
+_G.U = require("util")
+
 require("mini.test").setup({
   collect = {
     find_files = function()

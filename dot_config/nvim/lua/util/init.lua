@@ -16,6 +16,7 @@
 ---@field telescope util.telescope
 ---@field terminal util.terminal
 ---@field toggle util.toggle
+---@field uri util.uri
 local M = {}
 
 setmetatable(M, {

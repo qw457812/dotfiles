@@ -58,10 +58,10 @@ function M.parse_jdt_uri(uri)
     pkg, filename = "", rest
   end
 
-  query = vim.uri_decode(query)
+  query = U.uri.decode(query)
   local class = query:match("&element=([^&]+)%.class") or query:match(".*%(([^/()&]+)%.class")
   if class then
-    return vim.uri_decode(jar), vim.uri_decode(pkg), vim.uri_decode(class)
+    return U.uri.decode(jar), U.uri.decode(pkg), U.uri.decode(class)
   end
 end
 
@@ -85,7 +85,7 @@ function M.jdt_uri_to_jar_path(uri)
   end
 
   jar = jar:gsub("%%5[cC]/", "/")
-  return vim.uri_decode((drive or "") .. "/" .. jar)
+  return U.uri.decode((drive or "") .. "/" .. jar)
 end
 
 ---@param path string

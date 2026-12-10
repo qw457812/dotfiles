@@ -14,7 +14,7 @@ function M.attach(client)
     local response = handler(err, params, ctx, config)
     for i, item in ipairs(params.items or {}) do
       if item.section == "emmylua" then
-        local ws = item.scopeUri and Workspace.get(client, vim.uri_to_fname(item.scopeUri)) or Workspace.single(client)
+        local ws = item.scopeUri and Workspace.get(client, U.uri.to_fname(item.scopeUri)) or Workspace.single(client)
         if ws:enabled() then
           ws:update()
           -- https://github.com/folke/lazydev.nvim/blob/ff2cbcba459b637ec3fd165a2be59b7bbaeedf0d/lua/lazydev/workspace.lua#L188-L201

@@ -507,7 +507,7 @@ return {
               ["PATH (CWD)"] = modify(filepath, ":."),
               ["PATH (HOME)"] = modify(filepath, ":~"),
               ["PATH"] = filepath,
-              ["URI"] = vim.uri_from_fname(filepath),
+              ["URI"] = U.uri.from_fname(filepath),
             }
 
             local options = vim.tbl_filter(function(val)
