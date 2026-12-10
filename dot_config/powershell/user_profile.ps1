@@ -91,12 +91,20 @@ function b { Set-Location - }
 
 function f {
     $tmp = (New-TemporaryFile).FullName
-    yazi.exe @args --cwd-file="$tmp"
-    $cwd = Get-Content -Path $tmp -Encoding UTF8
-    if ($cwd -and $cwd -ne $PWD.Path -and (Test-Path -LiteralPath $cwd -PathType Container)) {
-        Set-Location -LiteralPath (Resolve-Path -LiteralPath $cwd).Path
+    $previousPwd = $env:PWD
+    try {
+        # Yazi prefers $env:PWD over the native process working directory.
+        $env:PWD = $PWD.Path
+        yazi.exe @args --cwd-file="$tmp"
+        $cwd = Get-Content -Path $tmp -Encoding UTF8
+        if ($cwd -and $cwd -ne $PWD.Path -and (Test-Path -LiteralPath $cwd -PathType Container)) {
+            Set-Location -LiteralPath (Resolve-Path -LiteralPath $cwd).Path
+        }
     }
-    Remove-Item -Path $tmp
+    finally {
+        $env:PWD = $previousPwd
+        Remove-Item -Path $tmp
+    }
 }
 
 function l {
