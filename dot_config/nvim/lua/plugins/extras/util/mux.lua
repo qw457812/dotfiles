@@ -34,6 +34,7 @@ return {
   {
     "gpakosz/.tmux",
     name = "oh-my-tmux",
+    cond = not vim.g.user_is_windows,
     lazy = true,
     config = function() end,
     build = function(plugin)

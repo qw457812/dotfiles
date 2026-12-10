@@ -1,7 +1,7 @@
 // Adapted from https://github.com/kriswill/dotfiles/blob/5ed9d12df57f4ce976b53a0cc99385018c94cff4/home/herdr-app/.config/herdr-app/mods/vim-nav/main.js
 
 import { View, div } from "gpui-kit";
-import { checking, exec, focused, nextCommand, notify, panes, run, terminals } from "herdr";
+import { checking, exec, focused, nextCommand, notify, panes, run, settings, terminals, window } from "herdr";
 
 const CHORD = { left: "ctrl-h", down: "ctrl-j", up: "ctrl-k", right: "ctrl-l" };
 const PASSTHROUGH = new Set(["nvim", "tmux", "vi-sql"]);
@@ -59,16 +59,22 @@ export default class PaneNav extends View {
     const program = info?.program ?? pane?.program;
     const foreground = (info?.report?.app || info?.status || pane?.app) && info?.foreground?.name;
     const names = (foreground ? [foreground] : [program?.key, program?.name]).map((name) =>
-      String(name ?? "").toLowerCase(),
+      String(name ?? "").split(/[\\/]/).pop().toLowerCase().replace(/\.exe$/, ""),
     );
     const vertical = direction === "up" || direction === "down";
     let passthrough = names.some(
       (name) => PASSTHROUGH.has(name) || (vertical && VERTICAL_PASSTHROUGH.has(name)),
     );
-    if (vertical && !passthrough && terminal && !terminal.includes("/") && program?.shell) {
-      // Shell integrations such as Atuin's Ctrl+r binding can leave Herdr
-      // reporting the shell even while the TUI is in the foreground process group.
-      passthrough = await hasProgramInForegroundGroup(info?.pid, VERTICAL_PASSTHROUGH_FALLBACK);
+    if (!passthrough && terminal && !terminal.includes("/") && program?.shell) {
+      if (window()?.platform === "windows" && !settings().wsl) {
+        // Native Windows can report the launching shell even while Neovim is running.
+        // Use the focused pane's alternate screen rather than spawning a process per key.
+        passthrough = pane?.terminal === terminal && pane.scroll === null;
+      } else if (vertical) {
+        // Shell integrations such as Atuin's Ctrl+r binding can leave Herdr
+        // reporting the shell even while the TUI is in the foreground process group.
+        passthrough = await hasProgramInForegroundGroup(info?.pid, VERTICAL_PASSTHROUGH_FALLBACK);
+      }
     }
     if (terminal && passthrough) {
       // The app's own path, unlike `hc keys`, so the key goes in as typing: it waits

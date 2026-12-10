@@ -46,6 +46,7 @@
     "plugins.extras.ui.dropbar",
     "plugins.extras.ui.hide-hints-in-insert-mode",
     "plugins.extras.util.chezmoi-template",
+    "plugins.extras.util.mux",
     "plugins.extras.util.zoxide"
   ],
   "news": {
