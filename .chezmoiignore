@@ -20,7 +20,7 @@
 !.pi/agent/prompts/
 !.pi/agent/extensions/
 .pi/agent/extensions/*
-!.pi/agent/extensions/{codebuddy-provider,custom-footer,prompt-editor,websearch,webfetch,chezmoi.ts,files.ts,focus.ts,model-shortcuts.ts,prompt-inspect.ts,skill-visibility.ts,thinking.ts,tools.ts,tps.ts,user-message.ts}
+!.pi/agent/extensions/{codebuddy-provider,custom-footer,prompt-editor,websearch,webfetch,chezmoi.ts,files.ts,focus.ts,model-shortcuts.ts,powershell.ts,prompt-inspect.ts,skill-visibility.ts,thinking.ts,tools.ts,tps.ts,user-message.ts}
 .pi/agent/extensions/*/node_modules/
 .pi/agent/extensions/prompt-editor/pi-vim.generated.ts
 
