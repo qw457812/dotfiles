@@ -1301,6 +1301,7 @@ return {
     "LazyVim/LazyVim",
     opts = function()
       local tmpdir = (vim.env.TMPDIR or "/tmp"):gsub("/$", "")
+      local wintmp = (vim.env.TMP or vim.env.TEMP or ""):gsub("\\", "/"):gsub("/$", "")
       vim.api.nvim_create_autocmd("BufRead", {
         group = vim.api.nvim_create_augroup("ai_cli_prompt", { clear = true }),
         pattern = {
@@ -1309,6 +1310,7 @@ return {
           tmpdir .. "/[0-9]*.md", -- https://github.com/sst/opencode/blob/041353f4ff992e7be4455eaf6e71f492a97a123f/packages/opencode/src/cli/cmd/tui/util/editor.ts#L12
           tmpdir .. "/.*.md", -- https://github.com/openai/codex/blob/f6b563ec6403392aadbc31f449226aaabd881c01/codex-rs/tui/src/external_editor.rs#L60
           tmpdir .. "/pi-editor-*/prompt.md", -- https://github.com/earendil-works/pi/blob/75e6123aba58342d5e464c5b8417effa3dc441d2/packages/coding-agent/src/modes/interactive/external-editor.ts#L14-L15
+          wintmp .. "/pi-editor-*/prompt.md",
           tmpdir .. "/omp-editor-*.omp.md", -- https://github.com/can1357/oh-my-pi/blob/f94a57db67fa91670ef89787e5f9ea4bf547848f/packages/coding-agent/src/utils/external-editor.ts#L83-L84
           tmpdir .. "/dsh-tui-prompt-*/input.md", -- https://github.com/ccch1mneyyy/dsh-TUI/blob/d7ba76d70dfcf3821268ae3d1e116160dabd62f1/src/utils/externalEditor.ts#L251-L253
           tmpdir .. "/codebuddy_edit_*.md",
