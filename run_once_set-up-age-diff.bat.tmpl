@@ -1,0 +1,5 @@
+{{ if eq .chezmoi.os "windows" -}}
+@echo off
+setlocal DisableDelayedExpansion
+git -C "{{ .chezmoi.sourceDir | replace "%" "%%" }}" config --local diff.age.textconv "chezmoi decrypt"
+{{ end -}}

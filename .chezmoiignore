@@ -1,6 +1,7 @@
 {{ if eq .chezmoi.os "windows" -}}
 *
 !set-up-kanata-launcher.bat
+!set-up-age-diff.bat
 !.gitconfig
 !.gitignore_global
 !.inputrc

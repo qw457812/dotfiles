@@ -65,7 +65,9 @@ Review the diff before applying. Native Windows applies `.gitignore_global`,
 `.inputrc`, `.ripgreprc`, `.vimrc`, a small PowerShell profile fragment,
 portable Pi files, the shared [mise](dot_config/mise/) toolchains, and the
 Neovim configuration, without an age key or `delta`. It does not run package
-installers or Unix scripts, or apply the Git configuration.
+installers or Unix scripts, or install `~/.gitconfig`. A one-time Windows script
+sets up the local Git diff driver for `.age` files in the chezmoi checkout;
+viewing decrypted diffs still requires the age key.
 
 Install Windows packages, including AutoHotkey v2, from the [WinGet manifest](windows/winget.json):
 
@@ -74,8 +76,8 @@ winget import --import-file (Join-Path (chezmoi source-path) 'windows\winget.jso
 ```
 
 Tools that winget lacks or packages less well come from [Scoop](windows/scoop.json):
-Neovide, Kanata, Maple Mono NF CN, gh, bat, ImageMagick, Starship, and `mingw`,
-the C compiler that Tree-sitter invokes.
+Neovide, Kanata, Maple Mono NF CN, gh, bat, ImageMagick, Starship, just, and
+`mingw`, the C compiler that Tree-sitter invokes.
 
 ```powershell
 scoop import (Join-Path (chezmoi source-path) 'windows\scoop.json')
@@ -112,13 +114,30 @@ If the matching age identity is present at `$HOME\.config\chezmoi\key.txt`,
 chezmoi also manages `$HOME\.config\mihomo\config.yaml`:
 
 ```powershell
-chezmoi apply "$HOME\.config\mihomo"
-mihomo -d "$HOME\.config\mihomo"
+chezmoi apply "$HOME\.config\mihomo\config.yaml"
 ```
 
 Without the age identity, copy a rendered `config.yaml` from a trusted machine
-instead. To avoid downloading the rule databases on first launch, place
-`geoip.metadb` and `GeoSite.dat` alongside `config.yaml`.
+instead and ensure `tun.enable` is `true`. To avoid downloading the rule
+databases on first launch, place `geoip.metadb` and `GeoSite.dat` alongside
+`config.yaml`.
+
+The Scoop manifest installs `just`. If Mihomo is not on PATH, install it with
+`winget install --id MetaCubeX.Mihomo -e` and reopen PowerShell. The setup task
+accepts `mihomo.exe` and WinGet's architecture-specific executable. Stop any
+manually started Mihomo process, then run this once in an **elevated PowerShell
+7** under your own account:
+
+```powershell
+Set-Location (chezmoi source-path)
+just mihomo-setup
+```
+
+This validates the config, registers the elevated `Mihomo` task for your logon,
+and starts it without a console window. Rerunning the recipe updates and restarts
+an existing task. `chezmoi apply` does not register the task. To stop Mihomo and
+remove autostart, run `Stop-ScheduledTask -TaskName Mihomo` and then
+`Unregister-ScheduledTask -TaskName Mihomo` in an elevated PowerShell.
 
 ### Toolchains on Windows
 
