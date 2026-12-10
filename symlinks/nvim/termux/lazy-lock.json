@@ -101,7 +101,7 @@
   "nvim-treesitter-textobjects": { "branch": "main", "commit": "5c7b0263797dfd1bd6202f2b219f3b53a80b2187" },
   "nvim-ts-autotag": { "branch": "main", "commit": "d7220b55e16ed3c04e88086256def5d282429493" },
   "nvim-various-textobjs": { "branch": "main", "commit": "bf2133af67b31bdd3c30248b76b5f058bb9b762e" },
-  "oh-my-pi": { "branch": "main", "commit": "72d16a4da381d0a95df762298decd38a9cb060c1" },
+  "oh-my-pi": { "branch": "main", "commit": "466650e50829dfbc461ec28540dc2394d9cabe0f" },
   "oh-my-tmux": { "branch": "master", "commit": "58a3dcc0d718ec0fa1c0d5a2fddd640a1ad7a5b7" },
   "oil.nvim": { "branch": "master", "commit": "b01b38ee78db96404c139f6c8f50a44be55fe66e" },
   "orgmode": { "branch": "master", "commit": "65eed3046dd599f20392bc8b1ec87e98f2eb492c" },
