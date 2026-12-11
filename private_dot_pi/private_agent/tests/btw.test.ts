@@ -171,7 +171,10 @@ describe("BTW resources", () => {
       expect(session.systemPrompt).not.toContain("<tools>");
       expect(session.systemPrompt).not.toContain("Keep user preferences.");
       expect(session.systemPrompt).not.toContain("Always respond in Chinese.");
-      expect(session.systemPrompt).not.toContain("BTW");
+      expect(session.systemPrompt).toContain(
+        `<model>\nYou are powered by the model ${model.name} (id: ${model.id}, provider: ${model.provider}).\n</model>`,
+      );
+      expect(session.systemPrompt).not.toContain("You are BTW, a side-channel assistant");
     } finally {
       session.dispose();
     }
