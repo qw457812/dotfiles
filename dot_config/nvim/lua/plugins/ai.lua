@@ -404,11 +404,16 @@ return {
         end
 
         local function register(tool)
+          opts.cli.tools[tool] = vim.tbl_deep_extend("force", vim.deepcopy(base), _opts.tool_opts or {})
+          if vim.g.user_is_windows then
+            -- The `U.ai.sidekick.cli.mux.psmux.setup` stores the tool name, so Windows can keep the original .exe or .cmd.
+            return
+          end
+
           local dest = vim.fs.joinpath(vim.fn.expand("~/.local/bin"), tool)
           if not vim.uv.fs_stat(dest) then
             vim.uv.fs_symlink(base_exepath, dest) -- use symlink to make `is_proc` behave
           end
-          opts.cli.tools[tool] = vim.tbl_deep_extend("force", vim.deepcopy(base), _opts.tool_opts or {})
           opts.cli.tools[tool].cmd[1], opts.cli.tools[tool].is_proc = dest, "\\<" .. tool .. "\\>"
         end
 
