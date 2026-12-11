@@ -234,7 +234,7 @@ patch:
     color_font: true
     comment_font_face: "Consolas, Segoe UI Emoji, Noto Color Emoji, TumanPUA, LXGW WenKai GB Screen, SimSun, SimSun-ExtB, SimSun-ExtG, TH-Tshyn-P0, TH-Tshyn-P1, TH-Tshyn-P2, TH-Tshyn-P16"
     comment_font_point: 15
-    display_tray_icon: false #显示小狼毫图标 
+    display_tray_icon: false #显示小狼毫图标
     font_face: "Consolas, Segoe UI Emoji, Noto Color Emoji, LXGW WenKai GB Screen, SimSun, SimSun-ExtB, SimSun-ExtG, TH-Tshyn-P0, TH-Tshyn-P1, TH-Tshyn-P2, TH-Tshyn-P16"
     font_point: 15
     fullscreen: false
@@ -244,14 +244,16 @@ patch:
     label_format: "%s."
     layout: {align_type: center, border_width: 0, border_height: 0, candidate_spacing: 8, corner_radius: 5, hilite_padding: 2, hilite_spacing: 5, line_spacing: 8, margin_x: 5, margin_y: 5, min_height: 0, min_width: 95, round_corner: 5, shadow_offset_x: 4, shadow_offset_y: 4, shadow_radius: 5, enhanced_position: bool}
     mark_text: ""
-    preedit_type: input
+    preedit_type: preview # 嵌入首选词预览
     vertical_auto_reverse: true
-  "style/color_scheme": win11light
+  "style/color_scheme": dark_temple
 
   "app_options/+":
     windowsterminal.exe:
       vim_mode: true
     herdr-app.exe:
+      vim_mode: true
+    glide.exe:
       vim_mode: true
     WXWork.exe:
       ascii_mode: false
