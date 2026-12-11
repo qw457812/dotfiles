@@ -45,7 +45,11 @@ if (-not $env:YAZI_FILE_ONE) {
 }
 
 if (-not $env:YAZI_CONFIG_HOME) {
-    $env:YAZI_CONFIG_HOME = "$HOME\.config\yazi"
+    $env:YAZI_CONFIG_HOME = Join-Path $HOME '.config\yazi'
+}
+
+if (-not $env:BAT_CONFIG_PATH) {
+    $env:BAT_CONFIG_PATH = Join-Path $HOME '.config\bat\config'
 }
 
 $sevenZip = 'C:\Program Files\7-Zip'

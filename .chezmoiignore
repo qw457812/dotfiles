@@ -27,6 +27,9 @@
 
 !.config/
 .config/*
+!.config/bat/
+.config/bat/*
+!.config/bat/config
 !.config/powershell/
 .config/powershell/*
 !.config/powershell/user_profile.ps1
@@ -75,9 +78,6 @@ AppData/Local/lazygit/*
 !AppData/Local/lazygit/config.yml
 !AppData/Roaming/
 AppData/Roaming/*
-!AppData/Roaming/bat/
-AppData/Roaming/bat/*
-!AppData/Roaming/bat/config
 !AppData/Roaming/herdr-core/
 AppData/Roaming/herdr-core/*
 !AppData/Roaming/herdr-core/config.toml
