@@ -1,6 +1,6 @@
 # Pi WebSearch
 
-Search the web from Pi with Exa, Firecrawl, Parallel, Tavily, or TinyFish. Mirrors [OpenCode websearch at `c85b83eb08`](https://github.com/anomalyco/opencode/tree/c85b83eb08c3d2666b842848215325acb282d92b) (`dev`, 2026-11-25).
+Search the web from Pi with Exa, Firecrawl, Parallel, Tavily, or TinyFish. Mirrors [OpenCode websearch at `b8c9dafa77`](https://github.com/anomalyco/opencode/tree/b8c9dafa77fadf69307244ac8c0f887a4558b43b) (`dev`, 2026-12-09).
 
 ## Usage
 
@@ -14,13 +14,13 @@ The tool accepts one required parameter, `query`. Set `PI_WEBSEARCH_PROVIDER` to
 | `tavily` | `TAVILY_API_KEY` | REST |
 | `tinyfish` | `TINYFISH_API_KEY` | MCP over HTTPS |
 
-**Random** routing sticks to one provider per session and restores it on resume. Only HTTP 429 triggers failover: the provider enters cooldown for its `Retry-After` duration (or 60 seconds if missing or invalid), and the query immediately tries another available provider. If all providers are cooling down, the call fails with a rate-limit error. A non-429 failure does not move the sticky selection; force a different provider if a keyless tier keeps failing.
+**Random** routing sticks to one provider per session and restores it on resume. HTTP 429 triggers failover with a `Retry-After` cooldown (60 seconds if missing or invalid). HTTP 402/432 and MCP tool errors (`isError: true`) trigger a 15-minute cooldown. The query immediately tries another available provider, and the session keeps the new selection. If all attempts fail, the call reports the last attempted provider's error; if all providers are already cooling down, it fails without making a request. Authentication, network, and JSON-RPC errors do not trigger failover.
 
-**Forced** routing makes one attempt with the chosen provider, bypassing cooldown and failover.
+HTTP failures are classified from the response headers without waiting for the error body. **Forced** routing makes one attempt with the chosen provider, bypassing cooldown and failover.
 
-TinyFish makes one `tools/call` without a key. With a key, each search negotiates a session (`initialize` → `notifications/initialized` → `tools/call` with `Mcp-Session-Id`).
+TinyFish makes one `tools/call` without a key. With a key, each search negotiates a session (`initialize` → `notifications/initialized` → `tools/call` with `Mcp-Session-Id`). MCP tool errors are reported as `Web search failed: <provider message>` (or a tool-name fallback if no text is present); JSON-RPC errors are separate.
 
-**Known limitation (shared with pinned upstream):** the MCP client caps each response at 256 KiB, but Tavily's REST path reads the entire response body without a byte cap. Large responses can consume memory while being read and parsed, and their hits are copied into the codemode sandbox before scripts can filter them. Codemode's final output budget does not protect these steps. If a bounded response is needed, force an MCP provider. A future Tavily cap should reject oversized bodies during streaming, not truncate the hits.
+**Known limitation (shared with pinned upstream):** the MCP client caps each response at 256 KiB, but Tavily's REST path reads successful response bodies without a byte cap. Large responses can consume memory while being read and parsed, and their hits are copied into the codemode sandbox before scripts can filter them. Codemode's final output budget does not protect these steps. If a bounded response is needed, force an MCP provider. A future Tavily cap should reject oversized bodies during streaming, not truncate the hits.
 
 ## Output
 
@@ -39,8 +39,8 @@ text(hits.map(({ url, title }) => ({ url, title })));
 
 - **Providers and exposure:** Claude Agent is omitted because it depends on OpenCode's account and runtime. Pi controls direct and codemode availability, without OpenCode's catalog pinning.
 - **Configuration:** credentials and provider choice come from environment variables rather than integration connections, consent, or managed policy. The description does not claim a provider picker. Random affinity is written to a `websearch.selection` session entry for resume, not to a global provider preference.
-- **MCP transport:** the client uses TypeBox and AbortController instead of Effect. It sends Pi's `MCP-Protocol-Version` header on each request and uses the negotiated version after TinyFish initialization. Parallel, Tavily, Firecrawl, and TinyFish identify as Pi; TinyFish also does so in `clientInfo`.
-- **TinyFish parsing:** a missing `results` array fails rather than becoming an empty result.
+- **MCP transport:** the client uses TypeBox and AbortController instead of Effect. It skips server requests and notifications when extracting a response from SSE and continues to accept tool responses that omit envelope metadata. It sends Pi's `MCP-Protocol-Version` header on each request and uses the negotiated version after TinyFish initialization. Streamable HTTP specifies 202 for an accepted notification; TinyFish has been observed returning 204, which the client also accepts. Parallel, Tavily, Firecrawl, and TinyFish identify as Pi; TinyFish also does so in `clientInfo`.
+- **Provider parsing:** missing TinyFish `results` or Firecrawl `data.web` fails rather than becoming an empty result. Neither OpenCode nor Pi requires a `success` flag when `data.web` is present.
 - **Preview storage:** the tool uses Pi's bracket notices and a local Markdown temp file; a failed save does not fail the search. User cancellation bypasses generic error wrapping.
 
 ## Verification
@@ -48,6 +48,8 @@ text(hits.map(({ url, title }) => ({ url, title })));
 From the chezmoi root, run `cd private_dot_pi/private_agent && npm exec -- vitest --run tests/websearch.test.ts`.
 
 ## Drift Notes
+
+- `b8c9dafa77`: ported SSE response filtering (`0081ffabb4`), typed MCP tool errors (`31a291bd03`), and random quota/provider-error failover (`1a5b3804ac`). Shared response parsing and Firecrawl's relaxed schema follow `e243abbfa8`; Parallel already ignored the removed metadata. Effect provider registration, config/flag observers, Code Mode pinning/idempotency, and account-backed or hosted search remain upstream-only.
 
 - `c85b83eb08`: ported the flat hit array (`8a30e585a6`) and small-field-first ordering (`5756d59a68`); provider metadata stays separate. Claude Agent (`8bae58e7b9`) is deliberately omitted. OpenCode's Code Mode exposure, pinning, and plugin readiness changes remain upstream-only. Unmerged `websearch-*` branches are direction signals.
 - `ba06ff9e0b`: ported TinyFish's keyed session handshake (`86755e1cea`). Golden checks cover observed server behavior, including HTTP 204 for the initialization notification.

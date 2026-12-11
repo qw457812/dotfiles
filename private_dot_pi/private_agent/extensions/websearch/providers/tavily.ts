@@ -59,8 +59,8 @@ export const tavilyProvider: WebSearchProvider = {
         signal: controller.signal,
       });
       if (!response.ok) {
-        const body = await response.text();
-        console.error(`[tavily] HTTP ${response.status}: ${body.slice(0, 500)}`);
+        void response.body?.cancel().catch(() => {});
+        controller.signal.throwIfAborted();
         throw new HttpCallError(
           `Tavily request failed: HTTP ${response.status} ${response.statusText}`,
           response.status,

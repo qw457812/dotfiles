@@ -96,6 +96,11 @@ const budgetFits: Array<[string, string, number, string]> = [
 ];
 
 describe("byte-budget edge cases", () => {
+  it("clips ordinary text without splitting a multibyte character", () => {
+    const prefix = "x".repeat(budget - 5);
+    expect(convertHTMLToMarkdown(prefix + "😀漢")).toBe(prefix + "😀");
+  });
+
   it.each(budgetFits)(
     "fits inline code to its emitted boundaries: %s",
     (_name, content, spare, expected) => {

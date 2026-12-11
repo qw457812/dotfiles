@@ -21,6 +21,10 @@ export class HttpCallError extends Error {
   }
 }
 
+export class McpToolError extends Error {
+  override name = "McpToolError";
+}
+
 // Use typed identity so a server-supplied message cannot bypass error wrapping.
 export class RequestCancelledError extends Error {
   override name = "RequestCancelledError";

@@ -14,7 +14,6 @@ const RESULT_LIMIT = 8;
 const PI_VERSION = `pi/${VERSION}`;
 
 interface FirecrawlSearchResponse {
-  success: boolean;
   data: {
     web: Array<{
       url: string;
@@ -26,7 +25,7 @@ interface FirecrawlSearchResponse {
 
 function parseFirecrawlResults(text: string): WebSearchResult[] {
   const response = JSON.parse(text) as FirecrawlSearchResponse;
-  if (!response.success || !Array.isArray(response.data?.web)) {
+  if (!Array.isArray(response?.data?.web)) {
     throw new Error("Firecrawl response missing data.web");
   }
   return response.data.web.map((item) => ({
@@ -55,9 +54,6 @@ export const firecrawlProvider: WebSearchProvider = {
       headers,
       signal: ctx.signal,
     });
-    if (result?.isError) {
-      throw new Error(result.text || "Firecrawl search failed");
-    }
     // Firecrawl puts its hit JSON in MCP text, not structuredContent.
     return result?.text ? parseFirecrawlResults(result.text) : [];
   },

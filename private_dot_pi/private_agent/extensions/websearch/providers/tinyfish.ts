@@ -157,11 +157,6 @@ export const tinyfishProvider: WebSearchProvider = {
       protocolVersion: handshake?.protocolVersion ?? LATEST_PROTOCOL_VERSION,
     });
 
-    // MCP errors can carry structuredContent without text; don't treat those as no hits.
-    if (result?.isError) {
-      throw new Error(result.text || "TinyFish search failed");
-    }
-
     // TinyFish puts its hit JSON in MCP text, not structuredContent.
     return result?.text ? parseTinyFishResults(result.text) : [];
   },

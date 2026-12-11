@@ -51,9 +51,6 @@ export const exaProvider: WebSearchProvider = {
       timeout: 25_000,
       signal: ctx.signal,
     });
-    if (result?.isError) {
-      throw new Error(result.text || "Exa search failed");
-    }
     return result ? parseExaResults(result.text) : [];
   },
 };

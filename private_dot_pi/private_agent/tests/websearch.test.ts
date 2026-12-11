@@ -32,6 +32,7 @@ async function loadWebsearch(provider: string) {
     HttpCallError: types.HttpCallError,
     RequestCancelledError: types.RequestCancelledError,
     McpTimeoutError: mcpClient.McpTimeoutError,
+    McpToolError: types.McpToolError,
     MAX_RESPONSE_BYTES: mcpClient.MAX_RESPONSE_BYTES,
     createWebSearchService: selection.createWebSearchService,
     activate: index.default as unknown as (pi: unknown) => void,
@@ -76,7 +77,6 @@ function activateTool(
       entries.push({ customType, data });
     },
   });
-  vi.spyOn(console, "error").mockImplementation(() => {});
   const fetchMock = vi.fn(fetchImpl);
   vi.stubGlobal("fetch", fetchMock);
   return {
@@ -182,6 +182,99 @@ describe("selection (random routing)", () => {
       ["limited"],
       ["limited"],
     ]);
+  });
+
+  it.each([402, 432, "tool error"] as const)(
+    "fails over on %s and cools the failed provider for 15 minutes",
+    async (failure) => {
+      vi.useFakeTimers();
+      vi.setSystemTime(0);
+      const exa = state();
+      const parallel = state();
+      exa.mode =
+        typeof failure === "number"
+          ? new mods.HttpCallError("quota exceeded", failure, "1")
+          : new mods.McpToolError("keyless quota exceeded");
+      const svc = mods.createWebSearchService([
+        fakeProvider("exa", exa),
+        fakeProvider("parallel", parallel),
+      ]);
+      svc.restoreAffinity("s1", "exa");
+
+      await expect(svc.query({ query: "retry" }, { sessionID: "s1" })).resolves.toMatchObject({
+        provider: "parallel",
+        attempts: 2,
+      });
+
+      exa.mode = undefined;
+      parallel.mode = new mods.HttpCallError("rate limited", 429, "0");
+      vi.advanceTimersByTime(15 * 60_000 - 1);
+      await expect(svc.query({ query: "early" }, { sessionID: "s1" })).rejects.toBe(parallel.mode);
+      expect(exa.calls).toEqual(["retry"]);
+
+      vi.advanceTimersByTime(1);
+      await expect(svc.query({ query: "recovered" }, { sessionID: "s1" })).resolves.toMatchObject({
+        provider: "exa",
+        attempts: 2,
+      });
+    },
+  );
+
+  it.each([401, 403, 500])("does not fail over on HTTP %i", async (status) => {
+    const exa = state();
+    const parallel = state();
+    exa.mode = new mods.HttpCallError("provider failure", status);
+    const svc = mods.createWebSearchService([
+      fakeProvider("exa", exa),
+      fakeProvider("parallel", parallel),
+    ]);
+    svc.restoreAffinity("s1", "exa");
+
+    await expect(svc.query({ query: "stop" }, { sessionID: "s1" })).rejects.toBe(exa.mode);
+    expect(parallel.calls).toEqual([]);
+  });
+
+  describe.each(["exa", "tavily"] as const)("%s HTTP transport", (id) => {
+    let svc: ReturnType<Mods["createWebSearchService"]>;
+    let backup: FakeState;
+
+    beforeEach(async () => {
+      const provider =
+        id === "exa"
+          ? (await import("../extensions/websearch/providers/exa")).exaProvider
+          : (await import("../extensions/websearch/providers/tavily")).tavilyProvider;
+      backup = state();
+      svc = mods.createWebSearchService([provider, fakeProvider("parallel", backup)]);
+      svc.restoreAffinity("s1", id);
+    });
+
+    it.each([402, 429, 432])("fails over on HTTP %i without waiting for the body", async (status) => {
+      const cancel = vi.fn(() => new Promise<void>(() => {}));
+      vi.stubGlobal("fetch", () => new Response(new ReadableStream({ cancel }), { status }));
+
+      await expect(svc.query({ query: "retry" }, { sessionID: "s1" })).resolves.toMatchObject({
+        provider: "parallel",
+        attempts: 2,
+      });
+      expect(cancel).toHaveBeenCalledTimes(1);
+      expect(backup.calls).toEqual(["retry"]);
+    });
+
+    it("does not fail over if the user cancels before the HTTP error is handled", async () => {
+      const controller = new AbortController();
+      const cancel = vi.fn();
+      vi.stubGlobal("fetch", () => {
+        queueMicrotask(() => controller.abort());
+        return new Response(new ReadableStream({ cancel }), { status: 429 });
+      });
+
+      const err = await captureError(
+        svc.query({ query: "cancel" }, { sessionID: "s1", signal: controller.signal }),
+      );
+      expect(err).toBeInstanceOf(mods.RequestCancelledError);
+      expect(cancel).toHaveBeenCalledTimes(1);
+      expect(backup.calls).toEqual([]);
+    });
   });
 
   it("tries each provider only once per query even with a zero cooldown", async () => {
@@ -317,7 +410,9 @@ describe("tool (forced provider)", () => {
   });
 
   const httpFailures: Array<[number, string]> = [
+    [402, "Web search request failed (HTTP 402)"],
     [403, "Web search request failed (HTTP 403)"],
+    [432, "Web search request failed (HTTP 432)"],
     [429, "Web search rate limited (HTTP 429)"],
     [401, "Web search authentication failed (HTTP 401)"],
   ];
@@ -489,8 +584,9 @@ describe("tool (forced MCP provider)", () => {
         ),
     );
     const err = await captureError(tool.run("golden query"));
-    expect(err.message).toBe("Unable to search the web for golden query");
-    expect(err.cause.message).toBe("Search was cancelled");
+    expect(err.message).toBe("Web search failed: Search was cancelled");
+    expect(err.cause).toBeInstanceOf(mods.McpToolError);
+    expect(tool.fetchMock).toHaveBeenCalledTimes(1);
   });
 
   it("keeps its plain message for user cancellation over MCP", async () => {
@@ -504,20 +600,28 @@ describe("tool (forced MCP provider)", () => {
     expect(err.message).toBe("MCP request to web_search_exa was cancelled");
   });
 
-  it("parses an SSE tools/call response", async () => {
-    const payload = JSON.stringify({
-      jsonrpc: "2.0",
-      id: 1,
-      result: {
-        content: [
-          { type: "text", text: "URL: https://example.com/a\nTitle: Example\nText:\nhello" },
-        ],
+  it("skips server notifications and requests before the SSE tools/call response", async () => {
+    const events = [
+      {
+        jsonrpc: "2.0",
+        method: "notifications/message",
+        params: { level: "info", data: "searching" },
       },
-    });
-    const tool = activateTool(
-      mods,
-      () => new Response(`event: message\ndata: ${payload}\n\n`, { status: 200 }),
-    );
+      { jsonrpc: "2.0", id: 7, method: "ping" },
+      {
+        jsonrpc: "2.0",
+        id: 1,
+        result: {
+          content: [
+            { type: "text", text: "URL: https://example.com/a\nTitle: Example\nText:\nhello" },
+          ],
+        },
+      },
+    ];
+    const body = events
+      .map((event) => `event: message\ndata: ${JSON.stringify(event)}\n\n`)
+      .join("");
+    const tool = activateTool(mods, () => new Response(body));
     const out = await tool.run("golden query");
 
     expect(out.content[0].text).toBe("## [Example](https://example.com/a)\n\nhello");
@@ -538,41 +642,23 @@ describe("tool (forced MCP provider)", () => {
     );
     const err = await captureError(tool.run("golden query"));
 
-    expect(err.message).toBe("Unable to search the web for golden query");
-    expect(err.cause.message).toBe("Exa search failed");
+    expect(err.message).toBe("Web search failed: web_search_exa returned an error");
+    expect(err.cause).toBeInstanceOf(mods.McpToolError);
   });
 
-  // An aborted 429 body read must not trigger provider cooldown or failover.
-  function hangingRateLimitedBody(signal: AbortSignal | null | undefined) {
-    return new Response(
-      new ReadableStream({
-        start(controller) {
-          signal?.addEventListener("abort", () => {
-            controller.error(Object.assign(new Error("aborted"), { name: "AbortError" }));
-          });
-        },
-      }),
-      { status: 429, headers: { "Retry-After": "120" } },
-    );
-  }
-
-  it("keeps cancellation while reading a 429 response body", async () => {
-    const controller = new AbortController();
-    const tool = activateTool(mods, (_url, init) => {
-      queueMicrotask(() => controller.abort());
-      return hangingRateLimitedBody(init?.signal);
-    });
-
-    const err = await captureError(tool.run("golden query", controller.signal));
-
-    expect(err).toBeInstanceOf(mods.RequestCancelledError);
-    expect(err.message).toBe("MCP request to web_search_exa was cancelled");
-    expect(tool.fetchMock).toHaveBeenCalledTimes(1);
-  });
-
-  it("keeps the timeout while reading a 429 response body", async () => {
+  it("keeps the timeout while reading a successful response body", async () => {
     vi.useFakeTimers();
-    const tool = activateTool(mods, (_url, init) => hangingRateLimitedBody(init?.signal));
+    const tool = activateTool(
+      mods,
+      (_url, init) =>
+        new Response(
+          new ReadableStream({
+            start(controller) {
+              init?.signal?.addEventListener("abort", () => controller.error(init.signal?.reason));
+            },
+          }),
+        ),
+    );
 
     const pending = captureError(tool.run("golden query"));
     await vi.advanceTimersByTimeAsync(25_001);
@@ -711,8 +797,8 @@ describe("tool (forced tinyfish provider)", () => {
     const tool = activateTool(mods, fetchImpl);
     const err = await captureError(tool.run("golden query"));
 
-    expect(err.message).toBe("Unable to search the web for golden query");
-    expect(err.cause.message).toBe("TinyFish search failed");
+    expect(err.message).toBe("Web search failed: search returned an error");
+    expect(err.cause).toBeInstanceOf(mods.McpToolError);
   });
 
   it("fails when initialize returns no Mcp-Session-Id", async () => {
@@ -951,8 +1037,27 @@ describe("tool (forced firecrawl provider)", () => {
     );
     const err = await captureError(tool.run("golden query"));
 
-    expect(err.message).toBe("Unable to search the web for golden query");
-    expect(err.cause.message).toBe("Firecrawl search failed");
+    expect(err.message).toBe("Web search failed: firecrawl_search returned an error");
+    expect(err.cause).toBeInstanceOf(mods.McpToolError);
+  });
+
+  it("accepts results without an unused success flag", async () => {
+    const tool = activateTool(mods, () =>
+      Response.json({
+        result: {
+          content: [
+            {
+              type: "text",
+              text: JSON.stringify({ data: { web: [{ url: "https://example.com/a" }] } }),
+            },
+          ],
+        },
+      }),
+    );
+
+    expect((await tool.run("golden query")).structuredContent).toEqual([
+      { url: "https://example.com/a" },
+    ]);
   });
 });
 
@@ -978,7 +1083,7 @@ describe("tool (forced parallel provider)", () => {
     );
     const err = await captureError(tool.run("golden query"));
 
-    expect(err.message).toBe("Unable to search the web for golden query");
-    expect(err.cause.message).toBe("Parallel search failed");
+    expect(err.message).toBe("Web search failed: web_search returned an error");
+    expect(err.cause).toBeInstanceOf(mods.McpToolError);
   });
 });

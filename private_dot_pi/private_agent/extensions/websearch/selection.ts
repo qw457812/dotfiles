@@ -2,6 +2,7 @@
 
 import {
   HttpCallError,
+  McpToolError,
   PROVIDER_IDS,
   type ProviderID,
   type WebSearchProvider,
@@ -13,6 +14,7 @@ export type Selection = ProviderID | "random";
 export const SELECTION_ENTRY_TYPE = "websearch.selection";
 
 const COOLDOWN_FALLBACK_MS = 60_000;
+const QUOTA_COOLDOWN_MS = 15 * 60_000;
 
 export interface WebSearchQueryOptions {
   sessionID: string;
@@ -67,12 +69,19 @@ function cooldownMillis(value: string | undefined, now: number): number {
   return Number.isFinite(date) ? Math.max(0, date - now) : COOLDOWN_FALLBACK_MS;
 }
 
+function failoverUntil(error: unknown, now: number): number | undefined {
+  if (error instanceof McpToolError) return now + QUOTA_COOLDOWN_MS;
+  if (!(error instanceof HttpCallError)) return;
+  if (error.status === 429) return now + cooldownMillis(error.retryAfter, now);
+  if (error.status === 402 || error.status === 432) return now + QUOTA_COOLDOWN_MS;
+}
+
 export function createWebSearchService(providers: WebSearchProvider[]): WebSearchService {
   const registry = new Map<ProviderID, WebSearchProvider>(providers.map((p) => [p.id, p]));
 
   const preferred = new Map<string, { provider?: ProviderID }>();
 
-  const cooldowns = new Map<ProviderID, { until: number; error: HttpCallError }>();
+  const cooldowns = new Map<ProviderID, { until: number; error: unknown }>();
 
   function randomProvider(
     now: number,
@@ -119,7 +128,7 @@ export function createWebSearchService(providers: WebSearchProvider[]): WebSearc
     const initialPrevious = affinity.provider;
     let provider = randomProvider(Date.now(), affinity);
     if (!provider) {
-      // Preserve the rate-limit error even when this query starts during a cooldown.
+      // Preserve the provider error even when this query starts during a cooldown.
       const cooling = cooldowns.values().next().value;
       if (cooling) throw cooling.error;
       throw new Error("No websearch provider available");
@@ -128,7 +137,6 @@ export function createWebSearchService(providers: WebSearchProvider[]): WebSearc
     notifyAffinity(options, affinity, initialPrevious);
 
     const attempted = new Set<ProviderID>();
-    let cooldownError: HttpCallError | undefined;
     while (true) {
       options.onProvider?.(provider.id, attempted.size + 1);
       let cooldown = cooldowns.get(provider.id);
@@ -138,19 +146,15 @@ export function createWebSearchService(providers: WebSearchProvider[]): WebSearc
           const results = await provider.execute(input, { signal: options.signal });
           return { provider: provider.id, results, attempts: attempted.size };
         } catch (err) {
-          if (err instanceof HttpCallError && err.status === 429) {
-            const now = Date.now();
-            cooldown = { until: now + cooldownMillis(err.retryAfter, now), error: err };
-            cooldowns.set(provider.id, cooldown);
-          } else {
-            throw err;
-          }
+          const until = failoverUntil(err, Date.now());
+          if (until === undefined) throw err;
+          cooldown = { until, error: err };
+          cooldowns.set(provider.id, cooldown);
         }
       }
-      if (cooldown) cooldownError = cooldown.error;
       const previousAffinity = affinity.provider;
       const next = randomProvider(Date.now(), affinity, attempted);
-      if (!next) throw cooldownError ?? new Error("No websearch provider available");
+      if (!next) throw cooldown?.error ?? new Error("No websearch provider available");
       provider = next;
       notifyAffinity(options, affinity, previousAffinity);
     }

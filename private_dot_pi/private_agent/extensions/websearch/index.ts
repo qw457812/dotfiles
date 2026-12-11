@@ -21,6 +21,7 @@ import { tavilyProvider } from "./providers/tavily";
 import { tinyfishProvider } from "./providers/tinyfish";
 import {
   HttpCallError,
+  McpToolError,
   PROVIDER_IDS,
   RequestCancelledError,
   type ProviderID,
@@ -97,6 +98,9 @@ function formatResult(result: WebSearchResult): string {
 }
 
 function wrapWebsearchError(err: unknown, query: string): Error {
+  if (err instanceof McpToolError) {
+    return new Error(`Web search failed: ${err.message}`, { cause: err });
+  }
   if (err instanceof HttpCallError) {
     if (err.status === 429) return new Error("Web search rate limited (HTTP 429)", { cause: err });
     if (err.status === 401) {
