@@ -16,7 +16,7 @@ The tool validates each redirect target and follows up to 10 hops. It rejects bi
 
 ## Output
 
-**Direct calls** show converted text. If it exceeds 2000 lines or 50 KiB, the preview includes a path to the full conversion. If saving fails, the preview remains available, and the notice and `details.fullOutputError` report why.
+**Direct calls** show converted text. If it exceeds 2000 lines or 50 KiB, the preview includes a path to the full conversion. Like Pi's `read`, the preview keeps whole lines; if the first line alone exceeds the byte limit, the notice suggests using `bash` to read the start of the saved file. If saving fails, the preview remains available, and the notice and `details.fullOutputError` report why.
 
 **Codemode** returns `{ contentType, output }`. `contentType` is the original response header (or `""`), not the format of the conversion. `output` is the converted text before preview truncation, with no continuation notice.
 

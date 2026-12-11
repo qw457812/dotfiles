@@ -24,9 +24,11 @@ TinyFish makes one `tools/call` without a key. With a key, each search negotiate
 
 ## Output
 
-**Direct calls** display Markdown with linked titles, dates when present, and snippets. If output exceeds 2000 lines or 50 KiB, the preview links to a file containing the full Markdown. If saving fails, the preview remains available, and the notice and `details.fullOutputError` report why.
+**Direct calls** display Markdown with linked titles, dates when present, and snippets. If output exceeds 2000 lines or 50 KiB, the preview links to a file containing the full Markdown. If saving fails, the preview remains available, and the notice and `details.fullOutputError` report why. If the first line alone is too large, the notice suggests using `bash` to read the start of the saved file.
 
-**Codemode** returns an array of hits in provider order: `{ url: string; title?: string; published?: number; content?: string }[]`. `published` is Unix time in milliseconds. No hits returns `[]`. The Markdown preview budget does not trim these hits; codemode's own output budget applies to what the script sends back to the model.
+HTTP failures and MCP tool errors return a failed tool result with the same preview limit and spill behavior. Pi retains `details.provider` and `details.attempts`. When all providers are already cooling down, Pi reports that no request was sent, without displaying or saving the cached error. In that case `attempts` is zero and `provider` identifies the prior failure used by the router, not a provider contacted by the current call. Cancellation and unexpected exceptions still throw.
+
+**Codemode** returns an array of hits in provider order: `{ url: string; title?: string; published?: number; content?: string }[]`. `published` is Unix time in milliseconds. No hits returns `[]`. The Markdown preview budget does not trim these hits; codemode's own output budget applies to what the script sends back to the model. Failed searches have no structured output and reject with the error text, rather than resolving to `[]`.
 
 Malformed hits fail the call with `Unable to search the web for <query>`; they are not dropped from an otherwise successful result.
 
@@ -41,6 +43,7 @@ text(hits.map(({ url, title }) => ({ url, title })));
 - **Configuration:** credentials and provider choice come from environment variables rather than integration connections, consent, or managed policy. The description does not claim a provider picker. Random affinity is written to a `websearch.selection` session entry for resume, not to a global provider preference.
 - **MCP transport:** the client uses TypeBox and AbortController instead of Effect. It skips server requests and notifications when extracting a response from SSE and continues to accept tool responses that omit envelope metadata. It sends Pi's `MCP-Protocol-Version` header on each request and uses the negotiated version after TinyFish initialization. Streamable HTTP specifies 202 for an accepted notification; TinyFish has been observed returning 204, which the client also accepts. Parallel, Tavily, Firecrawl, and TinyFish identify as Pi; TinyFish also does so in `clientInfo`.
 - **Provider parsing:** missing TinyFish `results` or Firecrawl `data.web` fails rather than becoming an empty result. Neither OpenCode nor Pi requires a `success` flag when `data.web` is present.
+- **Cooldown-only failures:** OpenCode reports a cached provider error when no provider can be tried. Pi reports the cooldown state instead and does not create a duplicate output file.
 - **Preview storage:** the tool uses Pi's bracket notices and a local Markdown temp file; a failed save does not fail the search. User cancellation bypasses generic error wrapping.
 
 ## Verification

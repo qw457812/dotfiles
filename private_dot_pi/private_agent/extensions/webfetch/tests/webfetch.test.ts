@@ -1,7 +1,8 @@
 // Golden checks ported from OpenCode's tool-webfetch and HTML Markdown budget tests.
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { readFile, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { dirname, join } from "node:path";
 
 import { convertHTMLToMarkdown, MAX_MARKDOWN_BYTES } from "../html-markdown";
 import webfetch, { extractTextFromHTML, MAX_REDIRECTS, RequestCancelledError } from "../index";
@@ -162,6 +163,24 @@ describe("full-output temp-file failure", () => {
 });
 
 describe("structured output and media types", () => {
+  it("gives an actionable notice when the first line alone exceeds the preview limit", async () => {
+    const text = "x".repeat(70_000) + "TAIL";
+    const tool = activateWebfetch(
+      () => new Response(text, { headers: { "content-type": "text/plain" } }),
+    );
+    const result = await tool.run();
+    const path = result.details.fullOutputPath;
+    try {
+      expect(result.content[0].text).toBe(
+        `[First line exceeds the 50.0KB limit. Full output: ${path}. Use bash to read the start of the file.]`,
+      );
+      expect(result.structuredContent).toEqual({ contentType: "text/plain", output: text });
+      expect(await readFile(path, "utf8")).toBe(text);
+    } finally {
+      if (path) await rm(dirname(path), { recursive: true, force: true });
+    }
+  });
+
   it("returns the response MIME and converted text", async () => {
     const tool = activateWebfetch(
       () =>

@@ -2,8 +2,9 @@
 // See the mirror README for the test command.
 import type { Mock } from "vitest";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { mkdtemp, readdir, readFile, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { dirname, join } from "node:path";
 
 import type {
   ProviderID,
@@ -35,6 +36,7 @@ async function loadWebsearch(provider: string) {
     McpToolError: types.McpToolError,
     MAX_RESPONSE_BYTES: mcpClient.MAX_RESPONSE_BYTES,
     createWebSearchService: selection.createWebSearchService,
+    WebSearchProviderError: selection.WebSearchProviderError,
     activate: index.default as unknown as (pi: unknown) => void,
   };
 }
@@ -166,8 +168,8 @@ describe("selection (random routing)", () => {
     ]);
 
     const first = await captureError(svc.query({ query: "limited" }, { sessionID: "s1" }));
-    expect(first).toBeInstanceOf(mods.HttpCallError);
-    expect(first.status).toBe(429);
+    expect(first).toBeInstanceOf(mods.WebSearchProviderError);
+    expect(first).toMatchObject({ attempts: 3, cause: { status: 429 } });
     expect([exa.calls, parallel.calls, tavily.calls]).toEqual([
       ["limited"],
       ["limited"],
@@ -175,8 +177,8 @@ describe("selection (random routing)", () => {
     ]);
 
     const second = await captureError(svc.query({ query: "still limited" }, { sessionID: "s2" }));
-    expect(second).toBeInstanceOf(mods.HttpCallError);
-    expect(second.status).toBe(429);
+    expect(second).toBeInstanceOf(mods.WebSearchProviderError);
+    expect(second).toMatchObject({ attempts: 0, cause: { status: 429 } });
     expect([exa.calls, parallel.calls, tavily.calls]).toEqual([
       ["limited"],
       ["limited"],
@@ -209,7 +211,11 @@ describe("selection (random routing)", () => {
       exa.mode = undefined;
       parallel.mode = new mods.HttpCallError("rate limited", 429, "0");
       vi.advanceTimersByTime(15 * 60_000 - 1);
-      await expect(svc.query({ query: "early" }, { sessionID: "s1" })).rejects.toBe(parallel.mode);
+      await expect(svc.query({ query: "early" }, { sessionID: "s1" })).rejects.toMatchObject({
+        provider: "parallel",
+        attempts: 1,
+        cause: parallel.mode,
+      });
       expect(exa.calls).toEqual(["retry"]);
 
       vi.advanceTimersByTime(1);
@@ -230,7 +236,11 @@ describe("selection (random routing)", () => {
     ]);
     svc.restoreAffinity("s1", "exa");
 
-    await expect(svc.query({ query: "stop" }, { sessionID: "s1" })).rejects.toBe(exa.mode);
+    await expect(svc.query({ query: "stop" }, { sessionID: "s1" })).rejects.toMatchObject({
+      provider: "exa",
+      attempts: 1,
+      cause: exa.mode,
+    });
     expect(parallel.calls).toEqual([]);
   });
 
@@ -248,17 +258,20 @@ describe("selection (random routing)", () => {
       svc.restoreAffinity("s1", id);
     });
 
-    it.each([402, 429, 432])("fails over on HTTP %i without waiting for the body", async (status) => {
-      const cancel = vi.fn(() => new Promise<void>(() => {}));
-      vi.stubGlobal("fetch", () => new Response(new ReadableStream({ cancel }), { status }));
+    it.each([402, 429, 432])(
+      "fails over on HTTP %i without waiting for the body",
+      async (status) => {
+        const cancel = vi.fn(() => new Promise<void>(() => {}));
+        vi.stubGlobal("fetch", () => new Response(new ReadableStream({ cancel }), { status }));
 
-      await expect(svc.query({ query: "retry" }, { sessionID: "s1" })).resolves.toMatchObject({
-        provider: "parallel",
-        attempts: 2,
-      });
-      expect(cancel).toHaveBeenCalledTimes(1);
-      expect(backup.calls).toEqual(["retry"]);
-    });
+        await expect(svc.query({ query: "retry" }, { sessionID: "s1" })).resolves.toMatchObject({
+          provider: "parallel",
+          attempts: 2,
+        });
+        expect(cancel).toHaveBeenCalledTimes(1);
+        expect(backup.calls).toEqual(["retry"]);
+      },
+    );
 
     it("does not fail over if the user cancels before the HTTP error is handled", async () => {
       const controller = new AbortController();
@@ -288,7 +301,8 @@ describe("selection (random routing)", () => {
     ]);
 
     const err = await captureError(svc.query({ query: "limited" }, { sessionID: "s1" }));
-    expect(err).toBeInstanceOf(mods.HttpCallError);
+    expect(err).toBeInstanceOf(mods.WebSearchProviderError);
+    expect(err.cause).toBeInstanceOf(mods.HttpCallError);
     expect([exa.calls.length, parallel.calls.length]).toEqual([1, 1]);
   });
 
@@ -312,12 +326,14 @@ describe("selection (random routing)", () => {
       const svc = mods.createWebSearchService([fakeProvider("exa", exa)]);
 
       const limited = await captureError(svc.query({ query: "limited" }, { sessionID: "s1" }));
-      expect(limited).toBeInstanceOf(mods.HttpCallError);
+      expect(limited).toBeInstanceOf(mods.WebSearchProviderError);
+      expect(limited.cause).toBeInstanceOf(mods.HttpCallError);
 
       exa.mode = undefined;
       vi.advanceTimersByTime(millis - 1);
       const early = await captureError(svc.query({ query: "early" }, { sessionID: "s1" }));
-      expect(early).toBeInstanceOf(mods.HttpCallError);
+      expect(early).toBeInstanceOf(mods.WebSearchProviderError);
+      expect(early.cause).toBeInstanceOf(mods.HttpCallError);
       expect(exa.calls).toHaveLength(1);
 
       vi.advanceTimersByTime(1);
@@ -378,16 +394,25 @@ describe("tool (random routing)", () => {
     mods = await loadWebsearch("random");
   });
 
-  it("fails every query with the rate limit while all providers are cooling down", async () => {
+  it("reports rate limiting on the first call and the cooldown state on later calls", async () => {
     const tool = activateTool(
       mods,
       () => new Response(null, { status: 429, headers: { "Retry-After": "120" } }),
     );
 
-    for (const query of ["first", "cooling"]) {
-      const err = await captureError(tool.run(query));
-      expect(err, `query ${query}`).toBeInstanceOf(Error);
-      expect(err.message).toBe("Web search rate limited (HTTP 429)");
+    vi.spyOn(Math, "random").mockReturnValue(0);
+    vi.stubEnv("TINYFISH_API_KEY", "");
+    for (const [query, provider, attempts, text] of [
+      ["first", "tinyfish", 5, "Web search rate limited (HTTP 429)"],
+      ["cooling", "exa", 0, "All web search providers are cooling down. No request was sent."],
+    ] as const) {
+      const result = await tool.run(query);
+      expect(result).toMatchObject({
+        isError: true,
+        content: [{ type: "text", text }],
+        details: { provider, attempts },
+      });
+      expect(result).not.toHaveProperty("structuredContent");
     }
 
     expect(tool.fetchMock).toHaveBeenCalledTimes(5);
@@ -399,6 +424,47 @@ describe("tool (random routing)", () => {
       "mcp.firecrawl.dev",
       "search.parallel.ai",
     ]);
+  });
+
+  it("does not save a long cached MCP error again while all providers are cooling down", async () => {
+    const directory = await mkdtemp(join(tmpdir(), "pi-websearch-cooldown-test-"));
+    try {
+      for (const key of ["TMPDIR", "TMP", "TEMP"]) vi.stubEnv(key, directory);
+      vi.spyOn(Math, "random").mockReturnValue(0);
+      vi.stubEnv("TINYFISH_API_KEY", "");
+      const message = "x".repeat(70_000);
+      const tool = activateTool(mods, (url) => {
+        if (new URL(url).hostname === "api.tavily.com") return new Response(null, { status: 432 });
+        return Response.json({
+          result: { isError: true, content: [{ type: "text", text: message }] },
+        });
+      });
+      const first = await tool.run("first");
+      expect(first.details).toMatchObject({ provider: "tinyfish", attempts: 5 });
+      expect(await readFile(first.details.fullOutputPath, "utf8")).toBe(
+        `Web search failed: ${message}`,
+      );
+      const files = await readdir(directory);
+      expect(files).toHaveLength(1);
+
+      const later = [await tool.run("second"), await tool.run("third")];
+      expect(tool.fetchMock).toHaveBeenCalledTimes(5);
+      expect(await readdir(directory)).toEqual(files);
+      for (const result of later) {
+        expect(result).toEqual({
+          isError: true,
+          content: [
+            {
+              type: "text",
+              text: "All web search providers are cooling down. No request was sent.",
+            },
+          ],
+          details: { provider: "exa", attempts: 0 },
+        });
+      }
+    } finally {
+      await rm(directory, { recursive: true, force: true });
+    }
   });
 });
 
@@ -421,9 +487,13 @@ describe("tool (forced provider)", () => {
     "reports safe HTTP failures with the attempted provider (HTTP %i)",
     async (status, message) => {
       const tool = activateTool(mods, () => new Response(null, { status }));
-      const err = await captureError(tool.run("golden query"));
-      expect(err.message).toBe(message);
-      expect(err.cause).toBeInstanceOf(mods.HttpCallError);
+      const result = await tool.run("golden query");
+      expect(result).toMatchObject({
+        isError: true,
+        content: [{ type: "text", text: message }],
+        details: { provider: "tavily", attempts: 1 },
+      });
+      expect(result).not.toHaveProperty("structuredContent");
       expect(tool.fetchMock).toHaveBeenCalledTimes(1);
     },
   );
@@ -583,9 +653,13 @@ describe("tool (forced MCP provider)", () => {
           { status: 200 },
         ),
     );
-    const err = await captureError(tool.run("golden query"));
-    expect(err.message).toBe("Web search failed: Search was cancelled");
-    expect(err.cause).toBeInstanceOf(mods.McpToolError);
+    const result = await tool.run("golden query");
+    expect(result).toMatchObject({
+      isError: true,
+      content: [{ type: "text", text: "Web search failed: Search was cancelled" }],
+      details: { provider: "exa", attempts: 1 },
+    });
+    expect(result).not.toHaveProperty("structuredContent");
     expect(tool.fetchMock).toHaveBeenCalledTimes(1);
   });
 
@@ -640,10 +714,37 @@ describe("tool (forced MCP provider)", () => {
           { status: 200 },
         ),
     );
-    const err = await captureError(tool.run("golden query"));
+    const result = await tool.run("golden query");
+    expect(result).toMatchObject({
+      isError: true,
+      content: [{ type: "text", text: "Web search failed: web_search_exa returned an error" }],
+      details: { provider: "exa", attempts: 1 },
+    });
+    expect(result).not.toHaveProperty("structuredContent");
+  });
 
-    expect(err.message).toBe("Web search failed: web_search_exa returned an error");
-    expect(err.cause).toBeInstanceOf(mods.McpToolError);
+  it("bounds a single-line MCP error and saves the full message", async () => {
+    const providerMessage = "x".repeat(70_000) + "TAIL";
+    const tool = activateTool(mods, () =>
+      Response.json({
+        result: { content: [{ type: "text", text: providerMessage }], isError: true },
+      }),
+    );
+    const result = await tool.run("golden query");
+    const path = result.details.fullOutputPath;
+    try {
+      expect(result).toMatchObject({
+        isError: true,
+        details: { provider: "exa", attempts: 1, truncation: { firstLineExceedsLimit: true } },
+      });
+      expect(result).not.toHaveProperty("structuredContent");
+      expect(result.content[0].text).toBe(
+        `Web search failed.\n\n[First line exceeds the 50.0KB limit. Full output: ${path}. Use bash to read the start of the file.]`,
+      );
+      expect(await readFile(path, "utf8")).toBe(`Web search failed: ${providerMessage}`);
+    } finally {
+      if (path) await rm(dirname(path), { recursive: true, force: true });
+    }
   });
 
   it("keeps the timeout while reading a successful response body", async () => {
@@ -795,10 +896,13 @@ describe("tool (forced tinyfish provider)", () => {
       },
     ]);
     const tool = activateTool(mods, fetchImpl);
-    const err = await captureError(tool.run("golden query"));
-
-    expect(err.message).toBe("Web search failed: search returned an error");
-    expect(err.cause).toBeInstanceOf(mods.McpToolError);
+    const result = await tool.run("golden query");
+    expect(result).toMatchObject({
+      isError: true,
+      content: [{ type: "text", text: "Web search failed: search returned an error" }],
+      details: { provider: "tinyfish", attempts: 1 },
+    });
+    expect(result).not.toHaveProperty("structuredContent");
   });
 
   it("fails when initialize returns no Mcp-Session-Id", async () => {
@@ -896,18 +1000,19 @@ describe("tool (forced tinyfish provider)", () => {
     expect(err.cause.message).toBe("TinyFish MCP initialize failed: Unsupported protocol version");
   });
 
-  it("surfaces a 429 during initialize as a rate limit with Retry-After", async () => {
+  it("surfaces a 429 during initialize as a rate limit", async () => {
     vi.stubEnv("TINYFISH_API_KEY", "tinyfish-secret");
     const { fetchImpl, calls } = scriptedFetch([
       { status: 429, headers: { "Retry-After": "120" } },
     ]);
     const tool = activateTool(mods, fetchImpl);
-    const err = await captureError(tool.run("golden query"));
+    const result = await tool.run("golden query");
 
-    expect(err.message).toBe("Web search rate limited (HTTP 429)");
-    expect(err.cause).toBeInstanceOf(mods.HttpCallError);
-    expect(err.cause.status).toBe(429);
-    expect(err.cause.retryAfter).toBe("120");
+    expect(result).toMatchObject({
+      isError: true,
+      content: [{ type: "text", text: "Web search rate limited (HTTP 429)" }],
+      details: { provider: "tinyfish", attempts: 1 },
+    });
     expect(calls).toHaveLength(1);
   });
 
@@ -926,9 +1031,13 @@ describe("tool (forced tinyfish provider)", () => {
       },
     ]);
     const tool = activateTool(mods, fetchImpl);
-    const err = await captureError(tool.run("golden query"));
+    const result = await tool.run("golden query");
 
-    expect(err.message).toBe("Web search request failed (HTTP 400)");
+    expect(result).toMatchObject({
+      isError: true,
+      content: [{ type: "text", text: "Web search request failed (HTTP 400)" }],
+      details: { provider: "tinyfish", attempts: 1 },
+    });
   });
 
   it("does not re-initialize on a 404 session-not-found (v2 parity)", async () => {
@@ -946,9 +1055,13 @@ describe("tool (forced tinyfish provider)", () => {
       },
     ]);
     const tool = activateTool(mods, fetchImpl);
-    const err = await captureError(tool.run("golden query"));
+    const result = await tool.run("golden query");
 
-    expect(err.message).toBe("Web search request failed (HTTP 404)");
+    expect(result).toMatchObject({
+      isError: true,
+      content: [{ type: "text", text: "Web search request failed (HTTP 404)" }],
+      details: { provider: "tinyfish", attempts: 1 },
+    });
     expect(calls).toHaveLength(3);
   });
 
@@ -1035,10 +1148,13 @@ describe("tool (forced firecrawl provider)", () => {
           { status: 200 },
         ),
     );
-    const err = await captureError(tool.run("golden query"));
-
-    expect(err.message).toBe("Web search failed: firecrawl_search returned an error");
-    expect(err.cause).toBeInstanceOf(mods.McpToolError);
+    const result = await tool.run("golden query");
+    expect(result).toMatchObject({
+      isError: true,
+      content: [{ type: "text", text: "Web search failed: firecrawl_search returned an error" }],
+      details: { provider: "firecrawl", attempts: 1 },
+    });
+    expect(result).not.toHaveProperty("structuredContent");
   });
 
   it("accepts results without an unused success flag", async () => {
@@ -1081,9 +1197,12 @@ describe("tool (forced parallel provider)", () => {
           { status: 200 },
         ),
     );
-    const err = await captureError(tool.run("golden query"));
-
-    expect(err.message).toBe("Web search failed: web_search returned an error");
-    expect(err.cause).toBeInstanceOf(mods.McpToolError);
+    const result = await tool.run("golden query");
+    expect(result).toMatchObject({
+      isError: true,
+      content: [{ type: "text", text: "Web search failed: web_search returned an error" }],
+      details: { provider: "parallel", attempts: 1 },
+    });
+    expect(result).not.toHaveProperty("structuredContent");
   });
 });

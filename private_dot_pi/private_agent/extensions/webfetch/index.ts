@@ -377,12 +377,13 @@ export default function (pi: ExtensionAPI) {
             "path" in saved
               ? `Full output: ${saved.path}`
               : `Could not save the full output: ${saved.error}`;
-          const startLine = 1;
-          const endLine = truncation.outputLines;
-          if (truncation.truncatedBy === "lines") {
-            resultText += `\n\n[Showing lines ${startLine}-${endLine} of ${truncation.totalLines}. ${fullOutput}]`;
+          const limit = formatSize(DEFAULT_MAX_BYTES);
+          if (truncation.firstLineExceedsLimit) {
+            const next = "path" in saved ? ". Use bash to read the start of the file." : "";
+            resultText = `[First line exceeds the ${limit} limit. ${fullOutput}${next}]`;
           } else {
-            resultText += `\n\n[Showing lines ${startLine}-${endLine} of ${truncation.totalLines} (${formatSize(DEFAULT_MAX_BYTES)} limit). ${fullOutput}]`;
+            const byteLimit = truncation.truncatedBy === "bytes" ? ` (${limit} limit)` : "";
+            resultText += `\n\n[Showing lines 1-${truncation.outputLines} of ${truncation.totalLines}${byteLimit}. ${fullOutput}]`;
           }
         }
 

@@ -20,7 +20,6 @@ import { parallelProvider } from "./providers/parallel";
 import { tavilyProvider } from "./providers/tavily";
 import { tinyfishProvider } from "./providers/tinyfish";
 import {
-  HttpCallError,
   McpToolError,
   PROVIDER_IDS,
   RequestCancelledError,
@@ -39,15 +38,16 @@ import {
   createWebSearchService,
   forcedSelection,
   SELECTION_ENTRY_TYPE,
+  WebSearchProviderError,
   type WebSearchQueryResult,
 } from "./selection";
 
 type SavedFullOutput = { path: string } | { error: string };
 
-async function saveFullOutput(prefix: string, text: string): Promise<SavedFullOutput> {
+async function saveFullOutput(text: string): Promise<SavedFullOutput> {
   let dir: string | undefined;
   try {
-    dir = await mkdtemp(join(tmpdir(), prefix));
+    dir = await mkdtemp(join(tmpdir(), "pi-websearch-"));
     const path = join(dir, "output.txt");
     await writeFile(path, text, "utf8");
     return { path };
@@ -97,22 +97,41 @@ function formatResult(result: WebSearchResult): string {
   return `## [${title}](${result.url})${published}${result.content ? `\n\n${result.content}` : ""}`;
 }
 
+function providerErrorMessage(cause: WebSearchProviderError["cause"]): string {
+  if (cause instanceof McpToolError) return `Web search failed: ${cause.message}`;
+  if (cause.status === 429) return "Web search rate limited (HTTP 429)";
+  if (cause.status === 401) return "Web search authentication failed (HTTP 401)";
+  return `Web search request failed (HTTP ${cause.status})`;
+}
+
 function wrapWebsearchError(err: unknown, query: string): Error {
-  if (err instanceof McpToolError) {
-    return new Error(`Web search failed: ${err.message}`, { cause: err });
-  }
-  if (err instanceof HttpCallError) {
-    if (err.status === 429) return new Error("Web search rate limited (HTTP 429)", { cause: err });
-    if (err.status === 401) {
-      return new Error("Web search authentication failed (HTTP 401)", { cause: err });
-    }
-    return new Error(`Web search request failed (HTTP ${err.status})`, {
-      cause: err,
-    });
-  }
   return new Error(`Unable to search the web for ${query}`, {
     cause: err instanceof Error ? err : undefined,
   });
+}
+
+async function formatPreview(text: string, details: WebsearchDetails): Promise<string> {
+  const truncation = truncateHead(text, {
+    maxLines: DEFAULT_MAX_LINES,
+    maxBytes: DEFAULT_MAX_BYTES,
+  });
+  if (!truncation.truncated) return truncation.content;
+
+  details.truncation = truncation;
+  const saved = await saveFullOutput(text);
+  if ("path" in saved) details.fullOutputPath = saved.path;
+  else details.fullOutputError = saved.error;
+  const fullOutput =
+    "path" in saved
+      ? `Full output: ${saved.path}`
+      : `Could not save the full output: ${saved.error}`;
+  const limit = formatSize(DEFAULT_MAX_BYTES);
+  if (truncation.firstLineExceedsLimit) {
+    const next = "path" in saved ? ". Use bash to read the start of the file." : "";
+    return `[First line exceeds the ${limit} limit. ${fullOutput}${next}]`;
+  }
+  const byteLimit = truncation.truncatedBy === "bytes" ? ` (${limit} limit)` : "";
+  return `${truncation.content}\n\n[Showing lines 1-${truncation.outputLines} of ${truncation.totalLines}${byteLimit}. ${fullOutput}]`;
 }
 
 export default function (pi: ExtensionAPI) {
@@ -168,7 +187,8 @@ export default function (pi: ExtensionAPI) {
     ): Promise<{
       content: Array<{ type: "text"; text: string }>;
       details: WebsearchDetails;
-      structuredContent: Static<typeof WebSearchOutputSchema>;
+      structuredContent?: Static<typeof WebSearchOutputSchema>;
+      isError?: true;
     }> {
       const sessionID = ctx.sessionManager.getSessionId() ?? "default";
 
@@ -200,7 +220,25 @@ export default function (pi: ExtensionAPI) {
       } catch (err) {
         // Use typed identity: a remote error message can contain arbitrary text.
         if (err instanceof RequestCancelledError) throw err;
-        throw wrapWebsearchError(err, params.query);
+        if (!(err instanceof WebSearchProviderError)) throw wrapWebsearchError(err, params.query);
+        const details: WebsearchDetails = { provider: err.provider, attempts: err.attempts };
+        if (err.attempts === 0) {
+          return {
+            content: [
+              {
+                type: "text",
+                text: "All web search providers are cooling down. No request was sent.",
+              },
+            ],
+            details,
+            isError: true,
+          };
+        }
+        const preview = await formatPreview(providerErrorMessage(err.cause), details);
+        const text = details.truncation?.firstLineExceedsLimit
+          ? `Web search failed.\n\n${preview}`
+          : preview;
+        return { content: [{ type: "text", text }], details, isError: true };
       }
 
       const structuredContent = queryResult.results.map(({ url, title, published, content }) => ({
@@ -220,42 +258,13 @@ export default function (pi: ExtensionAPI) {
       const rawResult = structuredContent.length
         ? structuredContent.map(formatResult).join("\n\n")
         : NO_RESULTS;
-      const truncation = truncateHead(rawResult, {
-        maxLines: DEFAULT_MAX_LINES,
-        maxBytes: DEFAULT_MAX_BYTES,
-      });
-
       const details: WebsearchDetails = {
         provider: queryResult.provider,
         attempts: queryResult.attempts,
       };
 
-      let resultText = truncation.content;
-
-      if (truncation.truncated) {
-        details.truncation = truncation;
-        const saved = await saveFullOutput("pi-websearch-", rawResult);
-        if ("path" in saved) {
-          details.fullOutputPath = saved.path;
-        } else {
-          details.fullOutputError = saved.error;
-        }
-
-        const fullOutput =
-          "path" in saved
-            ? `Full output: ${saved.path}`
-            : `Could not save the full output: ${saved.error}`;
-        const startLine = 1;
-        const endLine = truncation.outputLines;
-        if (truncation.truncatedBy === "lines") {
-          resultText += `\n\n[Showing lines ${startLine}-${endLine} of ${truncation.totalLines}. ${fullOutput}]`;
-        } else {
-          resultText += `\n\n[Showing lines ${startLine}-${endLine} of ${truncation.totalLines} (${formatSize(DEFAULT_MAX_BYTES)} limit). ${fullOutput}]`;
-        }
-      }
-
       return {
-        content: [{ type: "text", text: resultText }],
+        content: [{ type: "text", text: await formatPreview(rawResult, details) }],
         details,
         structuredContent,
       };

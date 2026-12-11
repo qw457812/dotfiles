@@ -9,7 +9,7 @@ import type { ProviderID } from "./providers/types";
 
 export interface WebsearchDetails {
   provider: ProviderID;
-  /** Providers attempted (1 unless failover happened). */
+  /** Actual attempts; zero when every provider was already cooling down. */
   attempts?: number;
   truncation?: TruncationResult;
   fullOutputPath?: string;
@@ -102,17 +102,30 @@ export function rebuildWebsearchResultRenderComponent(
   const label = providerLabel(details.provider);
 
   if (isError) {
-    let text = theme.fg("error", `✗ ${label}`);
-    const content = result.content[0];
-    if (content?.type === "text" && content.text) {
-      const firstLine = content.text.split("\n")[0];
-      text += theme.fg("dim", ` ${firstLine}`);
-    }
+    let text = theme.fg("error", `✗ ${details.attempts === 0 ? "Web Search" : label}`);
+    const block = result.content[0];
+    const content = block?.type === "text" ? block.text : undefined;
+    if (!options.expanded && content) text += theme.fg("dim", ` ${content.split("\n")[0]}`);
     if (state.startedAt !== undefined) {
       const endTime = state.endedAt ?? Date.now();
       text += theme.fg("muted", ` Took ${formatDuration(endTime - state.startedAt)}`);
     }
     component.addChild(new Text(text, 0, 0));
+    if (options.expanded && content) {
+      component.addChild(new Text(`\n${theme.fg("toolOutput", content)}`, 0, 0));
+    } else if (details.fullOutputPath) {
+      component.addChild(
+        new Text(theme.fg("muted", `Full output: ${details.fullOutputPath}`), 0, 0),
+      );
+    } else if (details.fullOutputError) {
+      component.addChild(
+        new Text(
+          theme.fg("warning", `Could not save the full output: ${details.fullOutputError}`),
+          0,
+          0,
+        ),
+      );
+    }
     return;
   }
 

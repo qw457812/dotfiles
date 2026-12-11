@@ -31,6 +31,24 @@ export interface WebSearchQueryResult {
   attempts: number;
 }
 
+type ProviderFailure = HttpCallError | McpToolError;
+
+export class WebSearchProviderError extends Error {
+  override name = "WebSearchProviderError";
+
+  constructor(
+    readonly provider: ProviderID,
+    readonly attempts: number,
+    override readonly cause: ProviderFailure,
+  ) {
+    super(cause.message, { cause });
+  }
+}
+
+function isProviderFailure(error: unknown): error is ProviderFailure {
+  return error instanceof HttpCallError || error instanceof McpToolError;
+}
+
 export interface WebSearchService {
   query(input: { query: string }, options: WebSearchQueryOptions): Promise<WebSearchQueryResult>;
   /** Restore per-session provider affinity (e.g. from a session entry). */
@@ -69,9 +87,8 @@ function cooldownMillis(value: string | undefined, now: number): number {
   return Number.isFinite(date) ? Math.max(0, date - now) : COOLDOWN_FALLBACK_MS;
 }
 
-function failoverUntil(error: unknown, now: number): number | undefined {
+function failoverUntil(error: ProviderFailure, now: number): number | undefined {
   if (error instanceof McpToolError) return now + QUOTA_COOLDOWN_MS;
-  if (!(error instanceof HttpCallError)) return;
   if (error.status === 429) return now + cooldownMillis(error.retryAfter, now);
   if (error.status === 402 || error.status === 432) return now + QUOTA_COOLDOWN_MS;
 }
@@ -81,7 +98,7 @@ export function createWebSearchService(providers: WebSearchProvider[]): WebSearc
 
   const preferred = new Map<string, { provider?: ProviderID }>();
 
-  const cooldowns = new Map<ProviderID, { until: number; error: unknown }>();
+  const cooldowns = new Map<ProviderID, { until: number; cause: ProviderFailure }>();
 
   function randomProvider(
     now: number,
@@ -119,8 +136,13 @@ export function createWebSearchService(providers: WebSearchProvider[]): WebSearc
       const provider = registry.get(choice);
       if (!provider) throw new Error(`Unknown websearch provider: ${choice}`);
       options.onProvider?.(provider.id, 1);
-      const results = await provider.execute(input, { signal: options.signal });
-      return { provider: provider.id, results, attempts: 1 };
+      try {
+        const results = await provider.execute(input, { signal: options.signal });
+        return { provider: provider.id, results, attempts: 1 };
+      } catch (err) {
+        if (!isProviderFailure(err)) throw err;
+        throw new WebSearchProviderError(provider.id, 1, err);
+      }
     }
 
     const affinity = preferred.get(options.sessionID) ?? {};
@@ -129,32 +151,36 @@ export function createWebSearchService(providers: WebSearchProvider[]): WebSearc
     let provider = randomProvider(Date.now(), affinity);
     if (!provider) {
       // Preserve the provider error even when this query starts during a cooldown.
-      const cooling = cooldowns.values().next().value;
-      if (cooling) throw cooling.error;
+      const cooling = cooldowns.entries().next().value;
+      if (cooling) throw new WebSearchProviderError(cooling[0], 0, cooling[1].cause);
       throw new Error("No websearch provider available");
     }
     // Notify only when affinity changes so resume does not duplicate session entries.
     notifyAffinity(options, affinity, initialPrevious);
 
     const attempted = new Set<ProviderID>();
+    let failure: WebSearchProviderError | undefined;
     while (true) {
-      options.onProvider?.(provider.id, attempted.size + 1);
-      let cooldown = cooldowns.get(provider.id);
+      const cooldown = cooldowns.get(provider.id);
       if (!cooldown || cooldown.until <= Date.now()) {
         attempted.add(provider.id);
+        options.onProvider?.(provider.id, attempted.size);
         try {
           const results = await provider.execute(input, { signal: options.signal });
           return { provider: provider.id, results, attempts: attempted.size };
         } catch (err) {
+          if (!isProviderFailure(err)) throw err;
+          failure = new WebSearchProviderError(provider.id, attempted.size, err);
           const until = failoverUntil(err, Date.now());
-          if (until === undefined) throw err;
-          cooldown = { until, error: err };
-          cooldowns.set(provider.id, cooldown);
+          if (until === undefined) throw failure;
+          cooldowns.set(provider.id, { until, cause: err });
         }
+      } else {
+        failure ??= new WebSearchProviderError(provider.id, attempted.size, cooldown.cause);
       }
       const previousAffinity = affinity.provider;
       const next = randomProvider(Date.now(), affinity, attempted);
-      if (!next) throw cooldown?.error ?? new Error("No websearch provider available");
+      if (!next) throw failure ?? new Error("No websearch provider available");
       provider = next;
       notifyAffinity(options, affinity, previousAffinity);
     }
