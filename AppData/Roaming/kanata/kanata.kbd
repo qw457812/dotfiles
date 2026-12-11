@@ -36,7 +36,7 @@
 
 ;; Right Alt is already held; add only the remaining shortcut modifiers.
 (deflayer launcher
-  C-S-f6 _ _ _ C-S-f7 C-S-f8 C-S-M-l _ _ _ C-S-M-k C-S-M-s _
+  C-S-f6 _ _ _ C-S-f7 C-S-f8 C-S-M-l _ _ _ C-S-f9 C-S-M-s _
 )
 
 ;; Disable in f-mode and launcher so their j/k actions take precedence.
