@@ -119,6 +119,7 @@ patch:
   engine:
     processors:
       - lua_processor@*vim_mode # fcitx5-rime has no client-side vim_mode like Squirrel; gated by fcitx5.yaml app_options
+      - lua_processor@*vim_nav
       - ascii_composer
       - recognizer
       - key_binder

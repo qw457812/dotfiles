@@ -89,7 +89,7 @@ AppData/Roaming/Rime/*
 !AppData/Roaming/Rime/{default.custom.yaml,weasel.custom.yaml,PY_c.dict.yaml,PY_c.schema.yaml,core2022.dict.yaml,core2022.schema.yaml,easy_english.dict.yaml,easy_english.schema.yaml,stroke.dict.yaml,stroke.schema.yaml,symbols.yaml,rime.lua,tiger.custom.yaml,tiger.dict.yaml,tiger.extended.dict.yaml,tiger.schema.yaml}
 !AppData/Roaming/Rime/lua/
 AppData/Roaming/Rime/lua/*
-!AppData/Roaming/Rime/lua/{calculator_translator.lua,charset_comment_filter.lua,core2022_filter.lua,dz_ci_filter.lua,exe.lua,number.lua,shijian2.lua,unicode_display.lua,vim_mode.lua}
+!AppData/Roaming/Rime/lua/{calculator_translator.lua,charset_comment_filter.lua,core2022_filter.lua,dz_ci_filter.lua,exe.lua,number.lua,shijian2.lua,unicode_display.lua,vim_mode.lua,vim_nav.lua}
 !AppData/Roaming/Rime/opencc/
 AppData/Roaming/Rime/opencc/*
 !AppData/Roaming/Rime/opencc/*
