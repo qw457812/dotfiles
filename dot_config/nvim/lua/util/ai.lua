@@ -246,6 +246,97 @@ H.sidekick = {
 
 M.sidekick = {
   cli = {
+    mux = {
+      psmux = {
+        ---@param opts sidekick.Config
+        setup = function(opts)
+          local mux = opts.cli and opts.cli.mux
+          if not (vim.g.user_is_windows and mux and mux.enabled) then
+            return
+          end
+
+          local Config = require("sidekick.config")
+          if (mux.backend or Config.cli.mux.backend) ~= "tmux" then
+            return
+          end
+
+          local Tmux = require("sidekick.cli.session.tmux")
+          local Session = require("sidekick.cli.session")
+          local Util = require("sidekick.util")
+
+          if (mux.create or Config.cli.mux.create) ~= "terminal" then
+            mux.create = "terminal"
+            Util.warn('The psmux backend only supports `cli.mux.create = "terminal"`; using that instead.')
+          end
+          if Tmux._psmux_patched then
+            return
+          end
+
+          local sid = Session.sid
+          local start, attach = Tmux.start, Tmux.attach
+
+          -- psmux reparses whitespace in session targets and buffer names.
+          function Session.sid(session)
+            return (sid(session):gsub(" ", "-"))
+          end
+
+          function Tmux:attach()
+            local cmd = attach(self)
+            if cmd then
+              -- An explicit .exe keeps Sidekick from sending the argv through the Windows shell.
+              cmd.cmd[1] = "tmux.exe"
+              cmd.env = { PSMUX_ALLOW_NESTING = "1" }
+            end
+            return cmd
+          end
+
+          function Tmux:start()
+            local cmd = assert(start(self)).cmd
+            table.insert(cmd, 3, "-d")
+            -- psmux reuses pane IDs across sessions; target the dedicated Sidekick session instead.
+            self.tmux_pane_id = self.mux_session
+            -- stylua: ignore
+            vim.list_extend(cmd, {
+              ";", "set-option", "@sidekick-tool", self.tool.name,
+              ";", "set-option", "@sidekick-cwd", self.cwd,
+            })
+            if Util.exec(cmd) then
+              return self:attach()
+            end
+          end
+
+          function Tmux.sessions()
+            -- Sidekick's process discovery uses ps, so read metadata from live psmux sessions instead.
+            local format =
+              "#{session_id}\t#{session_name}\t#{pane_pid}\t#{pane_dead}\t#{@sidekick-tool}\t#{@sidekick-cwd}"
+            local lines = Util.exec({ "tmux", "list-sessions", "-F", format }, { notify = false }) or {}
+            local tools = Config.tools()
+            local clients = Tmux.clients()
+            local sessions = {}
+            for _, line in ipairs(lines) do
+              local session_id, name, pid, tool, cwd = line:match("^(%$%d+)\t([^\t]+)\t(%d+)\t0\t([^\t]+)\t(.+)$")
+              if session_id and tools[tool] and name == Session.sid({ tool = tool, cwd = cwd }) then
+                local pane_pid = assert(tonumber(pid))
+                local pids = { pane_pid }
+                vim.list_extend(pids, clients[session_id] or {})
+                sessions[#sessions + 1] = {
+                  id = "tmux " .. pane_pid,
+                  cwd = cwd,
+                  tool = tools[tool],
+                  tmux_pane_id = name,
+                  tmux_pid = pane_pid,
+                  mux_session = name,
+                  pids = pids,
+                }
+              end
+            end
+            return sessions
+          end
+
+          Tmux._psmux_patched = true
+        end,
+      },
+    },
     -- quick commands that skip the select step
     quick = {
       ---Copied from: https://github.com/folke/sidekick.nvim/blob/d9e1fa2124340d3337d1a3a22b2f20de0701affe/lua/sidekick/cli/init.lua#L85-L96

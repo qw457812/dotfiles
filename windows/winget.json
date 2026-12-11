@@ -12,6 +12,7 @@
         { "PackageIdentifier": "Git.Git" },
         { "PackageIdentifier": "Microsoft.PowerShell" },
         { "PackageIdentifier": "Microsoft.WindowsTerminal" },
+        { "PackageIdentifier": "marlocarlo.psmux" },
         { "PackageIdentifier": "jdx.mise" },
         { "PackageIdentifier": "MetaCubeX.Mihomo" },
         { "PackageIdentifier": "Bitwarden.Bitwarden" },

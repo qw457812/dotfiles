@@ -755,7 +755,7 @@ return {
         },
         ---@type sidekick.cli.Mux
         mux = {
-          enabled = not vim.g.user_is_windows,
+          enabled = true,
           dump = 10000,
         },
         ---@type table<string, sidekick.cli.Config|{}>
@@ -946,6 +946,19 @@ return {
     optional = true,
     ---@param opts sidekick.Config
     opts = function(_, opts)
+      U.ai.sidekick.cli.mux.psmux.setup(opts)
+    end,
+  },
+
+  {
+    "folke/sidekick.nvim",
+    optional = true,
+    ---@param opts sidekick.Config
+    opts = function(_, opts)
+      if vim.g.user_is_windows then
+        return
+      end
+
       local mux = opts.cli and opts.cli.mux
       if not (mux and mux.enabled and (mux.backend or (vim.env.ZELLIJ and "zellij" or "tmux")) == "tmux") then
         return
