@@ -5,6 +5,7 @@
 !.gitconfig
 !.gitignore_global
 !.inputrc
+!.psmux.conf
 !.ripgreprc
 !.vimrc
 
@@ -106,6 +107,7 @@ windows/
 backup/
 servers/
 AppData/
+.psmux.conf
 .config/powershell/
 justfile
 README.md

@@ -58,6 +58,34 @@ Set-Alias -Name g -Value git
 Set-Alias -Name gg -Value lazygit
 Set-Alias -Name cz -Value chezmoi
 
+# psmux
+if (Get-Command tmux.exe -CommandType Application -ErrorAction SilentlyContinue) {
+    Set-Alias -Name t -Value tmux
+    function tad { tmux attach -d -t @args }
+    function ts { tmux new -s @args }
+    function tl { tmux ls @args }
+    function tk { tmux kill-session -t @args }
+    function tksv { tmux kill-server @args }
+
+    function ta {
+        if ($args.Count -eq 0 -or "$($args[0])".StartsWith('-')) {
+            tmux attach @args
+        }
+        else {
+            tmux attach -t @args
+        }
+    }
+
+    Register-ArgumentCompleter -CommandName ta -Native -ScriptBlock {
+        param($wordToComplete, $commandAst, $cursorPosition)
+        tmux list-sessions -F '#{session_name}' 2>$null |
+            Where-Object { $_ -like "$wordToComplete*" } |
+            ForEach-Object {
+                [System.Management.Automation.CompletionResult]::new($_, $_, 'ParameterValue', $_)
+            }
+    }
+}
+
 function gs { git status @args }
 function gp { git pull @args }
 function gpp { git push @args }
