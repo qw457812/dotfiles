@@ -2,6 +2,7 @@ import { fileURLToPath } from "node:url";
 import { defineConfig } from "vitest/config";
 
 export default defineConfig({
+  resolve: { dedupe: ["vitest"] },
   test: {
     // The lifecycle test mocks this generated module. Give it a stable ID even
     // in clean checkouts where Pi has never generated the runtime wrapper.
@@ -13,7 +14,7 @@ export default defineConfig({
         ),
       },
     ],
-    include: ["tests/**/*.test.ts"],
+    include: ["tests/**/*.test.ts", "extensions/*/tests/**/*.test.ts"],
     hookTimeout: 30_000,
     testTimeout: 15_000,
   },

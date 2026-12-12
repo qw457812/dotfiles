@@ -14,7 +14,7 @@
 
 ## Subsystem guidance
 
-- **Pi extensions:** Consult `~/.local/share/nvim/lazy/pi` for extension APIs. After any TypeScript change under `private_dot_pi/private_agent/`, run `npm run verify` in that directory.
+- **Pi extensions:** Consult `~/.local/share/nvim/lazy/pi` for extension APIs. After TypeScript changes under `private_dot_pi/private_agent/`, run `npm run check` and affected tests (`npm test -- <path>`) there.
 - **Pi updates:** The lazy.nvim build hooks for Pi itself and its packages are in `dot_config/nvim/lua/plugins/ai.lua`.
 - **Omp extensions:** Consult `~/.local/share/nvim/lazy/oh-my-pi` for extension APIs. After any TypeScript change under `dot_omp/private_agent/`, run `bun run verify` in that directory.
 - **DeepSeek Harness plugins:** When changing source-loaded modules in `dsh-plugins/` or building, installing, or publishing profile-scoped npm bundles from `packages/`, follow the [dsh plugin workflow](.dsh/skills/dsh-plugin/SKILL.md) for wiring and validation.
