@@ -1,3 +1,5 @@
+{{ $host := includeTemplate "host" . -}}
+
 symlinks/
 packages/
 system-packages/
@@ -18,7 +20,7 @@ AGENTS.local.md
 .pi/agent/extensions/prompt-editor/pi-vim.generated.ts
 .omp/agent/node_modules/
 
-{{ if eq .chezmoi.os "windows" }}
+{{ if eq $host "windows" }}
 .bashrc
 .zshrc
 .local/
@@ -137,10 +139,7 @@ AGENTS.local.md
 .pi/agent/extensions/voice.ts
 
 wallpapers/{beach-bar.jpg,wall.png,wall2.png,wall3.png}
-compile-tiger-table.sh
-fix-kde-launcher-shortcut.sh
 install-fisher-plugins.sh
-refresh-kanata-shortcuts.sh
 set-up-age-diff.sh
 set-up-pi-settings-filter.sh
 sync-trime-config.sh
@@ -150,7 +149,7 @@ AppData/
 .config/powershell/
 {{ end }}
 
-{{ if ne .chezmoi.os "darwin" }}
+{{ if ne $host "macos" }}
 Library/
 .hammerspoon/
 .colima/
@@ -163,8 +162,7 @@ Library/
 .local/bin/e
 {{ end }}
 
-{{ $wsl := and (eq .chezmoi.os "linux") (contains "microsoft" (lower .chezmoi.kernel.osrelease)) }}
-{{ if or $wsl (ne .chezmoi.os "linux") }}
+{{ if ne $host "fedora-asahi" }}
 .config/fish/functions/win-proxy.fish
 .config/fish/completions/win-proxy.fish
 .config/fcitx5/
@@ -172,26 +170,24 @@ Library/
 .local/share/applications/kanata-focus-*.desktop
 .local/bin/kde-focus-or-launch
 .config/systemd/user/kanata.service
-{{ end }}
-
-{{ if not (and (eq .chezmoi.os "linux") (eq .chezmoi.osRelease.id "fedora-asahi-remix")) }}
 .local/bin/glide
 .local/bin/glide-install
 .local/share/applications/glide-glide.desktop
-{{ end }}
-
-{{ if not (and $wsl (eq .chezmoi.osRelease.id "arch")) }}
-.local/share/nvim/
-{{ end }}
-
-{{ if $wsl }}
-.config/mihomo/
 compile-tiger-table.sh
 fix-kde-launcher-shortcut.sh
 refresh-kanata-shortcuts.sh
 {{ end }}
 
-{{ if ne .chezmoi.os "android" }}
+{{ if not (and (eq .chezmoi.os "linux") (eq .chezmoi.osRelease.id "arch")) }}
+.local/share/nvim/mason/.luarocks/
+.local/share/nvim/mason/lua_modules/
+{{ end }}
+
+{{ if eq $host "wsl" }}
+.config/mihomo/
+{{ end }}
+
+{{ if ne $host "termux" }}
 .termux/
 .local/bin/omp
 .config/trime/
@@ -202,7 +198,7 @@ refresh-kanata-shortcuts.sh
 .local/bin/vscode-tmux-aider
 {{ end }}
 
-{{ if or $wsl (eq .chezmoi.os "android") }}
+{{ if eq $host "wsl" "termux" }}
 wallpapers/
 .vrapperrc
 .obsidian.vimrc

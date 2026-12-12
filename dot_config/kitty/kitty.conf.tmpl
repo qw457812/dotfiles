@@ -81,7 +81,7 @@ background_image_layout scaled
 # shell /opt/homebrew/bin/fish --login --interactive
 auto_reload_config -1
 restore_session_after_logout yes
-{{- if and (eq .chezmoi.os "linux") (eq .chezmoi.osRelease.id "fedora-asahi-remix") }}
+{{- if eq (includeTemplate "host" .) "fedora-asahi" }}
 # for neovim `vim.g.clipboard = "osc52"`
 clipboard_control write-clipboard write-primary read-clipboard read-primary
 {{- end }}
