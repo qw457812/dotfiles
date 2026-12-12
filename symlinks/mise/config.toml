@@ -16,7 +16,7 @@ idiomatic_version_file_enable_tools = ["python", "node"]
 idiomatic_version_file_disable_files = ["node:package.json"]
 experimental = true
 python.uv_venv_auto = "create|source"
-lockfile_platforms = ["macos-arm64", "linux-arm64", "android-arm64", "windows-x64"]
+lockfile_platforms = ["macos-arm64", "linux-arm64", "linux-x64", "android-arm64", "windows-x64"]
 minimum_release_age_excludes = ["github:can1357/oh-my-pi"]
 # Windows has no MSVC build tools, so rustup-init needs the GNU ABI, which links
 # with the MinGW gcc from Scoop. Only read when mise installs Rust (Windows-only).
