@@ -138,9 +138,12 @@ chezmoi apply --dry-run
 repositories. It does not refresh databases, upgrade the system, or use the AUR.
 Use `sudo pacman -Syu` for system updates.
 
-WSL distributions use the [WSL Neovim files](symlinks/nvim/wsl/) and skip
-Linux desktop, input method, and Mihomo configuration. The pacman recipe
-selects Arch by distribution ID, independently of WSL.
+WSL skips Linux desktop, input method, and Mihomo configuration. Each
+distribution uses its own Neovim profile under `symlinks/nvim/wsl-<id>/`,
+where `<id>` is the `ID` from `/etc/os-release`. Arch uses
+[`wsl-arch`](symlinks/nvim/wsl-arch/). Before applying on another distribution,
+create its profile (for example, `wsl-ubuntu`) with `lazyvim.json`,
+`lazy-lock.json`, and `mason-lock.json`. There is no shared WSL fallback.
 
 Review `chezmoi diff`, then run `chezmoi apply`. This also installs the Fish
 plugins. Start `fish` and run the following from the checkout:

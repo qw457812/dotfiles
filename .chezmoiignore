@@ -1,4 +1,5 @@
 {{ $host := includeTemplate "host" . -}}
+{{ $isWSL := hasPrefix "wsl-" $host -}}
 
 symlinks/
 packages/
@@ -183,7 +184,7 @@ refresh-kanata-shortcuts.sh
 .local/share/nvim/mason/lua_modules/
 {{ end }}
 
-{{ if eq $host "wsl" }}
+{{ if $isWSL }}
 .config/mihomo/
 {{ end }}
 
@@ -198,7 +199,7 @@ refresh-kanata-shortcuts.sh
 .local/bin/vscode-tmux-aider
 {{ end }}
 
-{{ if eq $host "wsl" "termux" }}
+{{ if or $isWSL (eq $host "termux") }}
 wallpapers/
 .vrapperrc
 .obsidian.vimrc

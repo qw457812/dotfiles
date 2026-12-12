@@ -3,7 +3,7 @@ termux
 {{- else if eq .chezmoi.os "darwin" -}}
 macos
 {{- else if and (eq .chezmoi.os "linux") (contains "microsoft" (lower .chezmoi.kernel.osrelease)) -}}
-wsl
+wsl-{{ .chezmoi.osRelease.id }}
 {{- else if and (eq .chezmoi.os "linux") (eq .chezmoi.osRelease.id "fedora-asahi-remix") -}}
 fedora-asahi
 {{- else -}}
