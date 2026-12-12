@@ -4,7 +4,7 @@ import {
   type ExtensionContext,
   type Skill,
 } from "@earendil-works/pi-coding-agent";
-import { mkdtempSync, mkdirSync, rmSync, writeFileSync } from "node:fs";
+import { mkdtempSync, mkdirSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, expect, it, vi } from "vitest";
@@ -106,6 +106,77 @@ it.each([true, false])("composes local context with skill visibility (local firs
   expect(prompt).toContain("PONYTAIL MODE ACTIVE");
   expect(prompt).not.toContain("<name>ponytail-review</name>");
   expect(f.ctx.ui.notify).not.toHaveBeenCalled();
+});
+
+it("keeps the first path when the agent directory aliases an ancestor", async () => {
+  const f = fixture();
+  const alias = join(agentDir.path, "project-link");
+  symlinkSync(f.ctx.cwd, alias, "junction");
+  agentDir.path = alias;
+
+  agentsLocalMd(f.api);
+  await f.emit("session_start");
+  await f.emit("before_agent_start");
+
+  expect(f.options.contextFiles.slice(1)).toEqual([
+    { path: join(alias, "AGENTS.local.md"), content: "Project local instructions" },
+  ]);
+});
+
+it.skipIf(process.platform === "win32")("does not inject a file already loaded under another name", async () => {
+  const f = fixture(false);
+  const nativePath = f.options.contextFiles[0]!.path;
+  writeFileSync(nativePath, "Native instructions");
+  symlinkSync(nativePath, f.localPath);
+
+  agentsLocalMd(f.api);
+  await f.emit("session_start");
+  await f.emit("before_agent_start");
+
+  expect(f.options.contextFiles).toEqual([{ path: nativePath, content: "Native instructions" }]);
+});
+
+it.skipIf(process.platform === "win32")("keeps a nested worktree's symlink when it shadows the main file", async () => {
+  const f = fixture();
+  const repo = f.ctx.cwd;
+  const gitDir = join(repo, ".git", "worktrees", "nested");
+  const worktree = join(repo, "nested");
+  const worktreePath = join(worktree, "AGENTS.local.md");
+  mkdirSync(gitDir, { recursive: true });
+  mkdirSync(worktree);
+  writeFileSync(join(gitDir, "HEAD"), "ref: refs/heads/nested\n");
+  writeFileSync(join(gitDir, "commondir"), "../..\n");
+  writeFileSync(join(worktree, ".git"), `gitdir: ${gitDir}\n`);
+  symlinkSync(f.localPath, worktreePath);
+  f.ctx.cwd = worktree;
+
+  agentsLocalMd(f.api);
+  await f.emit("session_start");
+  await f.emit("before_agent_start");
+
+  expect(f.options.contextFiles.slice(1)).toEqual([
+    { path: join(agentDir.path, "AGENTS.local.md"), content: "Global local instructions" },
+    { path: worktreePath, content: "Project local instructions" },
+  ]);
+});
+
+it.each([
+  { args: ["--no-context-files"], count: 1 },
+  { args: ["-nc", "--", "prompt"], count: 1 },
+  { args: ["--", "--no-context-files"], count: 3 },
+  { args: ["--", "-nc"], count: 3 },
+])("respects the option boundary for $args", async ({ args, count }) => {
+  const f = fixture();
+  const originalArgv = process.argv;
+  process.argv = [...originalArgv.slice(0, 2), ...args];
+  try {
+    agentsLocalMd(f.api);
+    await f.emit("session_start");
+    await f.emit("before_agent_start");
+    expect(f.options.contextFiles).toHaveLength(count);
+  } finally {
+    process.argv = originalArgv;
+  }
 });
 
 it("leaves the prompt unchanged when there are no local context files", async () => {

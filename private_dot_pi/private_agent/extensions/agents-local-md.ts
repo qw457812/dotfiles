@@ -17,7 +17,7 @@
  *   after `/reload`, restarting Pi, or replacing the session
  * - Global: `${PI_CODING_AGENT_DIR ?? ~/.pi/agent}/AGENTS.local.md`, loaded first
  * - Then `AGENTS.local.md` from each ancestor directory of cwd, nearest root first
- * - Deduped by raw path; BOM stripped; non-files and unreadable files skipped
+ * - Deduped by real path and platform casing; BOM stripped; non-files and unreadable files skipped
  *   (with a warning), and the walk stops at the filesystem root
  * - Nested linked worktrees: when the worktree root has its own copy, the main
  *   repo's copy is shadowed (same logical repo scope, would double-apply), using
@@ -47,9 +47,17 @@ function canonicalizePath(path: string): string {
   }
 }
 
+function pathComparisonKey(path: string): string {
+  const absolute = resolve(path);
+  return process.platform === "win32" ? absolute.toLowerCase() : absolute;
+}
+
 function noContextFilesRequested(): boolean {
-  const argv = process.argv;
-  return argv.includes("--no-context-files") || argv.includes("-nc");
+  for (const arg of process.argv.slice(2)) {
+    if (arg === "--") break;
+    if (arg === "--no-context-files" || arg === "-nc") return true;
+  }
+  return false;
 }
 
 function loadLocalContextFileFromDir(dir: string): { path: string; content: string } | null {
@@ -109,11 +117,10 @@ function findGitPaths(cwd: string): { repoDir: string; commonGitDir: string } | 
  * The main repo's AGENTS.local.md that a nested linked worktree's own copy
  * shadows (ported from pi's resource-loader.ts): both occupy the same logical
  * repository scope, so loading both would apply that context twice. Returns the
- * shadowed main-repo path (canonicalized) only when cwd sits inside a linked
- * worktree that is itself nested under the main worktree root and carries its
- * own AGENTS.local.md.
+ * comparison key for the main repo's directory when the nested worktree carries
+ * its own AGENTS.local.md.
  */
-function findShadowedLocalContextFile(cwd: string): string | undefined {
+function findShadowedLocalContextDirectory(cwd: string): string | undefined {
   const gitPaths = findGitPaths(cwd);
   if (!gitPaths) return undefined;
   const commonGitDir = canonicalizePath(gitPaths.commonGitDir);
@@ -121,40 +128,47 @@ function findShadowedLocalContextFile(cwd: string): string | undefined {
   const mainRepoRoot = dirname(commonGitDir);
   // Not true for an ordinary repo (same dir) or a sibling worktree, whose main
   // repo is not an ancestor of cwd.
-  if (!worktreeRoot.startsWith(`${mainRepoRoot}${sep}`)) return undefined;
+  const mainKey = pathComparisonKey(mainRepoRoot);
+  const worktreeKey = pathComparisonKey(worktreeRoot);
+  const mainPrefix = mainKey.endsWith(sep) ? mainKey : mainKey + sep;
+  if (mainKey === worktreeKey || !worktreeKey.startsWith(mainPrefix)) return undefined;
   // dirname of the common git dir must actually be the checked-out main repo.
-  if (canonicalizePath(join(mainRepoRoot, ".git")) !== commonGitDir) return undefined;
-  return loadLocalContextFileFromDir(worktreeRoot)
-    ? join(mainRepoRoot, LOCAL_CONTEXT_FILENAME)
-    : undefined;
+  if (pathComparisonKey(canonicalizePath(join(mainRepoRoot, ".git"))) !== pathComparisonKey(commonGitDir)) {
+    return undefined;
+  }
+  return loadLocalContextFileFromDir(worktreeRoot) ? mainKey : undefined;
 }
 
 function loadLocalContextFiles(cwd: string): Array<{ path: string; content: string }> {
   if (noContextFilesRequested()) return [];
 
   const contextFiles: Array<{ path: string; content: string }> = [];
-  const seenPaths = new Set<string>();
+  const seenPathKeys = new Set<string>();
 
   const globalContext = loadLocalContextFileFromDir(resolve(getAgentDir()));
   if (globalContext) {
     contextFiles.push(globalContext);
-    seenPaths.add(globalContext.path);
+    seenPathKeys.add(pathComparisonKey(canonicalizePath(globalContext.path)));
   }
 
   const ancestorContextFiles: Array<{ path: string; content: string }> = [];
 
   const resolvedCwd = resolve(cwd);
-  const shadowedContextFile = findShadowedLocalContextFile(resolvedCwd);
+  const shadowedDirectory = findShadowedLocalContextDirectory(resolvedCwd);
   let currentDir = resolvedCwd;
 
   while (true) {
     const localContextFile = loadLocalContextFileFromDir(currentDir);
+    // Shadow the main repo's slot, even when the worktree's file links to it.
     const isShadowed =
-      shadowedContextFile !== undefined &&
-      canonicalizePath(localContextFile?.path ?? "") === shadowedContextFile;
-    if (localContextFile && !isShadowed && !seenPaths.has(localContextFile.path)) {
-      ancestorContextFiles.unshift(localContextFile);
-      seenPaths.add(localContextFile.path);
+      shadowedDirectory !== undefined &&
+      pathComparisonKey(canonicalizePath(currentDir)) === shadowedDirectory;
+    if (localContextFile && !isShadowed) {
+      const key = pathComparisonKey(canonicalizePath(localContextFile.path));
+      if (!seenPathKeys.has(key)) {
+        ancestorContextFiles.unshift(localContextFile);
+        seenPathKeys.add(key);
+      }
     }
 
     const parentDir = dirname(currentDir);
@@ -174,8 +188,10 @@ export default function (pi: ExtensionAPI) {
     if (localContextFiles.length === 0) return;
 
     const contextFiles = event.systemPromptOptions.contextFiles;
-    const existingPaths = new Set(contextFiles.map((file) => file.path));
-    contextFiles.push(...localContextFiles.filter((file) => !existingPaths.has(file.path)));
+    const existingPathKeys = new Set(contextFiles.map((file) => pathComparisonKey(canonicalizePath(file.path))));
+    contextFiles.push(
+      ...localContextFiles.filter((file) => !existingPathKeys.has(pathComparisonKey(canonicalizePath(file.path)))),
+    );
   });
 
   pi.on("session_start", async (_event, ctx) => {
