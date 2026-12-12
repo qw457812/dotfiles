@@ -1,0 +1,122 @@
+{
+    "buckets": [
+        {
+            "Name": "main",
+            "Source": "https://github.com/ScoopInstaller/Main.git",
+            "Updated": "2026-12-12T17:13:05+08:00",
+            "Manifests": 1745
+        },
+        {
+            "Name": "extras",
+            "Source": "https://github.com/ScoopInstaller/Extras",
+            "Updated": "2026-12-12T16:29:51+08:00",
+            "Manifests": 2482
+        },
+        {
+            "Name": "nerd-fonts",
+            "Source": "https://github.com/matthewjberger/scoop-nerd-fonts",
+            "Updated": "2026-11-27T07:37:52+08:00",
+            "Manifests": 367
+        }
+    ],
+    "apps": [
+        {
+            "Name": "7zip",
+            "Version": "26.06",
+            "Source": "main",
+            "Updated": "2026-12-09T00:48:03.5898421+08:00",
+            "Info": ""
+        },
+        {
+            "Name": "bat",
+            "Version": "0.27.0",
+            "Source": "main",
+            "Updated": "2026-12-08T23:52:46.6716207+08:00",
+            "Info": ""
+        },
+        {
+            "Name": "cacert",
+            "Version": "2026-12-03",
+            "Source": "main",
+            "Updated": "2026-12-09T14:59:07.2270579+08:00",
+            "Info": ""
+        },
+        {
+            "Name": "gh",
+            "Version": "2.106.1",
+            "Source": "main",
+            "Updated": "2026-12-08T23:52:43.690084+08:00",
+            "Info": ""
+        },
+        {
+            "Name": "imagemagick",
+            "Version": "7.1.2-37",
+            "Source": "main",
+            "Updated": "2026-12-08T23:53:00.2046599+08:00",
+            "Info": ""
+        },
+        {
+            "Name": "innounp",
+            "Version": "2.72.0",
+            "Source": "main",
+            "Updated": "2026-12-08T23:52:48.158014+08:00",
+            "Info": ""
+        },
+        {
+            "Name": "just",
+            "Version": "1.59.0",
+            "Source": "main",
+            "Updated": "2026-12-08T22:54:02.3825545+08:00",
+            "Info": ""
+        },
+        {
+            "Name": "kanata",
+            "Version": "1.12.0",
+            "Source": "extras",
+            "Updated": "2026-12-08T22:47:00.6084656+08:00",
+            "Info": ""
+        },
+        {
+            "Name": "Maple-Mono-NF-CN",
+            "Version": "7.9",
+            "Source": "nerd-fonts",
+            "Updated": "2026-12-08T22:48:01.6624801+08:00",
+            "Info": ""
+        },
+        {
+            "Name": "mingw",
+            "Version": "16.2.0-rt_v14-rev1",
+            "Source": "main",
+            "Updated": "2026-12-09T00:49:28.2604884+08:00",
+            "Info": ""
+        },
+        {
+            "Name": "neovide",
+            "Version": "0.17.7",
+            "Source": "extras",
+            "Updated": "2026-12-08T23:44:47.2010667+08:00",
+            "Info": ""
+        },
+        {
+            "Name": "starship",
+            "Version": "1.28.0",
+            "Source": "main",
+            "Updated": "2026-12-08T22:54:11.9036312+08:00",
+            "Info": ""
+        },
+        {
+            "Name": "vcredist2022",
+            "Version": "14.52.37029.0",
+            "Source": "extras",
+            "Updated": "2026-12-08T22:47:32.7718882+08:00",
+            "Info": ""
+        },
+        {
+            "Name": "wget",
+            "Version": "1.25.0",
+            "Source": "main",
+            "Updated": "2026-12-09T14:59:26.3659343+08:00",
+            "Info": ""
+        }
+    ]
+}

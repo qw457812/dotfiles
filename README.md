@@ -156,7 +156,9 @@ Set-Location (chezmoi source-path)
 just packages
 ```
 
-This imports the WinGet manifest first, then the Scoop manifest.
+`just packages` checks both live inventories, installs missing WinGet packages,
+then adds missing Scoop buckets and installs missing apps. It matches Scoop
+buckets and apps by name and leaves existing sources unchanged.
 `just packages-snapshot` writes both inventories to
 `system-packages/snapshots/windows/` without changing the manifests.
 

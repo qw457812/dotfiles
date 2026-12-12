@@ -1,0 +1,176 @@
+{
+	"$schema" : "https://aka.ms/winget-packages.schema.2.0.json",
+	"CreationDate" : "2026-12-12T17:34:59.367-00:00",
+	"Sources" : 
+	[
+		{
+			"Packages" : 
+			[
+				{
+					"PackageIdentifier" : "7zip.7zip",
+					"Version" : "26.06"
+				},
+				{
+					"PackageIdentifier" : "Atuinsh.Atuin",
+					"Version" : "18.26.0"
+				},
+				{
+					"PackageIdentifier" : "AutoHotkey.AutoHotkey",
+					"Version" : "2.0.33"
+				},
+				{
+					"PackageIdentifier" : "Bitwarden.Bitwarden",
+					"Version" : "2026.11.0"
+				},
+				{
+					"PackageIdentifier" : "BurntSushi.ripgrep.MSVC",
+					"Version" : "16.0.0"
+				},
+				{
+					"PackageIdentifier" : "Git.Git",
+					"Version" : "2.56.1.2"
+				},
+				{
+					"PackageIdentifier" : "Gyan.FFmpeg",
+					"Version" : "9.1"
+				},
+				{
+					"PackageIdentifier" : "JesseDuffield.lazygit",
+					"Version" : "0.67.0"
+				},
+				{
+					"PackageIdentifier" : "MetaCubeX.Mihomo",
+					"Version" : "1.19.34"
+				},
+				{
+					"PackageIdentifier" : "Microsoft.365Copilot",
+					"Version" : "159.0.4402.55"
+				},
+				{
+					"PackageIdentifier" : "Microsoft.AppInstaller",
+					"Version" : "1.30.319.0"
+				},
+				{
+					"PackageIdentifier" : "Microsoft.DotNet.Native.Runtime",
+					"Version" : "2.2.28604.0"
+				},
+				{
+					"PackageIdentifier" : "Microsoft.Edge",
+					"Version" : "159.0.4402.55"
+				},
+				{
+					"PackageIdentifier" : "Microsoft.OneDrive",
+					"Version" : "26.218.1108.0006"
+				},
+				{
+					"PackageIdentifier" : "Microsoft.Outlook",
+					"Version" : "1.2026.818.0"
+				},
+				{
+					"PackageIdentifier" : "Microsoft.PowerShell",
+					"Version" : "7.7.1.0"
+				},
+				{
+					"PackageIdentifier" : "Microsoft.UI.Xaml.2.8",
+					"Version" : "8.2511.26001.0"
+				},
+				{
+					"PackageIdentifier" : "Microsoft.VCLibs.14",
+					"Version" : "14.0.33519.0"
+				},
+				{
+					"PackageIdentifier" : "Microsoft.VCLibs.Desktop.14",
+					"Version" : "14.0.33728.0"
+				},
+				{
+					"PackageIdentifier" : "Microsoft.VCRedist.2015+.x64",
+					"Version" : "14.52.37029.0"
+				},
+				{
+					"PackageIdentifier" : "Microsoft.VCRedist.2015+.x86",
+					"Version" : "14.52.37029.0"
+				},
+				{
+					"PackageIdentifier" : "Microsoft.WindowsAppRuntime.1.7",
+					"Version" : "1.7.9"
+				},
+				{
+					"PackageIdentifier" : "Microsoft.WindowsAppRuntime.1.8",
+					"Version" : "1.8.12"
+				},
+				{
+					"PackageIdentifier" : "Microsoft.WindowsAppRuntime.2",
+					"Version" : "2.7.2.0"
+				},
+				{
+					"PackageIdentifier" : "Microsoft.WindowsTerminal",
+					"Version" : "1.25.3131.0"
+				},
+				{
+					"PackageIdentifier" : "Neovim.Neovim",
+					"Version" : "0.12.7"
+				},
+				{
+					"PackageIdentifier" : "Rime.Weasel",
+					"Version" : "0.17.4.0"
+				},
+				{
+					"PackageIdentifier" : "Tencent.WeCom",
+					"Version" : "5.0.16.6016"
+				},
+				{
+					"PackageIdentifier" : "Zellij.Zellij",
+					"Version" : "0.46.1"
+				},
+				{
+					"PackageIdentifier" : "ajeetdsouza.zoxide",
+					"Version" : "0.10.0"
+				},
+				{
+					"PackageIdentifier" : "dandavison.delta",
+					"Version" : "0.23.0"
+				},
+				{
+					"PackageIdentifier" : "eza-community.eza",
+					"Version" : "0.23.5"
+				},
+				{
+					"PackageIdentifier" : "jdx.mise",
+					"Version" : "2026.12.0"
+				},
+				{
+					"PackageIdentifier" : "jqlang.jq",
+					"Version" : "1.8.2"
+				},
+				{
+					"PackageIdentifier" : "junegunn.fzf",
+					"Version" : "0.75.0"
+				},
+				{
+					"PackageIdentifier" : "marlocarlo.psmux",
+					"Version" : "3.4.0"
+				},
+				{
+					"PackageIdentifier" : "sharkdp.fd",
+					"Version" : "10.5.2"
+				},
+				{
+					"PackageIdentifier" : "sxyazi.yazi",
+					"Version" : "26.9.1"
+				},
+				{
+					"PackageIdentifier" : "twpayne.chezmoi",
+					"Version" : "2.74.2"
+				}
+			],
+			"SourceDetails" : 
+			{
+				"Argument" : "https://cdn.winget.microsoft.com/cache",
+				"Identifier" : "Microsoft.Winget.Source_8wekyb3d8bbwe",
+				"Name" : "winget",
+				"Type" : "Microsoft.PreIndexed.Package"
+			}
+		}
+	],
+	"WinGetVersion" : "1.30.320"
+}
