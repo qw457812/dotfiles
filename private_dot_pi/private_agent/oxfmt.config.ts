@@ -8,6 +8,8 @@ export default defineConfig({
     "skills/",
     "keybindings.json",
     "AGENTS.md",
+    "**/README.md",
+    "extensions/prompt-editor/pi-vim.generated.ts",
     "extensions/answer.ts",
     "extensions/btw.ts",
     "extensions/files.ts",

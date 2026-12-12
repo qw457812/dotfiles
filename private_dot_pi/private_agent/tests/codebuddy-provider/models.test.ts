@@ -303,8 +303,9 @@ describe("CodeBuddy model catalog restoration", () => {
       },
     });
     models.setProvider(provider);
-    const fetch = vi.fn(async () =>
-      new Response(JSON.stringify({ code: 0, data: { models: [{ id: "live", name: "Live" }] } })),
+    const fetch = vi.fn(
+      async () =>
+        new Response(JSON.stringify({ code: 0, data: { models: [{ id: "live", name: "Live" }] } })),
     );
     vi.stubGlobal("fetch", fetch);
 
@@ -582,10 +583,7 @@ describe("CodeBuddy credits status", () => {
   ) {
     vi.stubGlobal(
       "fetch",
-      vi.fn(
-        async () =>
-          new Response(JSON.stringify({ code: 0, data: { models } })),
-      ),
+      vi.fn(async () => new Response(JSON.stringify({ code: 0, data: { models } }))),
     );
     await provider.refreshModels!({
       stored: { models: [{ ...chat, id: "stale", name: "Stale (x9.99 credits)" }], checkedAt: 0 },

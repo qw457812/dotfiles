@@ -133,7 +133,10 @@ function findShadowedLocalContextDirectory(cwd: string): string | undefined {
   const mainPrefix = mainKey.endsWith(sep) ? mainKey : mainKey + sep;
   if (mainKey === worktreeKey || !worktreeKey.startsWith(mainPrefix)) return undefined;
   // dirname of the common git dir must actually be the checked-out main repo.
-  if (pathComparisonKey(canonicalizePath(join(mainRepoRoot, ".git"))) !== pathComparisonKey(commonGitDir)) {
+  if (
+    pathComparisonKey(canonicalizePath(join(mainRepoRoot, ".git"))) !==
+    pathComparisonKey(commonGitDir)
+  ) {
     return undefined;
   }
   return loadLocalContextFileFromDir(worktreeRoot) ? mainKey : undefined;
@@ -188,9 +191,13 @@ export default function (pi: ExtensionAPI) {
     if (localContextFiles.length === 0) return;
 
     const contextFiles = event.systemPromptOptions.contextFiles;
-    const existingPathKeys = new Set(contextFiles.map((file) => pathComparisonKey(canonicalizePath(file.path))));
+    const existingPathKeys = new Set(
+      contextFiles.map((file) => pathComparisonKey(canonicalizePath(file.path))),
+    );
     contextFiles.push(
-      ...localContextFiles.filter((file) => !existingPathKeys.has(pathComparisonKey(canonicalizePath(file.path)))),
+      ...localContextFiles.filter(
+        (file) => !existingPathKeys.has(pathComparisonKey(canonicalizePath(file.path))),
+      ),
     );
   });
 

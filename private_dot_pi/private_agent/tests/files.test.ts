@@ -56,7 +56,9 @@ describe("/files nested calls", () => {
       {
         role: "assistant",
         timestamp: 1,
-        content: [{ type: "toolCall", id: "direct", name: "read", arguments: { path: "shared.ts" } }],
+        content: [
+          { type: "toolCall", id: "direct", name: "read", arguments: { path: "shared.ts" } },
+        ],
       },
       { role: "toolResult", toolCallId: "direct", timestamp: 2 },
       result([nested("write", "new.ts"), nested("edit", "shared.ts")]),

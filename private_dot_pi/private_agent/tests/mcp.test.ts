@@ -257,7 +257,9 @@ describe("MCP SQL Guard integration", () => {
   });
 
   it("uses the SDK version declared by the project", async () => {
-    const manifest = JSON.parse(await readFile(new URL("../package.json", import.meta.url), "utf8")) as {
+    const manifest = JSON.parse(
+      await readFile(new URL("../package.json", import.meta.url), "utf8"),
+    ) as {
       devDependencies: Record<string, string>;
     };
     expect(VERSION).toBe(manifest.devDependencies["@earendil-works/pi-coding-agent"]);

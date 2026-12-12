@@ -247,24 +247,25 @@ describe("custom footer quota authentication", () => {
     expect(f.get("kiro")).toMatch(/^0\.02\/50 \d+[mh]/);
   });
 
-  it.each([{ region: "us-east-1" }, { profileArn: "test-profile" }, { region: "   ", profileArn: "test-profile" }])(
-    "skips Kiro usage when required metadata is missing: %j",
-    async (metadata) => {
-      const f = await fixture();
-      f.registry.getApiKeyForProvider.mockResolvedValue("token");
-      vi.mocked(readFile).mockImplementation(async (path) => {
-        if (String(path).endsWith("auth.json")) return JSON.stringify({ kiro: metadata });
-        throw new Error("No cache");
-      });
-      expect(f.get("kiro")).toBeNull();
-      await vi.waitFor(() =>
-        expect(
-          vi.mocked(readFile).mock.calls.some(([path]) => String(path).endsWith("auth.json")),
-        ).toBe(true),
-      );
-      expect(f.fetchMock).not.toHaveBeenCalled();
-    },
-  );
+  it.each([
+    { region: "us-east-1" },
+    { profileArn: "test-profile" },
+    { region: "   ", profileArn: "test-profile" },
+  ])("skips Kiro usage when required metadata is missing: %j", async (metadata) => {
+    const f = await fixture();
+    f.registry.getApiKeyForProvider.mockResolvedValue("token");
+    vi.mocked(readFile).mockImplementation(async (path) => {
+      if (String(path).endsWith("auth.json")) return JSON.stringify({ kiro: metadata });
+      throw new Error("No cache");
+    });
+    expect(f.get("kiro")).toBeNull();
+    await vi.waitFor(() =>
+      expect(
+        vi.mocked(readFile).mock.calls.some(([path]) => String(path).endsWith("auth.json")),
+      ).toBe(true),
+    );
+    expect(f.fetchMock).not.toHaveBeenCalled();
+  });
 
   it("does not fetch CodeBuddy quota when auth resolution fails", async () => {
     const f = await fixture();

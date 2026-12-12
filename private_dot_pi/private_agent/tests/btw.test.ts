@@ -19,14 +19,16 @@ const basePrompt: BuildSystemPromptOptions = {
   cwd: tmpdir(),
   appendSystemPrompt: "Keep user preferences.",
   contextFiles: [{ path: "/virtual/AGENTS.md", content: "Always respond in Chinese." }],
-  skills: [{
-    name: "research",
-    description: "Research guidance",
-    filePath: "/virtual/research/SKILL.md",
-    baseDir: "/virtual/research",
-    sourceInfo: createSyntheticSourceInfo("/virtual/research/SKILL.md", { source: "test" }),
-    disableModelInvocation: false,
-  }],
+  skills: [
+    {
+      name: "research",
+      description: "Research guidance",
+      filePath: "/virtual/research/SKILL.md",
+      baseDir: "/virtual/research",
+      sourceInfo: createSyntheticSourceInfo("/virtual/research/SKILL.md", { source: "test" }),
+      disableModelInvocation: false,
+    },
+  ],
   selectedTools: ["codemode"],
   hiddenTools: ["read"],
   toolSnippets: { codemode: "Main-only tool description." },
@@ -37,7 +39,9 @@ const basePrompt: BuildSystemPromptOptions = {
 const ctx = {
   cwd: tmpdir(),
   getSystemPromptOptions: () => basePrompt,
-  getSystemPrompt: vi.fn(() => { throw new Error("Do not inherit the rendered prompt."); }),
+  getSystemPrompt: vi.fn(() => {
+    throw new Error("Do not inherit the rendered prompt.");
+  }),
 } as unknown as ExtensionCommandContext;
 
 const model: Model<"openai-completions"> = {
@@ -84,7 +88,8 @@ describe("BTW resources", () => {
     expect(result.errors).toEqual([]);
     expect(result.extensions).toHaveLength(2);
     expect(result.extensions.flatMap((extension) => [...extension.tools.keys()]).sort()).toEqual([
-      "webfetch", "websearch",
+      "webfetch",
+      "websearch",
     ]);
     expect(result.extensions.flatMap((extension) => [...extension.commands.keys()])).toEqual([]);
     expect(loader.getSkills().skills).toEqual([]);
@@ -114,10 +119,17 @@ describe("BTW resources", () => {
   });
 
   it("does not read main-session skills", async () => {
-    const getSkills = vi.fn(() => { throw new Error("BTW should not inherit skills."); });
+    const getSkills = vi.fn(() => {
+      throw new Error("BTW should not inherit skills.");
+    });
     const loader = await createBtwResourceLoader({
       ...ctx,
-      getSystemPromptOptions: () => ({ ...basePrompt, get skills() { return getSkills(); } }),
+      getSystemPromptOptions: () => ({
+        ...basePrompt,
+        get skills() {
+          return getSkills();
+        },
+      }),
     });
     expect(getSkills).not.toHaveBeenCalled();
     expect(loader.getSkills().skills).toEqual([]);
@@ -131,7 +143,11 @@ describe("BTW resources", () => {
       const loader = await createBtwResourceLoader({
         ...ctx,
         cwd,
-        getSystemPromptOptions: () => ({ ...basePrompt, customPrompt: path, appendSystemPrompt: path }),
+        getSystemPromptOptions: () => ({
+          ...basePrompt,
+          customPrompt: path,
+          appendSystemPrompt: path,
+        }),
       });
       expect(loader.getSystemPrompt()).toBe(path);
       expect(loader.getAppendSystemPrompt()[0]).toBe(path);
@@ -151,9 +167,13 @@ describe("BTW resources", () => {
   });
 
   it("keeps summary sessions independent of main instructions and tools", async () => {
-    const getSystemPromptOptions = vi.fn(() => { throw new Error("Summary needs no main prompt."); });
+    const getSystemPromptOptions = vi.fn(() => {
+      throw new Error("Summary needs no main prompt.");
+    });
     const loader = await createBtwResourceLoader(
-      { ...ctx, getSystemPromptOptions }, ["Summarize only."], false,
+      { ...ctx, getSystemPromptOptions },
+      ["Summarize only."],
+      false,
     );
     expect(getSystemPromptOptions).not.toHaveBeenCalled();
     const { extensions, errors } = loader.getExtensions();

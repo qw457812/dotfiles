@@ -367,7 +367,9 @@ async function pollLoginAccount(
       } catch (error) {
         pollSignal.throwIfAborted();
         const pending =
-          error instanceof HttpError && error.code !== null && ACCOUNT_PENDING_CODES.has(error.code);
+          error instanceof HttpError &&
+          error.code !== null &&
+          ACCOUNT_PENDING_CODES.has(error.code);
         if (!pending && !isRetryableRequestError(error)) throw error;
         await sleep(POLL_INTERVAL_MS, pollSignal);
         continue;

@@ -58,28 +58,39 @@ describe("Jev implementation routing", () => {
     expect(routed.thinkingLevel).toBe("low");
   });
 
-  it.each(["edit", "write"])("switches after a nested %s even if the outer script failed", async (name) => {
-    for (const isError of [false, true]) {
-      const routed = await route([user, result("codemode", isError, [nested(name)])]);
-      expect(routed.model.id).toBe("gpt-6.2-sol");
-      expect(routed.thinkingLevel).toBe("low");
-      expect(routed.state).toMatchObject({ phase: "implementation" });
-    }
-  });
+  it.each(["edit", "write"])(
+    "switches after a nested %s even if the outer script failed",
+    async (name) => {
+      for (const isError of [false, true]) {
+        const routed = await route([user, result("codemode", isError, [nested(name)])]);
+        expect(routed.model.id).toBe("gpt-6.2-sol");
+        expect(routed.thinkingLevel).toBe("low");
+        expect(routed.state).toMatchObject({ phase: "implementation" });
+      }
+    },
+  );
 
   it("ignores failed, unfinished and read-only calls", async () => {
     const routed = await route([
       user,
       result("edit", true),
       result("write", true),
-      result("codemode", false, [nested("edit", "error"), nested("write", "unfinished"), nested("read")]),
+      result("codemode", false, [
+        nested("edit", "error"),
+        nested("write", "unfinished"),
+        nested("read"),
+      ]),
     ]);
     expect(routed.model.id).toBe("gpt-6.1-sol");
     expect(routed.state).toBeUndefined();
   });
 
   it("does not count edits before the latest user message", async () => {
-    const routed = await route([result("write"), result("codemode", false, [nested("edit")]), user]);
+    const routed = await route([
+      result("write"),
+      result("codemode", false, [nested("edit")]),
+      user,
+    ]);
     expect(routed.model.id).toBe("gpt-6.1-sol");
   });
 

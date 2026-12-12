@@ -659,7 +659,9 @@ describe("answer-grilling command", () => {
     fixture.branch.push(message("assistant", "❓ **Q3** - **New scope**: Use dsh?\n➡️ Yes."));
     fixture.branch.push(message("assistant", "Please confirm."));
     await fixture.run();
-    const factory = fixture.custom.mock.calls[0][0] as (...args: unknown[]) => GrillingAnswerComponent;
+    const factory = fixture.custom.mock.calls[0][0] as (
+      ...args: unknown[]
+    ) => GrillingAnswerComponent;
     const ui = factory(
       { requestRender: vi.fn(), terminal: { rows: 24, columns: 80 } },
       { fg: (_: string, text: string) => text, bold: (text: string) => text },

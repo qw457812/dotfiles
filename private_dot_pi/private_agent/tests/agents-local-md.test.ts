@@ -23,7 +23,8 @@ vi.mock("@earendil-works/pi-coding-agent", async (importOriginal) => ({
 
 const directories: string[] = [];
 afterEach(() => {
-  for (const directory of directories.splice(0)) rmSync(directory, { recursive: true, force: true });
+  for (const directory of directories.splice(0))
+    rmSync(directory, { recursive: true, force: true });
 });
 
 function fixture(localFiles = true) {
@@ -84,29 +85,34 @@ function fixture(localFiles = true) {
   return { api, ctx, options, emit, localPath };
 }
 
-it.each([true, false])("composes local context with skill visibility (local first: %s)", async (localFirst) => {
-  const f = fixture();
-  for (const extension of localFirst ? [agentsLocalMd, skillVisibility] : [skillVisibility, agentsLocalMd]) {
-    extension(f.api);
-  }
-  await f.emit("session_start");
-  f.ctx.ui.notify = vi.fn();
-  await f.emit("before_agent_start");
-  // Repeated dispatch must not duplicate context files.
-  await f.emit("before_agent_start");
-  f.options.sections.ponytail = "PONYTAIL MODE ACTIVE";
-  const prompt = buildSystemPrompt(f.options);
-  expect(f.options.forceSystemPrompt).toBeUndefined();
-  expect(f.options.contextFiles).toHaveLength(3);
-  expect(prompt).toContain("Native instructions");
-  expect(prompt).toContain("Global local instructions");
-  expect(prompt).toContain("Project local instructions");
-  expect(prompt).toContain(f.localPath);
-  expect(prompt.match(/<project_context>/g)).toHaveLength(1);
-  expect(prompt).toContain("PONYTAIL MODE ACTIVE");
-  expect(prompt).not.toContain("<name>ponytail-review</name>");
-  expect(f.ctx.ui.notify).not.toHaveBeenCalled();
-});
+it.each([true, false])(
+  "composes local context with skill visibility (local first: %s)",
+  async (localFirst) => {
+    const f = fixture();
+    for (const extension of localFirst
+      ? [agentsLocalMd, skillVisibility]
+      : [skillVisibility, agentsLocalMd]) {
+      extension(f.api);
+    }
+    await f.emit("session_start");
+    f.ctx.ui.notify = vi.fn();
+    await f.emit("before_agent_start");
+    // Repeated dispatch must not duplicate context files.
+    await f.emit("before_agent_start");
+    f.options.sections.ponytail = "PONYTAIL MODE ACTIVE";
+    const prompt = buildSystemPrompt(f.options);
+    expect(f.options.forceSystemPrompt).toBeUndefined();
+    expect(f.options.contextFiles).toHaveLength(3);
+    expect(prompt).toContain("Native instructions");
+    expect(prompt).toContain("Global local instructions");
+    expect(prompt).toContain("Project local instructions");
+    expect(prompt).toContain(f.localPath);
+    expect(prompt.match(/<project_context>/g)).toHaveLength(1);
+    expect(prompt).toContain("PONYTAIL MODE ACTIVE");
+    expect(prompt).not.toContain("<name>ponytail-review</name>");
+    expect(f.ctx.ui.notify).not.toHaveBeenCalled();
+  },
+);
 
 it("keeps the first path when the agent directory aliases an ancestor", async () => {
   const f = fixture();
@@ -123,42 +129,48 @@ it("keeps the first path when the agent directory aliases an ancestor", async ()
   ]);
 });
 
-it.skipIf(process.platform === "win32")("does not inject a file already loaded under another name", async () => {
-  const f = fixture(false);
-  const nativePath = f.options.contextFiles[0]!.path;
-  writeFileSync(nativePath, "Native instructions");
-  symlinkSync(nativePath, f.localPath);
+it.skipIf(process.platform === "win32")(
+  "does not inject a file already loaded under another name",
+  async () => {
+    const f = fixture(false);
+    const nativePath = f.options.contextFiles[0]!.path;
+    writeFileSync(nativePath, "Native instructions");
+    symlinkSync(nativePath, f.localPath);
 
-  agentsLocalMd(f.api);
-  await f.emit("session_start");
-  await f.emit("before_agent_start");
+    agentsLocalMd(f.api);
+    await f.emit("session_start");
+    await f.emit("before_agent_start");
 
-  expect(f.options.contextFiles).toEqual([{ path: nativePath, content: "Native instructions" }]);
-});
+    expect(f.options.contextFiles).toEqual([{ path: nativePath, content: "Native instructions" }]);
+  },
+);
 
-it.skipIf(process.platform === "win32")("keeps a nested worktree's symlink when it shadows the main file", async () => {
-  const f = fixture();
-  const repo = f.ctx.cwd;
-  const gitDir = join(repo, ".git", "worktrees", "nested");
-  const worktree = join(repo, "nested");
-  const worktreePath = join(worktree, "AGENTS.local.md");
-  mkdirSync(gitDir, { recursive: true });
-  mkdirSync(worktree);
-  writeFileSync(join(gitDir, "HEAD"), "ref: refs/heads/nested\n");
-  writeFileSync(join(gitDir, "commondir"), "../..\n");
-  writeFileSync(join(worktree, ".git"), `gitdir: ${gitDir}\n`);
-  symlinkSync(f.localPath, worktreePath);
-  f.ctx.cwd = worktree;
+it.skipIf(process.platform === "win32")(
+  "keeps a nested worktree's symlink when it shadows the main file",
+  async () => {
+    const f = fixture();
+    const repo = f.ctx.cwd;
+    const gitDir = join(repo, ".git", "worktrees", "nested");
+    const worktree = join(repo, "nested");
+    const worktreePath = join(worktree, "AGENTS.local.md");
+    mkdirSync(gitDir, { recursive: true });
+    mkdirSync(worktree);
+    writeFileSync(join(gitDir, "HEAD"), "ref: refs/heads/nested\n");
+    writeFileSync(join(gitDir, "commondir"), "../..\n");
+    writeFileSync(join(worktree, ".git"), `gitdir: ${gitDir}\n`);
+    symlinkSync(f.localPath, worktreePath);
+    f.ctx.cwd = worktree;
 
-  agentsLocalMd(f.api);
-  await f.emit("session_start");
-  await f.emit("before_agent_start");
+    agentsLocalMd(f.api);
+    await f.emit("session_start");
+    await f.emit("before_agent_start");
 
-  expect(f.options.contextFiles.slice(1)).toEqual([
-    { path: join(agentDir.path, "AGENTS.local.md"), content: "Global local instructions" },
-    { path: worktreePath, content: "Project local instructions" },
-  ]);
-});
+    expect(f.options.contextFiles.slice(1)).toEqual([
+      { path: join(agentDir.path, "AGENTS.local.md"), content: "Global local instructions" },
+      { path: worktreePath, content: "Project local instructions" },
+    ]);
+  },
+);
 
 it.each([
   { args: ["--no-context-files"], count: 1 },

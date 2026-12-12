@@ -153,13 +153,16 @@ describe("CodeBuddy live reasoning payloads", () => {
     }
   });
 
-  it.each(catalog)("never sends a thinking toggle the gateway does not read for $id", async (source) => {
-    const model = (await liveModels()).find((entry) => entry.id === source.id)!;
-    for (const level of levels) {
-      const payload = await capturePayload(model, level);
-      expect(payload).not.toHaveProperty("thinking");
-    }
-  });
+  it.each(catalog)(
+    "never sends a thinking toggle the gateway does not read for $id",
+    async (source) => {
+      const model = (await liveModels()).find((entry) => entry.id === source.id)!;
+      for (const level of levels) {
+        const payload = await capturePayload(model, level);
+        expect(payload).not.toHaveProperty("thinking");
+      }
+    },
+  );
 
   it.each(catalog)(
     "does not force default effort when reasoning is unset for $id",
