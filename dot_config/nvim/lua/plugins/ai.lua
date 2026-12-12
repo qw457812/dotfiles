@@ -975,20 +975,25 @@ return {
 
       -- Herdr and Rex see one terminal, even when Neovim hosts several Sidekick sessions.
       local group = vim.api.nvim_create_augroup("sidekick_osc7501", { clear = true })
-      -- blocked > done > working > idle, as Herdr ranks them.
+      -- Keep unreviewed results visible while other sessions are working.
       local priority = { idle = 1, working = 2, done = 3, error = 4, blocked = 5 }
       local reports = {}
+      local focused = true
       local sequence_number = 0
       local published
 
       local function publish()
-        local best
+        local best, best_rank
         for _, report in pairs(reports) do
-          if not best or report.rank > best.rank or (report.rank == best.rank and report.order > best.order) then
-            best = report
+          local rank = report.state == "done" and report.done_seen and priority.idle or priority[report.state]
+          if not best or rank > best_rank or (rank == best_rank and report.order > best.order) then
+            best, best_rank = report, rank
           end
         end
         local sequence = best and best.sequence
+        if best and best.state == "done" and best.done_seen then
+          sequence = "\27]7501;state=idle" .. (best.app and ":app=" .. best.app or "") .. "\27\\"
+        end
         if sequence ~= published then
           vim.api.nvim_ui_send(sequence or "\27]7501;state=clear\27\\")
           published = sequence
@@ -1007,7 +1012,7 @@ return {
             return
           end
 
-          local state
+          local state, app
           for pair in body:gmatch("[^:]+") do
             local key, value = pair:match("^([^=]+)=(.*)$")
             key = key and vim.trim(key)
@@ -1017,15 +1022,27 @@ return {
             end
             if key == "state" then
               state = vim.trim(value)
+            elseif key == "app" then
+              app = vim.trim(value)
             end
           end
 
           if state == "clear" then
             reports[ev.buf] = nil
           elseif priority[state] then
+            local previous = reports[ev.buf]
+            -- Pi repeats done on rename and restores it after a blocking dialog closes.
+            local done_seen = previous and previous.done_seen
+            if state == "done" then
+              done_seen = done_seen or (focused and vim.api.nvim_get_current_buf() == ev.buf)
+            elseif state ~= "blocked" then
+              done_seen = false
+            end
             sequence_number = sequence_number + 1
             reports[ev.buf] = {
-              rank = priority[state],
+              app = app,
+              state = state,
+              done_seen = done_seen,
               order = sequence_number,
               sequence = sequence .. (ev.data.terminator or "\27\\"),
             }
@@ -1033,6 +1050,33 @@ return {
             return
           end
           publish()
+        end,
+      })
+
+      vim.api.nvim_create_autocmd({ "FocusLost", "VimSuspend" }, {
+        group = group,
+        callback = function()
+          focused = false
+        end,
+      })
+
+      vim.api.nvim_create_autocmd({ "BufEnter", "TermEnter", "FocusGained", "VimResume" }, {
+        group = group,
+        callback = function(ev)
+          if ev.event == "FocusGained" or ev.event == "VimResume" then
+            focused = true
+          end
+          local buf = vim.api.nvim_get_current_buf()
+          local report = reports[buf]
+          if focused and report and report.state == "done" and not report.done_seen then
+            -- Commands like :windo visit buffers without leaving the user there.
+            vim.schedule(function()
+              if focused and vim.api.nvim_get_current_buf() == buf and reports[buf] == report then
+                report.done_seen = true
+                publish()
+              end
+            end)
+          end
         end,
       })
 
