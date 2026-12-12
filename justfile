@@ -24,6 +24,17 @@ packages-snapshot:
 packages-snapshot:
     @pwsh -NoProfile -File scripts/packages.ps1 snapshot
 
+# Install runtime dependencies for the deployed Pi agent and local extensions.
+[unix]
+pi-deps:
+    #!/usr/bin/env bash
+    set -euo pipefail
+    cd private_dot_pi/private_agent
+    for lock in package-lock.json extensions/*/package-lock.json; do
+        dir="$HOME/.pi/agent/$(dirname "$lock")"
+        npm ci --prefix "$dir" --omit=dev --ignore-scripts --no-audit --no-fund
+    done
+
 # Install Ansible Core in a dedicated Termux virtual environment.
 [android]
 ansible-setup:
