@@ -163,7 +163,8 @@ Library/
 .local/bin/e
 {{ end }}
 
-{{ if ne .chezmoi.os "linux" }}
+{{ $wsl := and (eq .chezmoi.os "linux") (contains "microsoft" (lower .chezmoi.kernel.osrelease)) }}
+{{ if or $wsl (ne .chezmoi.os "linux") }}
 .config/fish/functions/win-proxy.fish
 .config/fish/completions/win-proxy.fish
 .config/fcitx5/
@@ -179,19 +180,35 @@ Library/
 .local/share/applications/glide-glide.desktop
 {{ end }}
 
+{{ if not (and $wsl (eq .chezmoi.osRelease.id "arch")) }}
+.local/share/nvim/
+{{ end }}
+
+{{ if $wsl }}
+.config/mihomo/
+compile-tiger-table.sh
+fix-kde-launcher-shortcut.sh
+refresh-kanata-shortcuts.sh
+{{ end }}
+
 {{ if ne .chezmoi.os "android" }}
 .termux/
 .local/bin/omp
 .config/trime/
 .pi/agent/bin/himalaya
 {{ else }}
+.gnupg/gpg-agent.conf
+.local/bin/vscode-tmux
+.local/bin/vscode-tmux-aider
+{{ end }}
+
+{{ if or $wsl (eq .chezmoi.os "android") }}
 wallpapers/
 .vrapperrc
 .obsidian.vimrc
 .ideavimrc
 .jetbrains/
 .qutebrowser/
-.gnupg/gpg-agent.conf
 .config/glide/
 .config/alacritty/
 .config/kitty/
@@ -202,6 +219,4 @@ wallpapers/
 .config/neovide/
 .config/zathura/
 .config/kanata/
-.local/bin/vscode-tmux
-.local/bin/vscode-tmux-aider
 {{ end }}
