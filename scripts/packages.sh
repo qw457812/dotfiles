@@ -7,17 +7,21 @@ if [[ $EUID == 0 ]]; then
 fi
 
 os=$(uname -s)
+platform=
 if [[ $os == Darwin ]]; then
     platform=macos
 elif [[ $os == Linux && -x ${PREFIX:-}/bin/pkg && $(uname -o 2>/dev/null) == Android ]]; then
     platform=termux
-elif [[ $os == Linux && -r /etc/os-release ]] && (
+elif [[ $os == Linux && -r /etc/os-release ]]; then
     # shellcheck source=/dev/null
-    . /etc/os-release && [[ ${ID:-} == fedora-asahi-remix ]]
-); then
-    platform=fedora
-else
-    echo 'Supported platforms: macOS, Fedora Asahi Remix, and Termux.' >&2
+    . /etc/os-release
+    case ${ID:-} in
+        arch) platform=arch ;;
+        fedora-asahi-remix) platform=fedora ;;
+    esac
+fi
+if [[ -z $platform ]]; then
+    echo 'Supported platforms: macOS, Arch Linux, Fedora Asahi Remix, and Termux.' >&2
     exit 1
 fi
 
@@ -26,6 +30,17 @@ case ${1:-} in
         case $platform in
             macos) exec brew bundle install --no-upgrade --file=system-packages/manifests/macos/Brewfile ;;
             fedora) exec mise -C system-packages/manifests/fedora bootstrap packages apply --manager dnf ;;
+            arch)
+                mapfile -t lines < system-packages/manifests/arch/packages.txt
+                missing=()
+                for package in "${lines[@]}"; do
+                    [[ -z $package || $package == \#* ]] && continue
+                    pacman -Qq -- "$package" >/dev/null 2>&1 || missing+=("$package")
+                done
+                if (( ${#missing[@]} )); then
+                    exec sudo pacman -S --needed -- "${missing[@]}"
+                fi
+                ;;
             termux)
                 command -v dpkg-query >/dev/null || { echo 'Termux packages require APT.' >&2; exit 1; }
                 mapfile -t lines < system-packages/manifests/termux/packages.txt
@@ -70,6 +85,7 @@ case ${1:-} in
                 } > "$stage/packages.tsv"
                 dnf5 --cacheonly repo list --enabled --json | jq -r 'map(.id) | sort[]' > "$stage/enabled-repos.txt"
                 ;;
+            arch) pacman -Qqe | LC_ALL=C sort -u > "$stage/explicit-packages.txt" ;;
             termux) apt-mark showmanual | LC_ALL=C sort -u > "$stage/manual-packages.txt" ;;
         esac
         mv -f "$stage"/* "$dest/"
