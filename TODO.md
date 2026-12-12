@@ -28,3 +28,5 @@
 - <https://github.com/can1357/oh-my-pi>
 - <https://github.com/softsock/pi-autocomplete>
 - <https://www.npmjs.com/package/@timmyjl12/pi-typeahead>
+
+## Omarchy

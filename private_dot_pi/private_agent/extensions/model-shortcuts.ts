@@ -29,6 +29,7 @@ const ALIASES: Record<string, ModelTarget | readonly ModelTarget[]> = {
     { provider: "codebuddy", id: "deepseek-v4.1-flash" },
     { provider: "commandcode", id: "deepseek/deepseek-v4.1-flash" },
     { provider: "coralbricks", id: "deepseek-v4.1-flash-fast" },
+    { provider: "coralbricks", id: "deepseek-v4.1-flash-abliterated" },
   ],
   mimo: [
     { provider: "commandcode", id: "xiaomi/mimo-v2.6-pro" },

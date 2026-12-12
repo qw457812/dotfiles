@@ -494,6 +494,8 @@ brew "w3m"
 brew "wget"
 # Fast featureful friendly wifi terminal UI
 brew "wifitui"
+# Library to create, extract, and modify Windows Imaging files
+brew "wimlib"
 # Lexical database for the English language
 brew "wordnet"
 # Access X11 clipboards from the command-line
