@@ -28,8 +28,6 @@ Match the **host/repo in the header** against this table. Do the additional revi
 | `github.com/earendil-works/pi` | [Prompt-editor and frozen release ranges](surfaces/prompt-editor/REVIEW.md), then [Pi runtime consumers](surfaces/pi-runtime/REVIEW.md) |
 | `github.com/lajarre/pi-vim` | [Prompt-editor and frozen release ranges](surfaces/prompt-editor/REVIEW.md) |
 | `github.com/can1357/oh-my-pi` | [Omp executable and extension SDK](surfaces/omp-runtime/REVIEW.md) |
-| `github.com/deepseek-ai/deepseek-harness` | [DSH CLI and profile composition](surfaces/deepseek-harness/REVIEW.md) |
-| `github.com/ccch1mneyyy/dsh-TUI` | [DSH profile package](surfaces/dsh-profile-package/REVIEW.md) |
 
 For an ambiguous changelog, read `git -C <checkout> diff <installed>..<target>`, narrowing to affected paths as needed. Use the branch's frozen hashes and source cache where specified. Open each referenced issue or PR whose change the commit does not explain, on the **reported host** (GitHub `/pull/N` or `/issues/N`; GitLab `/-/merge_requests/N`).
 

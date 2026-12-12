@@ -2,10 +2,8 @@
 {{ $isWSL := hasPrefix "wsl-" $host -}}
 
 symlinks/
-packages/
 system-packages/
 scripts/
-dsh-plugins/
 windows/
 backup/
 servers/
@@ -41,8 +39,6 @@ AGENTS.local.md
 .codebuddy/
 .codex/
 .commandcode/
-.dsh/
-.dsh-tui/
 .gemini/
 .omp/
 

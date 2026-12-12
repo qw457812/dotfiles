@@ -264,30 +264,6 @@ return {
     config = function() end,
   },
 
-  -- https://github.com/deepseek-ai/dsh-superagent-prototype
-  -- https://github.com/Mooling0602/dsh-termux-fix
-  {
-    "deepseek-ai/deepseek-harness",
-    -- version = "*",
-    tag = "dsh-v0.1.5-rc.1",
-    enabled = vim.fn.executable("dsh") == 1,
-    build = "npm install -g @deepseek-ai/dsh",
-    lazy = true,
-    config = function() end,
-    specs = {
-      {
-        "ccch1mneyyy/dsh-TUI",
-        pin = true,
-        build = function(plugin)
-          U.ai.dsh.update_plugin(plugin, "dsh-tui")
-        end,
-        version = "*",
-        lazy = true,
-        config = function() end,
-      },
-    },
-  },
-
   -- sidekick cli
   {
     "folke/sidekick.nvim",
@@ -332,7 +308,6 @@ return {
         ["<leader>ai"] = "pi",
         -- ["<leader>ag"] = "claude_glm",
         ["<leader>at"] = "pi_tmp",
-        -- ["<leader>ae"] = "dsh",
         ["<leader>az"] = "zaly",
         ["<leader>ao"] = "omp",
       }
@@ -449,7 +424,6 @@ return {
         },
         count = 0,
       })
-      -- numbered_tools({ name = "dsh", count = 1 })
       -- numbered_tools({ name = "zaly", count = 1 })
       for i = 1, 5 do
         local name = "omp" .. i
@@ -696,7 +670,6 @@ return {
                   or name:find("^codex")
                   or name:find("^opencode")
                   or name:find("^pi")
-                  or name:find("^dsh")
                   or name:find("^codebuddy")
                   or name:find("^omp")
                 then
@@ -822,19 +795,6 @@ return {
             },
             keys = {
               blur_t = false, -- codebuddy uses <c-o> for its own functionality
-            },
-          },
-          dsh = {
-            cmd = { "dsh", "--profile", "dsh-tui" },
-            is_proc = "\\<dsh\\>",
-            url = "https://github.com/deepseek-ai/deepseek-harness",
-            env = {
-              __AI_AGENT = "dsh",
-              NVIM_FLATTEN_NEST = "1",
-            },
-            keys = {
-              blur_t = false, -- dsh uses <c-o> for its own functionality
-              prompt = false, -- dsh uses <c-p> for its own functionality
             },
           },
           zaly = {
@@ -1225,7 +1185,6 @@ return {
           tmpdir .. "/pi-editor-*/prompt.md", -- https://github.com/earendil-works/pi/blob/75e6123aba58342d5e464c5b8417effa3dc441d2/packages/coding-agent/src/modes/interactive/external-editor.ts#L14-L15
           wintmp .. "/pi-editor-*/prompt.md",
           tmpdir .. "/omp-editor-*.omp.md", -- https://github.com/can1357/oh-my-pi/blob/f94a57db67fa91670ef89787e5f9ea4bf547848f/packages/coding-agent/src/utils/external-editor.ts#L83-L84
-          tmpdir .. "/dsh-tui-prompt-*/input.md", -- https://github.com/ccch1mneyyy/dsh-TUI/blob/d7ba76d70dfcf3821268ae3d1e116160dabd62f1/src/utils/externalEditor.ts#L251-L253
           tmpdir .. "/codebuddy_edit_*.md",
         },
         once = true,

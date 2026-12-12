@@ -200,9 +200,6 @@ return {
               -- https://github.com/earendil-works/pi/issues/1132
               env = proxy_env,
             },
-            dsh = {
-              env = proxy_env,
-            },
           },
         },
       } --[[@as sidekick.Config]])
