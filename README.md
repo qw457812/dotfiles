@@ -1,9 +1,9 @@
 # Dotfiles
 
 I use [chezmoi](https://www.chezmoi.io/) to manage my dotfiles on macOS,
-Fedora Asahi Remix, Android (Termux), and native Windows. The four hosts share
-[a Neovim configuration](dot_config/nvim/) and [TigerCode dictionaries](private_Library/Rime/),
-but use different keyboard mappings, Rime frontends, and package managers.
+Fedora Asahi Remix, Android (Termux), native Windows, and Arch Linux on WSL.
+These hosts share [a Neovim configuration](dot_config/nvim/). On WSL, Windows
+handles keyboard mappings and [TigerCode input](private_Library/Rime/).
 
 | Host | Keyboard | Rime frontend | Package declarations |
 | --- | --- | --- | --- |
@@ -11,6 +11,7 @@ but use different keyboard mappings, Rime frontends, and package managers.
 | Fedora Asahi Remix | [Kanata](dot_config/kanata/config.kbd) on the built-in MacBook keyboard | [Fcitx5 Rime](dot_local/share/fcitx5/rime/) | [mise / DNF](system-packages/manifests/fedora/mise.toml) |
 | [Termux](#termux) | [On-screen layouts](dot_config/trime/custom.trime.yaml) | [Trime](dot_config/trime/) | [APT package list](system-packages/manifests/termux/packages.txt) |
 | [Native Windows](#native-windows) | [Kanata + AutoHotkey](AppData/Roaming/kanata/) | [Weasel](AppData/Roaming/Rime/) | [WinGet](system-packages/manifests/windows/winget.json) and [Scoop](system-packages/manifests/windows/scoop.json) |
+| [Arch Linux (WSL)](#arch-linux-wsl) | Windows host | Windows host | [pacman package list](system-packages/manifests/arch/packages.txt) |
 
 ## Preview and apply
 
@@ -71,7 +72,7 @@ does not copy that directory to `~/symlinks/`.
 ## System packages
 
 `chezmoi apply` does not install the system package lists. Run the [just recipes](justfile)
-from the checkout (`chezmoi cd`) on all four hosts. On Windows,
+from the checkout (`chezmoi cd`). On Windows,
 [bootstrap PowerShell 7 and just](#native-windows) first.
 
 On macOS, install Homebrew, then run `brew install just`. On Termux, run
@@ -94,9 +95,76 @@ COPR from a declaration does not uninstall the package or disable the repo.
 
 `just packages-snapshot` instead records the current machine under
 [system-packages/snapshots/](system-packages/snapshots/): a Brewfile on macOS,
-user-installed packages and enabled repos on Fedora, manual packages on
-Termux, or WinGet and Scoop JSON exports on Windows. Snapshots are inventories,
+user-installed packages and enabled repos on Fedora, explicitly installed
+packages on Arch (`pacman -Qqe`), manual packages on Termux, or WinGet and
+Scoop JSON exports on Windows. Snapshots are inventories,
 not install inputs or version locks.
+
+## Arch Linux (WSL)
+
+Run `wsl --install archlinux` in PowerShell. The official image starts as root.
+Replace `qw457` below with your Linux username. In the new Arch shell:
+
+```sh
+pacman -Syu --needed sudo
+useradd -m -G wheel -s /bin/bash qw457
+passwd qw457
+echo '%wheel ALL=(ALL:ALL) ALL' > /etc/sudoers.d/wheel
+chmod 440 /etc/sudoers.d/wheel
+visudo -c
+exit
+```
+
+After the sudoers check passes, set the default user in PowerShell:
+
+```powershell
+wsl --manage archlinux --set-default-user qw457
+wsl --terminate archlinux
+wsl -d archlinux --cd '~'
+```
+
+Keep the checkout in the Linux home directory, not under `/mnt/c`.
+Run the following as your normal Linux user:
+
+```sh
+sudo pacman -S --needed git chezmoi just
+chezmoi init https://github.com/qw457812/dotfiles.git
+cd "$(chezmoi source-path)"
+just packages
+chezmoi apply --dry-run
+```
+
+`just packages` only requests missing packages from the configured pacman
+repositories. It does not refresh databases, upgrade the system, or use the AUR.
+Use `sudo pacman -Syu` for system updates.
+
+WSL distributions use the [WSL Neovim files](symlinks/nvim/wsl/) and skip
+Linux desktop, input method, and Mihomo configuration. The pacman recipe
+selects Arch by distribution ID, independently of WSL.
+
+Review `chezmoi diff`, then run `chezmoi apply`. This also installs the Fish
+plugins. Start `fish` and run the following from the checkout:
+
+```fish
+mise install
+just pi-deps
+curl -fsSL https://pi.dev/install.sh | sh
+type -a pi
+pi --version
+```
+
+`just pi-deps` runs `npm ci` against the deployed Pi runtime and extension lockfiles.
+Rerun it after applying dependency changes. It replaces their `node_modules`
+without installing dev dependencies or running lifecycle scripts.
+
+Check that the Linux launcher comes before any `/mnt/c/` entry. Start `pi`
+and use `/login` to authenticate inside WSL. Sidekick does not inject a
+localhost proxy on WSL: in NAT mode the Windows proxy is not on Linux loopback.
+
+Open `nvim` to bootstrap LazyVim and Mason. On Arch WSL, Mason uses Lua 5.1
+for LuaRocks packages because luacheck does not run on Lua 5.5. This does not
+change the default Lua version elsewhere. Optionally set Fish as your login
+shell with `chsh -s /usr/bin/fish`.
 
 ## Termux
 
