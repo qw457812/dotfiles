@@ -22,7 +22,7 @@
 		"@earendil-works/pi-coding-agent": "*"
 	},
 	"devDependencies": {
-		"@earendil-works/pi-coding-agent": "1.9.1",
+		"@earendil-works/pi-coding-agent": "1.10.0",
 		"vitest": "^4.1.9"
 	}
 }
