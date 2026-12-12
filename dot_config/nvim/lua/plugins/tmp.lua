@@ -2,6 +2,8 @@ local orig_java_home = vim.env.JAVA_HOME -- may be set by Mise
 local java_home = vim.g.user_is_termux and "/data/data/com.termux/files/usr/lib/jvm/java-25-openjdk"
   or vim.fn.expand("$HOME/.local/share/mise/installs/java/zulu-25")
 
+-- WSL in NAT mode cannot reach the Windows proxy through its own loopback.
+local use_local_proxy = not vim.g.user_is_asahi and vim.fn.has("wsl") == 0
 local proxy = {
   http = "http://127.0.0.1:10808",
   https = "http://127.0.0.1:10808",
@@ -156,7 +158,7 @@ return {
       --    - scrollback_pager nvim --cmd "lua vim.g.terminal_scrollback_pager = true" -c "lua require('util.terminal').kitty_scrollback_pager(INPUT_LINE_NUMBER, CURSOR_LINE, CURSOR_COLUMN)"
       --    - mikesmithgh/kitty-scrollback.nvim
       -- 2. neovide
-      if not vim.g.user_is_asahi and (vim.g.terminal_scrollback_pager or vim.g.neovide) then
+      if use_local_proxy and (vim.g.terminal_scrollback_pager or vim.g.neovide) then
         vim.env.http_proxy = vim.env.http_proxy or proxy.http
         vim.env.HTTP_PROXY = vim.env.HTTP_PROXY or proxy.http
         vim.env.https_proxy = vim.env.https_proxy or proxy.https
@@ -176,7 +178,7 @@ return {
     ---@module "sidekick"
     ---@param opts sidekick.Config
     opts = function(_, opts)
-      local proxy_env = (vim.g.user_is_termux or vim.g.user_is_asahi) and {}
+      local proxy_env = (vim.g.user_is_termux or not use_local_proxy) and {}
         or {
           http_proxy = vim.env.http_proxy or proxy.http,
           HTTP_PROXY = vim.env.HTTP_PROXY or proxy.http,
