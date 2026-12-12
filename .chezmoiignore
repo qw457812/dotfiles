@@ -1,6 +1,7 @@
 symlinks/
 packages/
 system-packages/
+scripts/
 dsh-plugins/
 windows/
 backup/

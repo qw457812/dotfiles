@@ -24,11 +24,11 @@ fi
 case ${1:-} in
     install)
         case $platform in
-            macos) exec brew bundle install --no-upgrade --file=symlinks/homebrew/dot_Brewfile ;;
-            fedora) exec mise -C system-packages/fedora bootstrap packages apply --manager dnf ;;
+            macos) exec brew bundle install --no-upgrade --file=system-packages/manifests/macos/Brewfile ;;
+            fedora) exec mise -C system-packages/manifests/fedora bootstrap packages apply --manager dnf ;;
             termux)
                 command -v dpkg-query >/dev/null || { echo 'Termux packages require APT.' >&2; exit 1; }
-                mapfile -t lines < system-packages/termux/packages.txt
+                mapfile -t lines < system-packages/manifests/termux/packages.txt
                 declared=()
                 missing=()
                 for package in "${lines[@]}"; do

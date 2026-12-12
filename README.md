@@ -7,10 +7,10 @@ but use different keyboard mappings, Rime frontends, and package managers.
 
 | Host | Keyboard | Rime frontend | Package declarations |
 | --- | --- | --- | --- |
-| macOS | [Goku / Karabiner-Elements](dot_config/karabiner.edn) | [Squirrel](private_Library/Rime/squirrel.custom.yaml) | [Brewfile](symlinks/homebrew/dot_Brewfile) |
-| Fedora Asahi Remix | [Kanata](dot_config/kanata/config.kbd) on the built-in MacBook keyboard | [Fcitx5 Rime](dot_local/share/fcitx5/rime/) | [mise / DNF](system-packages/fedora/mise.toml) |
-| [Termux](#termux) | [On-screen layouts](dot_config/trime/custom.trime.yaml) | [Trime](dot_config/trime/) | [APT package list](system-packages/termux/packages.txt) |
-| [Native Windows](#native-windows) | [Kanata + AutoHotkey](AppData/Roaming/kanata/) | [Weasel](AppData/Roaming/Rime/) | [WinGet](windows/winget.json) and [Scoop](windows/scoop.json) |
+| macOS | [Goku / Karabiner-Elements](dot_config/karabiner.edn) | [Squirrel](private_Library/Rime/squirrel.custom.yaml) | [Brewfile](system-packages/manifests/macos/Brewfile) |
+| Fedora Asahi Remix | [Kanata](dot_config/kanata/config.kbd) on the built-in MacBook keyboard | [Fcitx5 Rime](dot_local/share/fcitx5/rime/) | [mise / DNF](system-packages/manifests/fedora/mise.toml) |
+| [Termux](#termux) | [On-screen layouts](dot_config/trime/custom.trime.yaml) | [Trime](dot_config/trime/) | [APT package list](system-packages/manifests/termux/packages.txt) |
+| [Native Windows](#native-windows) | [Kanata + AutoHotkey](AppData/Roaming/kanata/) | [Weasel](AppData/Roaming/Rime/) | [WinGet](system-packages/manifests/windows/winget.json) and [Scoop](system-packages/manifests/windows/scoop.json) |
 
 ## Preview and apply
 
@@ -71,8 +71,8 @@ does not copy that directory to `~/symlinks/`.
 ## System packages
 
 `chezmoi apply` does not install the system package lists. Run the [just recipes](justfile)
-from the checkout (`chezmoi cd`) on macOS, Fedora, or Termux. On Windows,
-[import the manifests directly](#native-windows).
+from the checkout (`chezmoi cd`) on all four hosts. On Windows,
+[bootstrap PowerShell 7 and just](#native-windows) first.
 
 On macOS, install Homebrew, then run `brew install just`. On Termux, run
 `pkg install just`. Fedora needs a version of mise with DNF COPR support.
@@ -82,20 +82,21 @@ review the Fedora manifest, and preview its changes from the checkout:
 ```sh
 sudo dnf5 copr enable jdxcode/mise
 sudo dnf5 install just mise
-mise trust system-packages/fedora/mise.toml
-mise -C system-packages/fedora bootstrap packages apply --manager dnf --dry-run
+mise trust system-packages/manifests/fedora/mise.toml
+mise -C system-packages/manifests/fedora bootstrap packages apply --manager dnf --dry-run
 ```
 
 Run `just --list` to see the available tasks. Use `just packages` **as your
-normal user** to install the packages declared for this host. Homebrew uses
+normal user** to install the packages declared for this host. Homebrew and WinGet use
 `--no-upgrade`; Termux installs missing packages and marks
 declared ones as manual so `apt autoremove` keeps them. Removing a package or
 COPR from a declaration does not uninstall the package or disable the repo.
 
 `just packages-snapshot` instead records the current machine under
 [system-packages/snapshots/](system-packages/snapshots/): a Brewfile on macOS,
-user-installed packages and enabled repos on Fedora, or manual packages on
-Termux. Snapshots are inventories, not install inputs or version locks.
+user-installed packages and enabled repos on Fedora, manual packages on
+Termux, or WinGet and Scoop JSON exports on Windows. Snapshots are inventories,
+not install inputs or version locks.
 
 ## Termux
 
@@ -144,14 +145,20 @@ In a mixed inventory, set `ansible_remote_tmp` for the Termux localhost only.
 Windows uses an allowlist that includes the shared Git config, Neovim, mise,
 the PowerShell profile fragment, Weasel, and selected Pi and desktop files.
 It does not run the Unix setup scripts. After [initializing the checkout](#preview-and-apply),
-review the package manifests and import the ones you need. Install Scoop
-before running `scoop import`:
+install PowerShell 7 with `winget install --id Microsoft.PowerShell -e` and
+install [Scoop](https://scoop.sh/). Review [winget.json](system-packages/manifests/windows/winget.json)
+and [scoop.json](system-packages/manifests/windows/scoop.json), then run in a new **non-elevated**
+PowerShell 7 session:
 
 ```powershell
-$src = chezmoi source-path
-winget import --import-file (Join-Path $src 'windows\winget.json') --no-upgrade
-scoop import (Join-Path $src 'windows\scoop.json')
+scoop install just
+Set-Location (chezmoi source-path)
+just packages
 ```
+
+This imports the WinGet manifest first, then the Scoop manifest.
+`just packages-snapshot` writes both inventories to
+`system-packages/snapshots/windows/` without changing the manifests.
 
 Enable **Developer Mode** in Windows Settings or use an elevated shell when
 applying: chezmoi creates file symlinks for Neovim, mise, and Atuin. With
