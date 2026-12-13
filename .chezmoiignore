@@ -107,9 +107,7 @@ AGENTS.local.md
 .pi/agent/extensions/command-aliases.ts
 .pi/agent/extensions/compact-header.ts
 .pi/agent/extensions/computer-use-lazy.ts
-.pi/agent/extensions/copilot-ratelimit.ts
 .pi/agent/extensions/dirty-repo-guard.ts
-.pi/agent/extensions/git-checkpoint.ts
 .pi/agent/extensions/goal.ts
 .pi/agent/extensions/guardrails.{json,ts}
 .pi/agent/extensions/handoff.ts
@@ -117,7 +115,6 @@ AGENTS.local.md
 .pi/agent/extensions/input-guard.ts
 .pi/agent/extensions/jev-router.ts
 .pi/agent/extensions/last-message.ts
-.pi/agent/extensions/loop.ts
 .pi/agent/extensions/morph-compaction/
 .pi/agent/extensions/neuralwatt.json
 .pi/agent/extensions/notify.ts
@@ -129,7 +126,6 @@ AGENTS.local.md
 .pi/agent/extensions/sandbox/
 .pi/agent/extensions/sandbox.json
 .pi/agent/extensions/session-breakdown.ts
-.pi/agent/extensions/subagent.ts
 .pi/agent/extensions/todos.ts
 .pi/agent/extensions/transcribe-file-lazy.ts
 .pi/agent/extensions/trust-github-repos.ts
