@@ -113,7 +113,6 @@ AGENTS.local.md
 .pi/agent/extensions/input-guard.ts
 .pi/agent/extensions/jev-router.ts
 .pi/agent/extensions/last-message.ts
-.pi/agent/extensions/morph-compaction/
 .pi/agent/extensions/neuralwatt.json
 .pi/agent/extensions/notify.ts
 .pi/agent/extensions/permission-gate/
