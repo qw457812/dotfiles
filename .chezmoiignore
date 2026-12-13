@@ -104,7 +104,6 @@ AGENTS.local.md
 .pi/agent/extensions/at-paths.ts
 .pi/agent/extensions/btw.ts
 .pi/agent/extensions/codex-reset/
-.pi/agent/extensions/command-aliases.ts
 .pi/agent/extensions/compact-header.ts
 .pi/agent/extensions/computer-use-lazy.ts
 .pi/agent/extensions/dirty-repo-guard.ts
