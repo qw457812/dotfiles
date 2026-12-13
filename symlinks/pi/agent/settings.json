@@ -52,7 +52,6 @@
   "skills": [
     "~/.local/share/nvim/lazy/vercel-labs-skills/skills/find-skills/SKILL.md",
     "~/.local/share/nvim/lazy/typesafe-ai-skills/skills/typesafe-ai/SKILL.md",
-    "~/.local/share/nvim/lazy/explainer/SKILL.md",
     "~/.local/share/nvim/lazy/humanlayer-skills/plugins/show-me/skills/show-me/SKILL.md",
     "~/.local/share/nvim/lazy/answer-me-with-html/skills/answer-me-with-html/SKILL.md"
   ],
@@ -127,26 +126,12 @@
       "prompts": [],
       "themes": []
     },
-    {
-      "source": "git:github.com/telagod/pi-agent-colony",
-      "extensions": [],
-      "skills": [],
-      "prompts": [
-        "pi-package/prompts/explain.md",
-        "pi-package/prompts/fix.md",
-        "pi-package/prompts/optimize.md",
-        "pi-package/prompts/refactor.md",
-        "pi-package/prompts/test.md"
-      ],
-      "themes": []
-    },
     "npm:@diegopetrucci/pi-fast",
     "git:github.com/monotykamary/pi-neuralwatt-provider",
     "git:github.com/Coral-Bricks-AI/pi-coralbricks-provider",
     "git:github.com/monotykamary/pi-invisible-continue",
     "git:github.com/monotykamary/pi-vision-handoff",
     "git:github.com/patlux/pi-commandcode-provider@0137ace",
-    "npm:pi-provider-kiro",
     "npm:@injaneity/pi-computer-use",
     "git:github.com/qw457812/pi-voice@termux"
   ],

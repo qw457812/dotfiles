@@ -38,8 +38,6 @@ const PROMPT_HIDDEN_SKILLS = [
   ...(IS_TERMUX ? ["web-browser"] : []),
   // https://www.superlogical.com/rex/docs/automate/agent-skill
   ...(!IS_REX ? ["rex"] : []),
-  // https://github.com/badlogic/explainer
-  "explainer",
   // git:github.com/mattpocock/skills
   "pr",
   // git:github.com/anthropics/skills

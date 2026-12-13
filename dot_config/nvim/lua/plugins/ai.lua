@@ -70,12 +70,6 @@ return {
         lazy = true,
         config = function() end,
       },
-      {
-        "earendil-works/explainer",
-        build = "npm install --ignore-scripts",
-        lazy = true,
-        config = function() end,
-      },
       -- private_dot_pi/private_agent/extensions/review.ts
       { "earendil-works/pi-review", lazy = true, config = function() end },
       {
@@ -112,12 +106,6 @@ return {
         config = function() end,
       },
       {
-        "telagod/pi-agent-colony",
-        build = "pi update --extension git:github.com/telagod/pi-agent-colony",
-        lazy = true,
-        config = function() end,
-      },
-      {
         "lajarre/pi-vim",
         -- version = "*",
         -- build = "pi update --extension npm:pi-vim",
@@ -150,19 +138,19 @@ return {
         lazy = true,
         config = function() end,
       },
-      -- Providers that offer Opus models with a coding plan:
-      -- 1. https://kilo.ai/pricing
-      --    - https://github.com/Kilo-Org/kilo-pi-provider
-      --
-      -- 2. https://kiro.dev/docs/models/
-      --    - see also the fork of mikeyobrien/pi-provider-kiro: https://github.com/simonsmh/pi-provider-kiro
-      {
-        "mikeyobrien/pi-provider-kiro",
-        version = "*",
-        build = "pi update --extension npm:pi-provider-kiro",
-        lazy = true,
-        config = function() end,
-      },
+      -- -- Providers that offer Opus models with a coding plan:
+      -- -- 1. https://kilo.ai/pricing
+      -- --    - https://github.com/Kilo-Org/kilo-pi-provider
+      -- --
+      -- -- 2. https://kiro.dev/docs/models/
+      -- --    - see also the fork of mikeyobrien/pi-provider-kiro: https://github.com/simonsmh/pi-provider-kiro
+      -- {
+      --   "mikeyobrien/pi-provider-kiro",
+      --   version = "*",
+      --   build = "pi update --extension npm:pi-provider-kiro",
+      --   lazy = true,
+      --   config = function() end,
+      -- },
       {
         "monotykamary/pi-invisible-continue",
         build = "pi update --extension git:github.com/monotykamary/pi-invisible-continue",
