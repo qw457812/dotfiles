@@ -132,13 +132,6 @@ return {
       --   config = function() end,
       -- },
       {
-        "aliou/pi-guardrails",
-        pin = true,
-        build = "pi update --extension npm:@aliou/pi-guardrails",
-        lazy = true,
-        config = function() end,
-      },
-      {
         "monotykamary/pi-neuralwatt-provider",
         build = "pi update --extension git:github.com/monotykamary/pi-neuralwatt-provider",
         lazy = true,

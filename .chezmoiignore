@@ -109,7 +109,6 @@ AGENTS.local.md
 .pi/agent/extensions/computer-use-lazy.ts
 .pi/agent/extensions/dirty-repo-guard.ts
 .pi/agent/extensions/goal.ts
-.pi/agent/extensions/guardrails.{json,ts}
 .pi/agent/extensions/handoff.ts
 .pi/agent/extensions/himalaya.ts
 .pi/agent/extensions/input-guard.ts

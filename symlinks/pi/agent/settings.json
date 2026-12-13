@@ -141,7 +141,6 @@
       "themes": []
     },
     "npm:@diegopetrucci/pi-fast",
-    "npm:@aliou/pi-guardrails",
     "git:github.com/monotykamary/pi-neuralwatt-provider",
     "git:github.com/Coral-Bricks-AI/pi-coralbricks-provider",
     "git:github.com/monotykamary/pi-invisible-continue",
