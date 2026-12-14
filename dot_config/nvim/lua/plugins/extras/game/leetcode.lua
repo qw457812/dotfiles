@@ -110,24 +110,6 @@ return {
   },
 
   {
-    "nvimdev/dashboard-nvim",
-    optional = true,
-    opts = function(_, opts)
-      local leetcode = {
-        action = "Leet",
-        desc = " LeetCode",
-        icon = " ", -- " ", " "
-        key = "e",
-      }
-
-      leetcode.desc = leetcode.desc .. string.rep(" ", 43 - #leetcode.desc)
-      leetcode.key_format = "  %s"
-
-      table.insert(opts.config.center, 10, leetcode)
-    end,
-  },
-
-  {
     "folke/snacks.nvim",
     optional = true,
     opts = function(_, opts)

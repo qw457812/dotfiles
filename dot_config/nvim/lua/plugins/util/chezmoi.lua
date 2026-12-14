@@ -677,25 +677,4 @@ return {
       })
     end,
   },
-
-  -- {
-  --   "nvimdev/dashboard-nvim",
-  --   optional = true,
-  --   opts = function(_, opts)
-  --     -- replace lazyvim config action
-  --     local config_idx
-  --     for i, button in ipairs(opts.config.center) do
-  --       if button.key == "c" then
-  --         config_idx = i
-  --         button.action = H.pick_config
-  --         break
-  --       end
-  --     end
-  --
-  --     -- add chezmoi button
-  --     local chezmoi = { action = H.pick_chezmoi, desc = " Chezmoi", icon = "󰠦 ", key = ".", key_format = "  %s" }
-  --     chezmoi.desc = chezmoi.desc .. string.rep(" ", 43 - #chezmoi.desc)
-  --     table.insert(opts.config.center, (config_idx or #opts.config.center) + 1, chezmoi)
-  --   end,
-  -- },
 }
