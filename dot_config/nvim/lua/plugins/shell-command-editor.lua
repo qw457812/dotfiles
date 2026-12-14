@@ -163,17 +163,10 @@ return {
         return
       end
       for i = #sources_default, 1, -1 do
-        if
-          vim.list_contains({
-            "lazydev",
-            "dadbod",
-            "avante",
-            "avante_commands",
-            "avante_mentions",
-            "avante_shortcuts",
-            "avante_files",
-          }, sources_default[i])
-        then
+        if vim.list_contains({
+          "lazydev",
+          "dadbod",
+        }, sources_default[i]) then
           table.remove(sources_default, i)
         end
       end

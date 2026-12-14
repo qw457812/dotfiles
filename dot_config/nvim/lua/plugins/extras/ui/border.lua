@@ -227,23 +227,6 @@ return {
   },
 
   {
-    "yetone/avante.nvim",
-    optional = true,
-    ---@module "avante"
-    ---@type avante.Config
-    opts = {
-      windows = {
-        edit = {
-          border = winborder,
-        },
-        ask = {
-          border = winborder,
-        },
-      },
-    },
-  },
-
-  {
     "nvim-neotest/neotest",
     optional = true,
     opts = {
