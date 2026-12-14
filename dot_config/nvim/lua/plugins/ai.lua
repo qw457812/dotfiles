@@ -779,9 +779,6 @@ return {
             },
           },
           zaly = {
-            cmd = { "zaly" },
-            is_proc = "\\<zaly\\>",
-            url = "https://github.com/folke/zaly",
             env = {
               MANPAGER = "col -bx",
               __AI_AGENT = "zaly",

@@ -15,33 +15,29 @@ import type { ExtensionAPI, ExtensionCommandContext, ExtensionContext } from "@o
 type ModelTarget = { provider: string; id: string };
 
 const ALIASES: Record<string, ModelTarget | readonly ModelTarget[]> = {
-	astra: { provider: "openai-codex", id: "gpt-6.2-astra" },
+	astra: { provider: "openai-codex", id: "gpt-6.3-astra" },
 	sol: { provider: "openai-codex", id: "gpt-6.2-sol" },
 	terra: { provider: "openai-codex", id: "gpt-6.1-terra" },
 	luna: { provider: "openai-codex", id: "gpt-6-luna" },
-	glm: [
-		{ provider: "codebuddy", id: "glm-5.3" },
-		{ provider: "commandcode", id: "zai-org/GLM-5.3" },
-		{ provider: "neuralwatt", id: "glm-5.3" },
-	],
 	ds: [
 		{ provider: "neuralwatt", id: "deepseek-v4.1-flash" },
 		{ provider: "codebuddy", id: "deepseek-v4.1-flash" },
 		{ provider: "commandcode", id: "deepseek/deepseek-v4.1-flash" },
 		{ provider: "coralbricks", id: "deepseek-v4.1-flash-fast" },
+		{ provider: "coralbricks", id: "deepseek-v4.1-flash-abliterated-value" },
 	],
-	mimo: [
-		{ provider: "commandcode", id: "xiaomi/mimo-v2.6-pro" },
-		{ provider: "neuralwatt", id: "mimo-v2.6-pro" },
-		{ provider: "xiaomi", id: "mimo-v2.6-pro" },
+	ergo: [
+		{ provider: "commandcode", id: "amazon/ergo-1.0" },
+		{ provider: "coralbricks", id: "amazon-ergo-1.0-value" },
 	],
-	minimax: { provider: "codebuddy", id: "minimax-m4" },
-	kimi: [
-		{ provider: "commandcode", id: "moonshotai/Kimi-K3.1-Pro" },
-		{ provider: "neuralwatt", id: "kimi-k3.1-pro" },
+	ember: [
+		{ provider: "commandcode", id: "meta/muse-ember-1.1:free" },
+		{ provider: "commandcode", id: "meta/muse-ember-1.1" },
 	],
-	ember: { provider: "commandcode", id: "meta/muse-ember" },
-	flex: { provider: "neuralwatt", id: "kimi-k3.1-pro-flex" },
+	minimax: [
+		{ provider: "codebuddy", id: "minimax-m4" },
+		{ provider: "commandcode", id: "minimax/minimax-m4" },
+	],
 };
 
 /** Efforts, least to most intensive; `ThinkingLevel` also carries `off` and `inherit`. */
