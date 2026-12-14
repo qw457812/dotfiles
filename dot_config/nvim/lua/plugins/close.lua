@@ -651,42 +651,6 @@ return {
   },
 
   {
-    "sindrets/diffview.nvim",
-    optional = true,
-    opts = function(_, opts)
-      local actions = require("diffview.actions")
-      LazyVim.extend(opts, "keymaps.view", { { "n", close_key, actions.close, { desc = "Close" } } })
-      LazyVim.extend(opts, "keymaps.file_panel", { { "n", close_key, actions.close, { desc = "Close" } } })
-      LazyVim.extend(
-        opts,
-        "keymaps.file_history_panel",
-        { { "n", close_key, "<cmd>DiffviewClose<CR>", { desc = "Close" } } }
-      )
-    end,
-  },
-
-  {
-    "NeogitOrg/neogit",
-    optional = true,
-    ---@module "neogit"
-    ---@type NeogitConfig
-    opts = {
-      mappings = {
-        commit_editor = {
-          -- [close_key] = "Abort",
-          [close_key] = "Close",
-        },
-        rebase_editor = {
-          [close_key] = "Close",
-        },
-        status = {
-          [close_key] = "Close",
-        },
-      },
-    },
-  },
-
-  {
     "MagicDuck/grug-far.nvim",
     optional = true,
     opts = function()
