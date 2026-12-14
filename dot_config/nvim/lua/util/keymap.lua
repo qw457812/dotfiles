@@ -295,9 +295,6 @@ function M.clear_ui_esc(opts)
     vim.cmd("nohlsearch")
     LazyVim.cmp.actions.snippet_stop()
     something_done = true
-  elseif package.loaded["copilot-lsp.nes"] and vim.b.nes_state then
-    require("copilot-lsp.nes").clear()
-    something_done = true
   elseif package.loaded["sidekick"] and require("sidekick.nes").have() then
     require("sidekick").clear()
     something_done = true

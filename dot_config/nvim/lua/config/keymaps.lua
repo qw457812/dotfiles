@@ -127,7 +127,7 @@ if vim.g.user_distinguish_ctrl_i_tab then
   -- See `:h tui-input`
   map({ "n", "i", "c", "v", "o", "t" }, "<M-i>", "<C-i>", { desc = "<C-i>" })
   -- candidates: "<C-w>w", "za", ">>"
-  safe_map("n", "<tab>", "<C-w>w", { desc = "Next Window", remap = true }) -- copilot-lsp, sidekick.nvim
+  safe_map("n", "<tab>", "<C-w>w", { desc = "Next Window", remap = true }) -- sidekick.nvim
   map("n", "<S-tab>", "<C-w>W", { desc = "Prev Window", remap = true })
 end
 
