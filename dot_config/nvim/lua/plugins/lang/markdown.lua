@@ -2,8 +2,6 @@ if not LazyVim.has_extra("lang.markdown") then
   return {}
 end
 
-local use_image_nvim = false -- use image.nvim instead of snacks image
-local image_cursor_only = false
 local code_conceal = false -- backticks
 
 ---@type LazySpec
@@ -179,45 +177,5 @@ return {
         end,
       })
     end,
-  },
-
-  {
-    "3rd/image.nvim",
-    optional = true,
-    ft = function(_, ft)
-      if use_image_nvim then
-        vim.list_extend(ft, { "markdown" })
-      end
-      return ft
-    end,
-    opts = {
-      integrations = {
-        markdown = {
-          enabled = use_image_nvim,
-          only_render_image_at_cursor = image_cursor_only,
-          clear_in_insert_mode = true,
-          -- download_remote_images = false,
-        },
-      },
-    },
-  },
-
-  {
-    "3rd/diagram.nvim",
-    enabled = false, -- bad performance
-    cond = function()
-      return use_image_nvim and not image_cursor_only and LazyVim.has("image.nvim") and vim.fn.executable("mmdc") == 1
-    end,
-    dependencies = { "3rd/image.nvim" },
-    ft = "markdown",
-    opts = {
-      renderer_options = {
-        mermaid = {
-          background = vim.g.user_transparent_background and "transparent" or nil,
-          theme = "dark",
-          -- scale = 2,
-        },
-      },
-    },
   },
 }
