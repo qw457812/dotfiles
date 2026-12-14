@@ -94,22 +94,4 @@ return {
       })
     end,
   },
-
-  {
-    "lukas-reineke/virt-column.nvim",
-    optional = true,
-    opts = function()
-      local vc = require("virt-column")
-      local conf = require("virt-column.config")
-
-      auto_toggle({
-        get = function(event)
-          return conf.get_config(event.buf).enabled
-        end,
-        set = function(state, event)
-          vc.setup_buffer(event.buf, { enabled = state })
-        end,
-      })
-    end,
-  },
 }
