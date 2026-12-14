@@ -131,7 +131,7 @@ M.linter = {
 --   "lsp_status",
 --   icon = "",
 --   symbols = { done = "" },
---   ignore_lsp = { "null-ls", "copilot", "rime_ls", "harper_ls", "render-markdown" },
+--   ignore_lsp = { "null-ls", "copilot", "harper_ls", "render-markdown" },
 --   color = function()
 --     return { fg = Snacks.util.color(select(2, ft_icon()) or "Special") }
 --   end,
@@ -148,7 +148,7 @@ M.lsp = {
   cond = function()
     local clients = vim.lsp.get_clients({ bufnr = 0 })
     clients = vim.tbl_filter(function(client)
-      local ignored = { "null-ls", "copilot", "rime_ls", "harper_ls", "render-markdown" }
+      local ignored = { "null-ls", "copilot", "harper_ls", "render-markdown" }
       return not vim.list_contains(ignored, client.name)
     end, clients)
     return #clients > 0

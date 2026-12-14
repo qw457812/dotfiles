@@ -47,7 +47,7 @@ return {
               "gk",
               function() return vim.lsp.buf.hover() end,
               desc = "Hover",
-              has = "hover", -- add `has = "hover"` to prevent rime_ls from overwriting `gk` in help pages
+              has = "hover",
               enabled = function() return not LazyVim.has("nvim-ufo") end,
             },
             { "<c-k>", mode = "i", false }, -- <c-k> for cmp navigation
