@@ -158,7 +158,6 @@ return {
       end
     end,
   },
-  -- https://github.com/stevearc/conform.nvim#options
   {
     "stevearc/conform.nvim",
     optional = true,
@@ -168,17 +167,6 @@ return {
       },
     },
   },
-  -- TODO: mypy?
-  -- https://github.com/akthe-at/.dotfiles/blob/49beab5ec32659fba8f3b0c5ca3a6f75cc7a7d8a/nvim/lua/plugins/lint.lua
-  -- https://github.com/fredrikaverpil/dotfiles/blob/be037d3e442b25d356f0bdd18ac2a17c346d71aa/nvim-fredrik/lua/lang/python.lua#L177
-  -- {
-  --   "mfussenegger/nvim-lint",
-  --   opts = {
-  --     linters_by_ft = {
-  --       python = { "ruff" }, -- duplicate diagnostics with Ruff LSP
-  --     },
-  --   },
-  -- },
 
   {
     "linux-cultist/venv-selector.nvim",
@@ -280,8 +268,4 @@ return {
       },
     },
   },
-
-  -- TODO: get the debugpy path from $VIRTUAL_ENV, then fallback to mason?
-  -- https://github.com/fredrikaverpil/dotfiles/blob/be037d3e442b25d356f0bdd18ac2a17c346d71aa/nvim-fredrik/lua/lang/python.lua#L32
-  -- https://github.com/LazyVim/LazyVim/pull/1031#discussion_r1251566896
 }
