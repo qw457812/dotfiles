@@ -1,6 +1,6 @@
 ## Chezmoi
 
-- For a managed target, edit the source returned by `chezmoi source-path <target>`. Get the user's confirmation before tracking an unmanaged target.
+- For a managed target, edit the source returned by `chezmoi source-path <target>`. If the source is encrypted (`*.age`), follow [.agents/skills/chezmoi-edit-encrypted/SKILL.md](.agents/skills/chezmoi-edit-encrypted/SKILL.md) instead. Get the user's confirmation before tracking an unmanaged target.
 - For linked config, edit the backing file (e.g. `symlinks/pi/agent/settings.json`) to change content; edit `symlink_*` to change the destination. To convert a managed plain file to a symlink, follow the [conversion procedure](.agents/skills/chezmoi-symlink/SKILL.md).
 - Pi's `write`/`edit` hook runs `chezmoi apply` for managed source edits and `chezmoi re-add` for managed target edits. After `bash` edits to managed sources, run `chezmoi apply <target>` for each affected target.
 - Check `.chezmoiignore` for repo-only paths. For shared config, check its exclusions and the template branches for macOS, Android (Termux), Fedora Asahi Remix, and Windows.
