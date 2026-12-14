@@ -1,7 +1,11 @@
-// Prints the AA Pareto line for Command Code Go models:
-// Y = Intelligence Index, X = agent cost at Go prices (USD per 1M agent-loop tokens).
+// Prints the AA Pareto frontier for Command Code Go models:
+// Y = Intelligence Index.
+// X = USD per 1M total tokens at Go prices, using Cursor's Spring 2026 agent
+// token mix: 89.9% cache reads, 2.5% cache writes, 7% input, 0.6% output.
+// Limited-time `:free` models are reported in a separate promotional frontier;
+// the sustainable frontier excludes them.
 //
-// Usage: AA_API_KEY=... node pareto-line.mjs [--json] [--include-unscored]
+// Usage: AA_API_KEY=... node pareto-frontier.mjs [--json] [--include-unscored]
 //
 // Sources:
 //   - https://commandcode.ai/docs/plans/go — models list is server-rendered inside
@@ -10,12 +14,21 @@
 //     insufficient quota/401 falls back to the MCP-backed cache in ~/.pi/agent/mcp-auth.json
 //     (nothing to do here; exit with an error instead).
 //
-// X = agentLoopInputPerMTok + 0.25*outputCost — Command Code's own agent-loop input cost
-// (30% new input / 70% cache read) plus the output share at the 800:200 input:output shape.
+// X = 0.899*cacheReadCost + 0.025*cacheWriteCost + 0.07*inputCost + 0.006*outputCost.
+// Token mix: Cursor Developer Habits Report, "Cache-reads dominate token activity",
+// 2026-05-09 row: https://cursor.com/insights/developer-habits
+// Prices come from Command Code Go. Unpriced cache writes use the input rate.
 
 const GO_URL = "https://commandcode.ai/docs/plans/go";
 const AA_URL = "https://artificialanalysis.ai/api/v2/language/models/free";
 const FLAGS = new Set(process.argv.slice(2));
+
+const TOKEN_MIX = {
+  cacheRead: 0.899,
+  cacheWrite: 0.025,
+  input: 0.07,
+  output: 0.006,
+};
 
 function num(value) {
   if (value === null || value === undefined || value === "$undefined") return null;
@@ -24,7 +37,7 @@ function num(value) {
 }
 
 function error(message) {
-  console.error(`pareto-line: ${message}`);
+  console.error(`pareto-frontier: ${message}`);
   process.exit(1);
 }
 
@@ -146,11 +159,11 @@ function matchAA(go, aaModels) {
       aaName: aa?.name ?? null,
       match: how,
       score,
-      agentLoopInputPerMTok: num(g.agentLoopInputPerMTok),
       input: num(g.inputCost),
       output: num(g.outputCost),
       cacheRead: num(g.cacheReadCost),
-      blended: num(g.blendedCostPerMTok),
+      cacheWrite: num(g.cacheWriteCost),
+      performanceV3: aa?.performance_v3 ?? null,
     });
   }
   return rows;
@@ -161,26 +174,49 @@ const { models: goModels, goCount } = parseGoCatalog(goHtml);
 const rows = matchAA(goModels, aa.models);
 
 const scored = rows
-  .filter((r) => r.score !== null && r.agentLoopInputPerMTok !== null)
-  .map((r) => ({
-    ...r,
-    cost: r.agentLoopInputPerMTok + 0.25 * r.output,
-  }))
+  .filter(
+    (r) => r.score !== null && r.input !== null && r.cacheRead !== null && r.output !== null,
+  )
+  .map((r) => {
+    const cacheWrite = r.cacheWrite ?? r.input;
+    return {
+      ...r,
+      cost:
+        TOKEN_MIX.cacheRead * r.cacheRead +
+        TOKEN_MIX.cacheWrite * cacheWrite +
+        TOKEN_MIX.input * r.input +
+        TOKEN_MIX.output * r.output,
+    };
+  })
   .sort((a, b) => a.cost - b.cost || b.score - a.score);
 
-const pareto = [];
-let best = -Infinity;
-for (const r of scored) {
-  if (r.score > best) {
-    pareto.push(r);
-    best = r.score;
+function paretoFrontier(models) {
+  const frontier = [];
+  let best = -Infinity;
+  for (const r of models) {
+    if (r.score > best) {
+      frontier.push(r);
+      best = r.score;
+    }
   }
+  return frontier;
 }
 
-const unverified = scored.filter((r) => {
-  const expected = 0.3 * r.input + 0.7 * r.cacheRead;
-  return Math.abs(expected - r.agentLoopInputPerMTok) > 0.002;
-});
+function frontierEntry(r) {
+  return {
+    id: r.id,
+    name: r.name,
+    aaSlug: r.aaSlug,
+    score: r.score,
+    agentCost: Number(r.cost.toFixed(4)),
+    performanceV3: r.performanceV3,
+  };
+}
+
+const isPromotionalFree = (r) => r.id.endsWith(':free');
+const pareto = paretoFrontier(scored);
+const sustainableScored = scored.filter((r) => !isPromotionalFree(r));
+const sustainablePareto = paretoFrontier(sustainableScored);
 
 const result = {
   date: new Date().toISOString().slice(0, 10),
@@ -191,30 +227,31 @@ const result = {
     aaVersion: aa.version,
     aaScored: scored.length,
   },
-  paretoLine: pareto.map((r) => ({
-    id: r.id,
-    name: r.name,
-    aaSlug: r.aaSlug,
-    score: r.score,
-    agentCost: Number(r.cost.toFixed(4)),
-  })),
+  tokenMix: TOKEN_MIX,
+  tokenMixSource: "Cursor Developer Habits Report, Spring 2026, 2026-05-09",
+  cacheWriteFallback: "input price when unpriced",
+  promotionalFrontier: pareto.map(frontierEntry),
+  sustainableFrontier: sustainablePareto.map(frontierEntry),
+  paretoFrontier: pareto.map(frontierEntry),
   dominated: scored
     .filter((r) => !pareto.includes(r))
-    .map((r) => ({ id: r.id, score: r.score, agentCost: Number(r.cost.toFixed(4)) })),
+    .map(frontierEntry),
   unscored: FLAGS.has("--include-unscored")
     ? rows.filter((r) => r.score === null).map((r) => ({ id: r.id, name: r.name }))
     : undefined,
-  warnings: unverified.length
-    ? [`agentLoopInputPerMTok != 0.3*input+0.7*cacheRead for: ${unverified.map((r) => r.id).join(", ")}`]
-    : [],
 };
+
+function printFrontier(title, frontier) {
+  console.log(title);
+  for (const p of frontier) {
+    console.log(`${p.id}\t${p.score}\t$${p.agentCost.toFixed(4)}/1M`);
+  }
+}
 
 if (FLAGS.has("--json")) {
   console.log(JSON.stringify(result, null, 2));
 } else {
-  console.log(`Pareto line — Command Code Go × AA v${aa.version} (scored ${result.sources.aaScored} of ${goCount} Go models)`);
-  for (const p of result.paretoLine) {
-    console.log(`${p.id}\t${p.score}\t$${p.agentCost.toFixed(3)}/1M`);
-  }
-  if (result.warnings.length) console.warn(`warning: ${result.warnings.join("; ")}`);
+  console.log(`Pareto frontier — Cursor 89.9/2.5/7/0.6 mix at Command Code Go prices (AA v${aa.version}; scored ${result.sources.aaScored} of ${goCount} Go models)`);
+  printFrontier('Promotional (includes limited-time :free):', result.promotionalFrontier);
+  printFrontier('Sustainable (excludes limited-time :free):', result.sustainableFrontier);
 }

@@ -8,7 +8,7 @@ description: Sync local Command Code Go model overrides with the upstream catalo
 
 Sync the local Command Code Go model overrides with the official Go model list and upstream catalog. Reconcile `providers.commandcode.modelOverrides` directly, then apply and validate using the steps below. If nothing changed, report that the overrides are up to date.
 
-Pin: `0137ace` (repo `patlux/pi-commandcode-provider`). Upstream reviewed through `origin/main` at `7d71cc7` (`v0.8.8`, 2026-11-28); re-audit past it with `git -C ~/.local/share/nvim/lazy/pi-commandcode-provider log --oneline 7d71cc7..origin/main` before trusting the audit below.
+Pin: `0137ace` (repo `patlux/pi-commandcode-provider`). Upstream reviewed through `origin/main` at `2840a44` (provider `0.8.9`, `command-code@1.96.1`, 2026-12-13); re-audit past it with `git -C ~/.local/share/nvim/lazy/pi-commandcode-provider log --oneline 2840a44..origin/main` before trusting the audit below.
 
 ## Why the pin holds
 
@@ -24,17 +24,21 @@ Scope is Go-only, so a model outside the Go table gets called out rather than sh
 
 ## Which models are in scope
 
-Six Go models postdate the 1.88.3 snapshot and carry overrides transcribed from upstream 1.93.2 (`a063270`, 2026-11-23) and the Go table read 2026-11-26:
+The overrides cover Go models whose capabilities or prices are missing or incomplete in the pinned 1.88.3 snapshot. Transcribed from upstream `command-code@1.96.1` (`2840a44`, 2026-12-13) and the Go table read 2026-12-14:
 
-`meta/muse-ember`, `Qwen/Qwen4-Max`, `tencent/hy4`, `tencent/hy4-flash`, `thinkingmachines/inkling-2-mini`, `recursive/flint-v1.0:free`.
+- Capabilities and price: `meta/muse-ember`, `Qwen/Qwen4-Max`, `tencent/hy4`, `tencent/hy4-flash`, `thinkingmachines/inkling-2-mini`, `recursive/flint-v1.1:free`, `amazon/ergo-1.0`, `minimax/minimax-m4`, `thinkingmachines/inkling-2-small`, `subquadratic/subq-savant-1.4`, `stealth/crux-alpha:free`, `reflection/beam-contributor:free`.
+- Capabilities only: `xiaomi/mimo-v2.6-pro`, `xiaomi/mimo-v2.6-flash`; the pinned pricing snapshot already has their rates.
+- Price only: `meta/muse-ember-1.1`, `meta/muse-ember-1.1:free`; the upstream capability snapshot does not verify their input or reasoning metadata.
 
-`amazon/ergo-1.0` is on the Go table as of 2026-12-02 and has a price-only override: neither the provider's 1.93.5 catalog nor the command-code 1.93.6 package supplies capability metadata for it. Keep the pinned defaults until an upstream snapshot verifies the capabilities.
+`amazon/ergo-1.0` now takes `reasoning` and `thinkingLevelMap` from 1.96.1. Leave `input` unset because that snapshot does not list image support.
+
+`recursive/flint-v1.0:free` is no longer on Go or in the live catalog; `recursive/flint-v1.1:free` replaces it. `subquadratic/subq-savant-1.4:free` expired on 2026-12-13 and is absent from the live catalog, so it stays unoverridden.
 
 Leave non-Go models unoverridden even when upstream lists their capabilities.
 
-## Pareto line
+## Pareto frontier
 
-When the user asks which Go model to use or what it costs, read [the Pareto line](reference/pareto-line.md).
+When the user asks which Go model to use or what it costs, read [the Pareto frontier](reference/pareto-frontier.md).
 
 ## Adding an override
 
@@ -49,7 +53,7 @@ When the user asks which Go model to use or what it costs, read [the Pareto line
 
 Pi's `ModelOverrideSchema`. `baseUrl` and `apiKey` stay undeclared: the extension owns the catalog and credentials. `baseUrl`, `api`, and routing are not overridable here at all.
 
-- `cost` — display only, never the bill. Every new Go model needs it because the pinned pricing snapshot predates them.
+- `cost` — display only, never the bill. Add it when the pinned pricing snapshot lacks the model or its rates changed; capability-only updates can omit it.
 - `input`, `reasoning` — only where the cited upstream snapshot verifies them.
 - `thinkingLevelMap` — pi levels, `off` … `max`. `max` and `xhigh` count as supported only when the key is present; every other level counts as supported unless set to `null`. Omit `off`: the generate transport maps it to "no reasoning".
 - Those four reach the generate transport: `src/core.ts` reads `model.reasoning`, `model.input`, `model.thinkingLevelMap` and `model.cost`. The rest of pi's override fields are inert here, so leave them out rather than guessing.
@@ -76,6 +80,6 @@ An override fixes pi's model metadata, not the extension's own diagnostics: `/co
 
 ## Guardrails
 
-- The pin lives in five places, not two: `dot_config/nvim/lua/plugins/ai.lua` (`commit` and the `build` string), `symlinks/pi/agent/settings.json` (the `packages` entry and the `extensionChangelogVersions` key), and `symlinks/nvim/{macos,termux,fedora-asahi}/lazy-lock.json`. Today only macos sits at `0137ace`; termux (`4a64c88`) and fedora-asahi (`d3a7d88`) lag on older snapshots that still carry the fallback. Check the host you are on before assuming anything above.
+- The pin lives in more than two places: `dot_config/nvim/lua/plugins/ai.lua` (`commit` and the `build` string), `symlinks/pi/agent/settings.json` (the `packages` entry and the `extensionChangelogVersions` key), and every `symlinks/nvim/*/lazy-lock.json` that contains the plugin (currently macos, termux, fedora-asahi, windows, and wsl-arch). All five lockfiles currently point at `0137ace`; check the host you are on before assuming anything above.
 - The pin is dead once `src/transport.ts` loses `upgrade_required`/`generate`, whatever the version string claims.
 - Keys live in the agent's credential store. `models.json` holds `$ENV` templates for other providers, and for commandcode not even those.
