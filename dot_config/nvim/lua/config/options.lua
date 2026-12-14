@@ -90,7 +90,7 @@ vim.g.user_lua_lsp = "emmylua_ls" ---@type "lua_ls" | "emmylua_ls"
 -- https://github.com/ahmedkhalf/project.nvim/blob/8c6bad7d22eef1b71144b401c9f74ed01526a4fb/lua/project_nvim/config.lua#L17
 -- https://github.com/yetone/avante.nvim/commit/f70c4b8
 vim.g.root_spec = { { ".nvim.lua", ".lazy.lua" }, { ".git", ".svn" }, "lsp", { "lua" }, "cwd" }
-vim.g.root_lsp_ignore = vim.list_extend(vim.g.root_lsp_ignore or {}, { "copilot_ls", "harper_ls" })
+vim.g.root_lsp_ignore = vim.list_extend(vim.g.root_lsp_ignore or {}, { "copilot_ls" })
 vim.g.deprecation_warnings = true
 vim.g.trouble_lualine = false
 vim.g.lazyvim_blink_main = true
