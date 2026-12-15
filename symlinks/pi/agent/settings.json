@@ -28,6 +28,7 @@
     "openai-codex/gpt-6.2-sol",
     "openai-codex/gpt-6.1-terra",
     "openai-codex/gpt-6-luna",
+    "commandcode/meta/muse-ember-1.1",
     "neuralwatt/deepseek-v4.1-flash",
     "codebuddy/minimax-m4",
     "jev/auto"

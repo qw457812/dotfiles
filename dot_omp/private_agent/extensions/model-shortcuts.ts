@@ -11,34 +11,14 @@ import type { Effort, Model } from "@oh-my-pi/pi-ai";
 import { ThinkingLevel } from "@oh-my-pi/pi-agent-core";
 import type { AutocompleteItem } from "@oh-my-pi/pi-coding-agent/autocomplete/autocomplete";
 import type { ExtensionAPI, ExtensionCommandContext, ExtensionContext } from "@oh-my-pi/pi-coding-agent";
+import { readFileSync } from "node:fs";
+import { homedir } from "node:os";
+import { join } from "node:path";
 
 type ModelTarget = { provider: string; id: string };
 
-const ALIASES: Record<string, ModelTarget | readonly ModelTarget[]> = {
-	astra: { provider: "openai-codex", id: "gpt-6.3-astra" },
-	sol: { provider: "openai-codex", id: "gpt-6.2-sol" },
-	terra: { provider: "openai-codex", id: "gpt-6.1-terra" },
-	luna: { provider: "openai-codex", id: "gpt-6-luna" },
-	ds: [
-		{ provider: "neuralwatt", id: "deepseek-v4.1-flash" },
-		{ provider: "codebuddy", id: "deepseek-v4.1-flash" },
-		{ provider: "commandcode", id: "deepseek/deepseek-v4.1-flash" },
-		{ provider: "coralbricks", id: "deepseek-v4.1-flash-fast" },
-		{ provider: "coralbricks", id: "deepseek-v4.1-flash-abliterated-value" },
-	],
-	ergo: [
-		{ provider: "commandcode", id: "amazon/ergo-1.0" },
-		{ provider: "coralbricks", id: "amazon-ergo-1.0-value" },
-	],
-	ember: [
-		{ provider: "commandcode", id: "meta/muse-ember-1.1:free" },
-		{ provider: "commandcode", id: "meta/muse-ember-1.1" },
-	],
-	minimax: [
-		{ provider: "codebuddy", id: "minimax-m4" },
-		{ provider: "commandcode", id: "minimax/minimax-m4" },
-	],
-};
+const ALIASES_PATH = join(homedir(), ".pi", "agent", "extensions", "model-shortcuts.json");
+const ALIASES: Record<string, ModelTarget | readonly ModelTarget[]> = JSON.parse(readFileSync(ALIASES_PATH, "utf8"));
 
 /** Efforts, least to most intensive; `ThinkingLevel` also carries `off` and `inherit`. */
 const EFFORT_LEVELS: readonly Effort[] = [

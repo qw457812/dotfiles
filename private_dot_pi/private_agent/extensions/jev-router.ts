@@ -30,8 +30,8 @@ interface RouteTarget {
 }
 
 const ROUTES = {
-	complex: { provider: "openai-codex", model: "gpt-6.2-sol", thinkingLevel: "medium" },
-	standard: { provider: "openai-codex", model: "gpt-6.2-sol", thinkingLevel: "low" },
+	complex: { provider: "openai-codex", model: "gpt-6.3-astra", thinkingLevel: "medium" },
+	standard: { provider: "openai-codex", model: "gpt-6.2-sol", thinkingLevel: "medium" },
 	implementation: { provider: "openai-codex", model: "gpt-6.2-sol", thinkingLevel: "low" },
 } satisfies Record<string, RouteTarget>;
 
