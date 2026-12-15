@@ -46,45 +46,8 @@ M.claude = {
         ANTHROPIC_DEFAULT_HAIKU_MODEL = "glm-4.7",
         ANTHROPIC_MODEL = "glm-5.3", -- to disable 1M `context_window_size`
       },
-      -- https://app.fireworks.ai/fire-pass
-      firepass = {
-        ANTHROPIC_BASE_URL = "https://api.fireworks.ai/inference",
-        ANTHROPIC_AUTH_TOKEN = vim.env.FIREPASS_API_KEY,
-        ANTHROPIC_DEFAULT_OPUS_MODEL = "accounts/fireworks/routers/kimi-k2p6-turbo",
-        ANTHROPIC_DEFAULT_SONNET_MODEL = "accounts/fireworks/routers/kimi-k2p6-turbo",
-        ANTHROPIC_DEFAULT_HAIKU_MODEL = "accounts/fireworks/routers/kimi-k2p6-turbo",
-        ANTHROPIC_MODEL = "accounts/fireworks/routers/kimi-k2p6-turbo",
-        -- CLAUDE_CODE_DISABLE_EXPERIMENTAL_BETAS = "1",
-      },
-      -- https://www.kimi.com/membership/subscription
-      kimi = {
-        ANTHROPIC_BASE_URL = "https://api.kimi.com/coding/",
-        ANTHROPIC_AUTH_TOKEN = vim.env.KIMI_API_KEY,
-      },
     },
     payg = {
-      -- https://openrouter.ai/docs/guides/guides/claude-code-integration
-      openrouter = {
-        ANTHROPIC_BASE_URL = "https://openrouter.ai/api",
-        ANTHROPIC_AUTH_TOKEN = vim.env.CC_OPENROUTER_API_KEY,
-        ANTHROPIC_API_KEY = "",
-      },
-      kimi = {
-        ANTHROPIC_BASE_URL = "https://api.moonshot.cn/anthropic",
-        ANTHROPIC_AUTH_TOKEN = vim.env.MOONSHOT_API_KEY,
-        ANTHROPIC_DEFAULT_OPUS_MODEL = "kimi-k2-thinking-turbo",
-        ANTHROPIC_DEFAULT_SONNET_MODEL = "kimi-k2-thinking-turbo",
-        ANTHROPIC_DEFAULT_HAIKU_MODEL = "kimi-k2-thinking-turbo",
-      },
-      minimax = {
-        ANTHROPIC_BASE_URL = "https://api.minimax.io/anthropic",
-        ANTHROPIC_AUTH_TOKEN = vim.env.MINIMAX_API_KEY,
-        API_TIMEOUT_MS = "3000000",
-        ANTHROPIC_SMALL_FAST_MODEL = "MiniMax-M2.1",
-        ANTHROPIC_DEFAULT_SONNET_MODEL = "MiniMax-M2.1",
-        ANTHROPIC_DEFAULT_OPUS_MODEL = "MiniMax-M2.1",
-        ANTHROPIC_DEFAULT_HAIKU_MODEL = "MiniMax-M2.1",
-      },
       -- https://platform.deepseek.com/usage
       deepseek = {
         ANTHROPIC_BASE_URL = "https://api.deepseek.com/anthropic",
@@ -106,7 +69,6 @@ M.claude = {
     },
   },
 }
-M.claude.provider.payg.glm = M.claude.provider.plan.glm
 -- Fix envs for `LazyVim.opts("sidekick.nvim").cli.mux.enabled` (tmux)
 for _, tier in pairs(M.claude.provider) do
   for _, p in pairs(tier) do

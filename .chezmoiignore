@@ -35,11 +35,9 @@ AGENTS.local.md
 .qutebrowser/
 
 .claude/
-.claude-code-router/
 .codebuddy/
 .codex/
 .commandcode/
-.gemini/
 .omp/
 
 .config/.copilot/

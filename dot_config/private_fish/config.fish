@@ -39,7 +39,6 @@ end
 # set -x MANROFFOPT -c
 set -x EZA_MIN_LUMINANCE 50
 set -x BOB_CONFIG "$XDG_CONFIG_HOME/bob/config.json"
-# type -q brew; and set -x DYLD_LIBRARY_PATH (brew --prefix)/opt/librime/lib # https://github.com/wlh320/rime-ls#macos
 set -x RIPGREP_CONFIG_PATH $HOME/.ripgreprc
 test -f $HOME/.cache/nvim/lazygit-theme.yml; and set -x LG_CONFIG_FILE $HOME/.config/lazygit/config.yml,$HOME/.cache/nvim/lazygit-theme.yml
 # set -x PI_WEBSEARCH_PROVIDER exa # https://github.com/qw457812/dotfiles/blob/4266930f4dd066876d33652c7be2771f0c759560/private_dot_pi/private_agent/extensions/websearch/index.ts#L71-L72
@@ -302,8 +301,6 @@ if type -q claude
     set -l ccusage (type -q bunx; and echo "bunx ccusage@latest"; or echo "npx -y ccusage@latest")
     abbr ccu "$ccusage"
     abbr ccum "$ccusage daily --breakdown"
-    abbr cchistory "npx -y cchistory"
-    # type -q ccr; and abbr ccr "ccr code" # https://github.com/musistudio/claude-code-router
 end
 if type -q codex
     # codex completion fish >~/.config/fish/completions/codex.fish
