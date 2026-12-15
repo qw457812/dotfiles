@@ -8,30 +8,28 @@
 input=$(cat)
 # echo "$input" >/tmp/statusline_debug.json
 
-# shorter statusline within nvim or termux
-if [ "$__IS_CLAUDECODE_NVIM" = "1" ] || [ -n "$TERMUX_VERSION" ]; then
-  COLOR_RED=$(printf '\033[31m')
-  COLOR_GREEN=$(printf '\033[32m')
-  COLOR_YELLOW=$(printf '\033[33m')
-  COLOR_BLUE=$(printf '\033[34m')
-  COLOR_CYAN=$(printf '\033[36m')
-  COLOR_TEAL=$(printf '\033[38;5;73m')
-  # COLOR_GOLD=$(printf '\033[38;5;136m')
-  COLOR_ORANGE=$(printf '\033[38;5;209m')
-  COLOR_MAGENTA=$(printf '\033[38;5;213m')
-  COLOR_SEAFOAM=$(printf '\033[38;5;107m')
-  COLOR_SKY=$(printf '\033[38;5;81m')
-  COLOR_AQUAMARINE=$(printf '\033[38;5;122m')
-  COLOR_BRONZE=$(printf '\033[38;5;130m')
-  COLOR_LAVENDER=$(printf '\033[38;5;147m')
-  COLOR_GRAY=$(printf '\033[38;5;248m')
-  COLOR_MAUVE=$(printf '\033[38;5;96m')
-  # COLOR_STEEL=$(printf '\033[38;5;67m')
-  # COLOR_CERULEAN=$(printf '\033[38;5;74m')
-  COLOR_RESET=$(printf '\033[0m')
+COLOR_RED=$(printf '\033[31m')
+COLOR_GREEN=$(printf '\033[32m')
+COLOR_YELLOW=$(printf '\033[33m')
+COLOR_BLUE=$(printf '\033[34m')
+COLOR_CYAN=$(printf '\033[36m')
+COLOR_TEAL=$(printf '\033[38;5;73m')
+# COLOR_GOLD=$(printf '\033[38;5;136m')
+COLOR_ORANGE=$(printf '\033[38;5;209m')
+COLOR_MAGENTA=$(printf '\033[38;5;213m')
+COLOR_SEAFOAM=$(printf '\033[38;5;107m')
+COLOR_SKY=$(printf '\033[38;5;81m')
+COLOR_AQUAMARINE=$(printf '\033[38;5;122m')
+COLOR_BRONZE=$(printf '\033[38;5;130m')
+COLOR_LAVENDER=$(printf '\033[38;5;147m')
+COLOR_GRAY=$(printf '\033[38;5;248m')
+COLOR_MAUVE=$(printf '\033[38;5;96m')
+# COLOR_STEEL=$(printf '\033[38;5;67m')
+# COLOR_CERULEAN=$(printf '\033[38;5;74m')
+COLOR_RESET=$(printf '\033[0m')
 
-  format_ms() {
-    echo "$1" | awk '{
+format_ms() {
+  echo "$1" | awk '{
       s = int($1/1000)
       if (s < 1) {
         printf "<1s"
@@ -58,144 +56,140 @@ if [ "$__IS_CLAUDECODE_NVIM" = "1" ] || [ -n "$TERMUX_VERSION" ]; then
         }
       }
     }'
-  }
+}
 
-  # Format number: show as integer if whole number, otherwise show decimals
-  # Usage: format_num <value> [fraction_digits=1]
-  format_num() {
-    awk -v v="$1" -v d="${2:-1}" 'BEGIN {
+# Format number: show as integer if whole number, otherwise show decimals
+# Usage: format_num <value> [fraction_digits=1]
+format_num() {
+  awk -v v="$1" -v d="${2:-1}" 'BEGIN {
       if (v == int(v)) printf "%d", v
       else printf "%.*f", d, v
     }'
-  }
+}
 
-  base_url="$ANTHROPIC_BASE_URL"
-  context_window_size=$(echo "$input" | jq -r '.context_window.context_window_size // 200000')
-  transcript_path=$(echo "$input" | jq -r '.transcript_path // ""')
-  # cwd=$(echo "$input" | jq -r '.workspace.current_dir // .cwd')
+base_url="$ANTHROPIC_BASE_URL"
+context_window_size=$(echo "$input" | jq -r '.context_window.context_window_size // 200000')
+transcript_path=$(echo "$input" | jq -r '.transcript_path // ""')
+# cwd=$(echo "$input" | jq -r '.workspace.current_dir // .cwd')
 
-  # vim mode
-  vim_mode=$(echo "$input" | jq -r '.vim.mode // ""')
-  case "$vim_mode" in
-  INSERT) vim_mode_display="${COLOR_AQUAMARINE}I${COLOR_RESET}" ;;
-  NORMAL) vim_mode_display="${COLOR_SKY}N${COLOR_RESET}" ;;
-  *) vim_mode_display=$([ -n "$vim_mode" ] && echo "${vim_mode}") ;;
-  esac
+# vim mode
+vim_mode=$(echo "$input" | jq -r '.vim.mode // ""')
+case "$vim_mode" in
+INSERT) vim_mode_display="${COLOR_AQUAMARINE}I${COLOR_RESET}" ;;
+NORMAL) vim_mode_display="${COLOR_SKY}N${COLOR_RESET}" ;;
+*) vim_mode_display=$([ -n "$vim_mode" ] && echo "${vim_mode}") ;;
+esac
 
-  # model
-  model=""
-  if [ -n "$base_url" ]; then
-    model=$(cat "$transcript_path" 2>/dev/null | jq -r 'select(.type == "assistant") | .message.model // empty' | tail -1) # z.ai
-  fi
-  model=${model:-$(echo "$input" | jq -r '.model.display_name // .model.id // empty')}
-  case "$base_url" in *api.synthetic.new* | *api.fireworks.ai* | *localhost*) model=${model##*/} ;; esac
-  model_display=$([ -n "$model" ] && echo "${COLOR_LAVENDER}${model}${COLOR_RESET}")
+# model
+model=""
+if [ -n "$base_url" ]; then
+  model=$(cat "$transcript_path" 2>/dev/null | jq -r 'select(.type == "assistant") | .message.model // empty' | tail -1) # z.ai
+fi
+model=${model:-$(echo "$input" | jq -r '.model.display_name // .model.id // empty')}
+case "$base_url" in *api.synthetic.new* | *api.fireworks.ai* | *localhost*) model=${model##*/} ;; esac
+model_display=$([ -n "$model" ] && echo "${COLOR_LAVENDER}${model}${COLOR_RESET}")
 
-  # tokens and context usage
-  if [ -n "$CODEBUDDY_INTERNET_ENVIRONMENT" ]; then
-    total_tokens=$(echo "$input" | jq -r '.context_window.current_usage | (.input_tokens // 0) + (.output_tokens // 0)')
-    context_used_pct=$(echo "$input" | jq -r '.context_window.used_percentage // 0')
-  else
-    total_tokens=$(echo "$input" | jq -r '.context_window.current_usage | (.input_tokens // 0) + (.output_tokens // 0) + (.cache_creation_input_tokens // 0) + (.cache_read_input_tokens // 0)')
-    context_used_pct=$(echo "$total_tokens" | awk -v s="$context_window_size" '{print $1*100/s}')
-  fi
-  total_tokens_display="${COLOR_BLUE}$(format_num "$(echo "$total_tokens" | awk '{print $1/1000}')")k${COLOR_RESET}"
-  context_percentage_display="${COLOR_CYAN}$(format_num "$context_used_pct")%${COLOR_RESET}"
+# tokens and context usage
+if [ -n "$CODEBUDDY_INTERNET_ENVIRONMENT" ]; then
+  total_tokens=$(echo "$input" | jq -r '.context_window.current_usage | (.input_tokens // 0) + (.output_tokens // 0)')
+  context_used_pct=$(echo "$input" | jq -r '.context_window.used_percentage // 0')
+else
+  total_tokens=$(echo "$input" | jq -r '.context_window.current_usage | (.input_tokens // 0) + (.output_tokens // 0) + (.cache_creation_input_tokens // 0) + (.cache_read_input_tokens // 0)')
+  context_used_pct=$(echo "$total_tokens" | awk -v s="$context_window_size" '{print $1*100/s}')
+fi
+total_tokens_display="${COLOR_BLUE}$(format_num "$(echo "$total_tokens" | awk '{print $1/1000}')")k${COLOR_RESET}"
+context_percentage_display="${COLOR_CYAN}$(format_num "$context_used_pct")%${COLOR_RESET}"
 
-  # TPS
-  output_tokens=$(echo "$input" | jq -r '.context_window.total_output_tokens // 0')
-  api_duration_ms=$(echo "$input" | jq -r '.cost.total_api_duration_ms // 0')
-  tps_display=""
-  if [ "$api_duration_ms" -gt 0 ] 2>/dev/null; then
-    tps=$(echo "$output_tokens $api_duration_ms" | awk '{printf "%.1f", $1 / ($2 / 1000)}')
-    tps_display="${COLOR_SEAFOAM} ${tps}${COLOR_RESET}"
-  fi
-
-  # # session cost
-  # session_cost=$(echo "$input" | jq -r '.cost.total_cost_usd // 0')
-  # session_cost_display="${COLOR_GOLD}$(printf "\$%.2f" "$session_cost")${COLOR_RESET}"
-
-  # synthetic quota (only for synthetic)
-  syn_quota=$("$HOME/.claude/statusline/get-synthetic-quota.sh")
-  syn_quota_display=""
-  if echo "$syn_quota" | jq -e . >/dev/null 2>&1; then
-    syn_5h_used=$(format_num "$(echo "$syn_quota" | jq -r '.five_hour.used // 0')")
-    syn_5h_limit=$(echo "$syn_quota" | jq -r '.five_hour.limit // 0')
-    syn_5h_regen_ms=$(echo "$syn_quota" | jq -r '.five_hour.regen_remaining_ms // 0')
-    syn_5h_display="${COLOR_MAGENTA}${syn_5h_used}${COLOR_MAUVE}/${syn_5h_limit}/$(format_ms "$syn_5h_regen_ms")${COLOR_RESET}"
-
-    syn_weekly_used_pct=$(echo "$syn_quota" | jq -r '.weekly.used_pct // 0')
-    syn_weekly_regen_ms=$(echo "$syn_quota" | jq -r '.weekly.regen_remaining_ms // 0')
-    syn_weekly_display="${COLOR_MAGENTA}$(format_num "$syn_weekly_used_pct")%${COLOR_MAUVE}/$(format_ms "$syn_weekly_regen_ms")${COLOR_RESET}"
-
-    syn_quota_display="${syn_5h_display} ${syn_weekly_display}"
-  fi
-
-  # glm quota (only for ZAI/ZHIPU)
-  glm_quota=$("$HOME/.claude/statusline/get-glm-quota.sh")
-  glm_quota_display=""
-  if echo "$glm_quota" | jq -e . >/dev/null 2>&1; then
-    glm_tokens_display=$(
-      echo "$glm_quota" | jq -r '.tokens[] | "\(.used_pct) \(.reset_remaining_ms)"' |
-        while read -r pct ms; do
-          printf '%s%s%%%s%s/%s%s ' \
-            "$COLOR_ORANGE" "$pct" "$COLOR_RESET" \
-            "$COLOR_BRONZE" "$(format_ms "$ms")" "$COLOR_RESET"
-        done | xargs
-    )
-    glm_mcp=$(echo "$glm_quota" | jq -r '.mcp.used_pct // 0')
-    if [ "$glm_mcp" != "0" ]; then
-      glm_quota_display="$glm_tokens_display ${COLOR_YELLOW}${glm_mcp}%${COLOR_RESET}"
-    else
-      glm_quota_display="$glm_tokens_display"
-    fi
-  fi
-
-  # codebuddy quota (only when running inside CodeBuddy Code, which re-uses this statusline)
-  codebuddy_quota_display=""
-  codebuddy_quota=$("$HOME/.claude/statusline/get-codebuddy-quota.sh")
-  if echo "$codebuddy_quota" | jq -e . >/dev/null 2>&1; then
-    cb_used=$(echo "$codebuddy_quota" | jq -r '.used // 0')
-    cb_limit=$(echo "$codebuddy_quota" | jq -r '.limit // 0')
-    cb_reset_ms=$(echo "$codebuddy_quota" | jq -r '.reset_remaining_ms // 0')
-    codebuddy_quota_display="${COLOR_MAGENTA}$(format_num "$cb_used")${COLOR_MAUVE}/$(format_num "$cb_limit")/$(format_ms "$cb_reset_ms")${COLOR_RESET}"
-  fi
-
-  # version
-  version=$(echo "$input" | jq -r '.version // ""')
-  version_display=$([ -n "$version" ] && echo "${COLOR_GRAY}v${version}${COLOR_RESET}")
-
-  # session duration
-  session_duration=$(format_ms "$(echo "$input" | jq -r '.cost.total_duration_ms // 0')")
-  session_duration_display=$([ -n "$session_duration" ] && echo "${COLOR_TEAL}${session_duration}${COLOR_RESET}")
-
-  # changes: lines changed (for nvim) or starship git status (for termux)
-  if [ "$__IS_CLAUDECODE_NVIM" = "1" ]; then
-    lines_added=$(echo "$input" | jq -r '.cost.total_lines_added // 0')
-    lines_removed=$(echo "$input" | jq -r '.cost.total_lines_removed // 0')
-    # hidden if no changes
-    changes_display=""
-    [ "$lines_added" -gt 0 ] && changes_display="${COLOR_GREEN}+${lines_added}${COLOR_RESET}"
-    [ "$lines_removed" -gt 0 ] && changes_display="${changes_display}${changes_display:+ }${COLOR_RED}-${lines_removed}${COLOR_RESET}"
-  else
-    # https://github.com/Rolv-Apneseth/starship.yazi/blob/a63550b2f91f0553cc545fd8081a03810bc41bc0/main.lua#L111-L126
-    changes_display=$(STARSHIP_CONFIG="$HOME/.config/starship-statusline.toml" STARSHIP_SHELL="" starship prompt | tr -d '\n')
-  fi
-
-  # empty segments are skipped by xargs
-  printf '%s\n' \
-    "$vim_mode_display" \
-    "$model_display" \
-    "$total_tokens_display" \
-    "$context_percentage_display" \
-    "$tps_display" \
-    "$syn_quota_display" \
-    "$glm_quota_display" \
-    "$codebuddy_quota_display" \
-    "$version_display" \
-    "$session_duration_display" \
-    "$changes_display" | xargs
-  exit 0
+# TPS
+output_tokens=$(echo "$input" | jq -r '.context_window.total_output_tokens // 0')
+api_duration_ms=$(echo "$input" | jq -r '.cost.total_api_duration_ms // 0')
+tps_display=""
+if [ "$api_duration_ms" -gt 0 ] 2>/dev/null; then
+  tps=$(echo "$output_tokens $api_duration_ms" | awk '{printf "%.1f", $1 / ($2 / 1000)}')
+  tps_display="${COLOR_SEAFOAM} ${tps}${COLOR_RESET}"
 fi
 
-echo "$input" | $(command -v bunx >/dev/null 2>&1 && echo "bunx" || echo "npx -y") ccstatusline@latest
+# # session cost
+# session_cost=$(echo "$input" | jq -r '.cost.total_cost_usd // 0')
+# session_cost_display="${COLOR_GOLD}$(printf "\$%.2f" "$session_cost")${COLOR_RESET}"
+
+# synthetic quota (only for synthetic)
+syn_quota=$("$HOME/.claude/statusline/get-synthetic-quota.sh")
+syn_quota_display=""
+if echo "$syn_quota" | jq -e . >/dev/null 2>&1; then
+  syn_5h_used=$(format_num "$(echo "$syn_quota" | jq -r '.five_hour.used // 0')")
+  syn_5h_limit=$(echo "$syn_quota" | jq -r '.five_hour.limit // 0')
+  syn_5h_regen_ms=$(echo "$syn_quota" | jq -r '.five_hour.regen_remaining_ms // 0')
+  syn_5h_display="${COLOR_MAGENTA}${syn_5h_used}${COLOR_MAUVE}/${syn_5h_limit}/$(format_ms "$syn_5h_regen_ms")${COLOR_RESET}"
+
+  syn_weekly_used_pct=$(echo "$syn_quota" | jq -r '.weekly.used_pct // 0')
+  syn_weekly_regen_ms=$(echo "$syn_quota" | jq -r '.weekly.regen_remaining_ms // 0')
+  syn_weekly_display="${COLOR_MAGENTA}$(format_num "$syn_weekly_used_pct")%${COLOR_MAUVE}/$(format_ms "$syn_weekly_regen_ms")${COLOR_RESET}"
+
+  syn_quota_display="${syn_5h_display} ${syn_weekly_display}"
+fi
+
+# glm quota (only for ZAI/ZHIPU)
+glm_quota=$("$HOME/.claude/statusline/get-glm-quota.sh")
+glm_quota_display=""
+if echo "$glm_quota" | jq -e . >/dev/null 2>&1; then
+  glm_tokens_display=$(
+    echo "$glm_quota" | jq -r '.tokens[] | "\(.used_pct) \(.reset_remaining_ms)"' |
+      while read -r pct ms; do
+        printf '%s%s%%%s%s/%s%s ' \
+          "$COLOR_ORANGE" "$pct" "$COLOR_RESET" \
+          "$COLOR_BRONZE" "$(format_ms "$ms")" "$COLOR_RESET"
+      done | xargs
+  )
+  glm_mcp=$(echo "$glm_quota" | jq -r '.mcp.used_pct // 0')
+  if [ "$glm_mcp" != "0" ]; then
+    glm_quota_display="$glm_tokens_display ${COLOR_YELLOW}${glm_mcp}%${COLOR_RESET}"
+  else
+    glm_quota_display="$glm_tokens_display"
+  fi
+fi
+
+# codebuddy quota (only when running inside CodeBuddy Code, which re-uses this statusline)
+codebuddy_quota_display=""
+codebuddy_quota=$("$HOME/.claude/statusline/get-codebuddy-quota.sh")
+if echo "$codebuddy_quota" | jq -e . >/dev/null 2>&1; then
+  cb_used=$(echo "$codebuddy_quota" | jq -r '.used // 0')
+  cb_limit=$(echo "$codebuddy_quota" | jq -r '.limit // 0')
+  cb_reset_ms=$(echo "$codebuddy_quota" | jq -r '.reset_remaining_ms // 0')
+  codebuddy_quota_display="${COLOR_MAGENTA}$(format_num "$cb_used")${COLOR_MAUVE}/$(format_num "$cb_limit")/$(format_ms "$cb_reset_ms")${COLOR_RESET}"
+fi
+
+# version
+version=$(echo "$input" | jq -r '.version // ""')
+version_display=$([ -n "$version" ] && echo "${COLOR_GRAY}v${version}${COLOR_RESET}")
+
+# session duration
+session_duration=$(format_ms "$(echo "$input" | jq -r '.cost.total_duration_ms // 0')")
+session_duration_display=$([ -n "$session_duration" ] && echo "${COLOR_TEAL}${session_duration}${COLOR_RESET}")
+
+# changes: lines changed (for nvim) or starship git status (for termux)
+if [ "$__IS_CLAUDECODE_NVIM" = "1" ]; then
+  lines_added=$(echo "$input" | jq -r '.cost.total_lines_added // 0')
+  lines_removed=$(echo "$input" | jq -r '.cost.total_lines_removed // 0')
+  # hidden if no changes
+  changes_display=""
+  [ "$lines_added" -gt 0 ] && changes_display="${COLOR_GREEN}+${lines_added}${COLOR_RESET}"
+  [ "$lines_removed" -gt 0 ] && changes_display="${changes_display}${changes_display:+ }${COLOR_RED}-${lines_removed}${COLOR_RESET}"
+else
+  # https://github.com/Rolv-Apneseth/starship.yazi/blob/a63550b2f91f0553cc545fd8081a03810bc41bc0/main.lua#L111-L126
+  changes_display=$(STARSHIP_CONFIG="$HOME/.config/starship-statusline.toml" STARSHIP_SHELL="" starship prompt | tr -d '\n')
+fi
+
+# empty segments are skipped by xargs
+printf '%s\n' \
+  "$vim_mode_display" \
+  "$model_display" \
+  "$total_tokens_display" \
+  "$context_percentage_display" \
+  "$tps_display" \
+  "$syn_quota_display" \
+  "$glm_quota_display" \
+  "$codebuddy_quota_display" \
+  "$version_display" \
+  "$session_duration_display" \
+  "$changes_display" | xargs

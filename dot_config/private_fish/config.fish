@@ -297,7 +297,6 @@ if type -q claude
     abbr clt claude_temp
     abbr clc "claude --continue"
     abbr clr "claude --resume"
-    abbr ccstl (type -q bunx; and echo "bunx ccstatusline@latest"; or echo "npx -y ccstatusline@latest")
     set -l ccusage (type -q bunx; and echo "bunx ccusage@latest"; or echo "npx -y ccusage@latest")
     abbr ccu "$ccusage"
     abbr ccum "$ccusage daily --breakdown"
