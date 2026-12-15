@@ -57,14 +57,12 @@ AGENTS.local.md
 .config/kitty/
 .config/lazygit/
 .config/lesskey/
-.config/lf/
 .config/litecli/
 .config/litellm/
 .config/neovide/
 .config/opencode/
 .config/pgcli/
 .config/ponytail/
-.config/ranger/
 .config/rex/
 .config/s/
 .config/systemd/
