@@ -1,20 +1,28 @@
 ---
 name: sync-commandcode-go-models
 disable-model-invocation: true
-description: Sync local Command Code Go model overrides with the upstream catalog.
+description: Sync local Command Code Go model overrides with the Go table and upstream catalog, then refresh the Pareto frontier snapshot.
 ---
 
 # Sync Command Code Go models
 
-Sync the local Command Code Go model overrides with the official Go model list and upstream catalog. Reconcile `providers.commandcode.modelOverrides` directly, then apply and validate using the steps below. If nothing changed, report that the overrides are up to date.
+Sync the local Command Code Go model overrides with the official Go model list and upstream catalog, then refresh the Pareto frontier. Reconcile `providers.commandcode.modelOverrides` directly, then apply and validate using the steps below. If nothing changed, report that the overrides are up to date.
 
-Pin: `0137ace` (repo `patlux/pi-commandcode-provider`). Upstream reviewed through `origin/main` at `2840a44` (provider `0.8.9`, `command-code@1.96.1`, 2026-12-13); re-audit past it with `git -C ~/.local/share/nvim/lazy/pi-commandcode-provider log --oneline 2840a44..origin/main` before trusting the audit below.
+Pin: `0137ace` (repo `patlux/pi-commandcode-provider`). Upstream reviewed through `origin/main` at `2840a44` (provider `0.8.9`, `command-code@1.96.1`, 2026-12-13; re-verified 2026-12-15, no new commits); re-audit past it with `git -C ~/.local/share/nvim/lazy/pi-commandcode-provider log --oneline 2840a44..origin/main` before trusting the audit below.
 
 ## Why the pin holds
 
 Go has no Provider API access. A Go turn reaches `api.commandcode.ai/provider/v1`, reads the 403 `upgrade_required` body, and re-issues on `/alpha/generate` — `src/transport.ts` decides, `src/core.ts` sends. Stay on `0137ace`: `0.8.0` deletes `src/core.ts`, `src/converters.ts`, `src/transcript.ts` and `src/json-schema.ts`, and turns that 403 into a terminal error; every later release keeps it deleted. Do not bump the pin to pick up new models — that removes the fallback. Update the model data below instead.
 
 Scope is Go-only, so a model outside the Go table gets called out rather than shipped.
+
+### The version header gate
+
+`src/core.ts` stamps every generate request with `x-command-code-version` from `src/commandcode-catalog.ts`, frozen at `1.88.3`. Command Code now refuses Go plan generate requests below `1.96.0`, and that 403 carries `upgrade_required` too — but `src/transport.ts` inspects only the Provider API response, so a generate-side 403 surfaces as the terminal `Command Code API error 403: This version of Command Code is no longer supported`.
+
+`private_dot_pi/private_agent/extensions/commandcode-cli-version.ts` overrides that header for the `commandcode` provider through pi's `before_provider_headers` hook, and `src/core.ts` spreads caller headers last, so the override wins. It defaults to `1.96.2`; `COMMANDCODE_CLI_VERSION` overrides that without touching the pin. When a Go turn fails with the version message, raise `DEFAULT_VERSION` there rather than editing the pin's catalog.
+
+Confirmed when a small request on a Go model answers with `/commandcode-status` reporting a `generate` route, and the same request under `COMMANDCODE_CLI_VERSION=1.88.3` reproduces the 403.
 
 ## Two catalogs, one of them live
 
@@ -24,23 +32,25 @@ Scope is Go-only, so a model outside the Go table gets called out rather than sh
 
 ## Which models are in scope
 
-The overrides cover Go models whose capabilities or prices are missing or incomplete in the pinned 1.88.3 snapshot. Transcribed from upstream `command-code@1.96.1` (`2840a44`, 2026-12-13) and the Go table read 2026-12-14:
+The overrides cover Go models whose capabilities or prices are missing or incomplete in the pinned 1.88.3 snapshot. Transcribed from upstream `command-code@1.96.1` (`2840a44`, 2026-12-13) and the Go table read 2026-12-15:
 
 - Capabilities and price: `meta/muse-ember`, `Qwen/Qwen4-Max`, `tencent/hy4`, `tencent/hy4-flash`, `thinkingmachines/inkling-2-mini`, `recursive/flint-v1.1:free`, `amazon/ergo-1.0`, `minimax/minimax-m4`, `thinkingmachines/inkling-2-small`, `subquadratic/subq-savant-1.4`, `stealth/crux-alpha:free`, `reflection/beam-contributor:free`.
 - Capabilities only: `xiaomi/mimo-v2.6-pro`, `xiaomi/mimo-v2.6-flash`; the pinned pricing snapshot already has their rates.
-- Price only: `meta/muse-ember-1.1`, `meta/muse-ember-1.1:free`; the upstream capability snapshot does not verify their input or reasoning metadata.
+- Price only: `meta/muse-ember-1.1`, `subquadratic/subq-savant-1.4:free`; the upstream capability snapshot does not verify their input or reasoning metadata. The `:free` override is zero-cost only and expires with its promotion (2026-12-17 08:00 UTC); remove it then.
 
 `amazon/ergo-1.0` now takes `reasoning` and `thinkingLevelMap` from 1.96.1. Leave `input` unset because that snapshot does not list image support.
 
-`recursive/flint-v1.0:free` is no longer on Go or in the live catalog; `recursive/flint-v1.1:free` replaces it. `subquadratic/subq-savant-1.4:free` expired on 2026-12-13 and is absent from the live catalog, so it stays unoverridden.
+`recursive/flint-v1.0:free` is no longer on Go or in the live catalog; `recursive/flint-v1.1:free` replaces it. `meta/muse-ember-1.1:free` expired on 2026-12-15 and left the live catalog, so its override is removed; use paid `meta/muse-ember-1.1` instead. `subquadratic/subq-savant-1.4:free` returned as a dated promotion (free until 2026-12-17 08:00 UTC) after an earlier expiry, so re-check its promotion term on every sync rather than assuming a `:free` variant stays gone.
 
 Leave non-Go models unoverridden even when upstream lists their capabilities.
 
 ## Pareto frontier
 
-When the user asks which Go model to use or what it costs, read [the Pareto frontier](reference/pareto-frontier.md).
+Every invocation ends with a frontier refresh, after reconciliation and validation: follow [reference/pareto-frontier.md](reference/pareto-frontier.md) now.
 
 ## Adding an override
+
+For a dated `:free` promotion, the Go table is the only source: upstream snapshots carry no entry for the `:free` variant, so override `cost` alone and never guess `reasoning` or `input` from the paid sibling.
 
 1. Confirm the model in the Go table at https://commandcode.ai/docs/plans/go.
    Done when it is listed there with its Go rates.
