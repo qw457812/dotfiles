@@ -48,6 +48,8 @@ const PROMPT_HIDDEN_SKILLS = [
   "xlsx",
   // https://github.com/vercel-labs/skills
   "find-skills",
+  // https://github.com/morluto/rea
+  "reverse-engineer-anything",
   // git:github.com/addyosmani/agent-skills
   "source-driven-development",
   // https://github.com/typesafe-ai/skills
