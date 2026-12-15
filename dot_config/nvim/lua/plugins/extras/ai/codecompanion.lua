@@ -136,6 +136,9 @@ return {
               type = "acp",
               roles = { llm = "assistant", user = "user" },
               opts = { vision = true },
+              env = {
+                PI_SKIP_VERSION_CHECK = "1",
+              },
               commands = {
                 default = { "pi-acp" },
               },
