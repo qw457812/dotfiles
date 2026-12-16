@@ -8,6 +8,9 @@ windows/
 backup/
 servers/
 justfile
+.config/nvim/justfile
+.config/nvim/scripts/check.lua
+.config/nvim/scripts/type-deps.lua
 README.md
 CLAUDE.md
 CLAUDE.local.md

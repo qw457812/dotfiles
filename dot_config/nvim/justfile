@@ -1,0 +1,27 @@
+[windows]
+set shell := ["pwsh", "-NoProfile", "-Command"]
+
+check: format-check typecheck
+
+verify: check test
+
+# Cache pinned optional plugin sources for offline type checks, without installing them.
+type-deps:
+    nvim -u NONE -l scripts/type-deps.lua sync
+
+# Fail on any EmmyLua warning or error in the project.
+typecheck:
+    nvim -u NONE -l scripts/check.lua typecheck
+
+# Include informational diagnostics without treating warnings as errors.
+audit:
+    nvim -u NONE -l scripts/check.lua audit
+
+format:
+    stylua .
+
+format-check:
+    stylua --check .
+
+test:
+    nvim --headless --noplugin -u scripts/minimal_init.lua -c "lua MiniTest.run()"

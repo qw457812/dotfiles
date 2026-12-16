@@ -1,0 +1,46 @@
+{
+  "$schema": "https://raw.githubusercontent.com/EmmyLuaLs/emmylua-analyzer-rust/0.25.1/crates/emmylua_code_analysis/resources/schema.json",
+  "runtime": {
+    "version": "LuaJIT",
+    "requirePattern": ["lua/?.lua", "lua/?/init.lua", "?.lua", "?/init.lua"]
+  },
+  "workspace": {
+    "preloadFileSize": 1000
+  },
+  "diagnostics": {
+    "disable": ["unnecessary-if"],
+    "severity": {
+      "duplicate-require": "warning",
+      "redefined-local": "warning",
+      "unreachable-code": "warning",
+      "annotation-usage-error": "information",
+      "deprecated": "information",
+      "duplicate-type": "information",
+      "generic-constraint-mismatch": "information",
+      "missing-parameter": "information",
+      "redundant-parameter": "information",
+      "syntax-error": "information",
+      "unused": "information",
+      "access-invisible": "information",
+      "assign-type-mismatch": "information",
+      "call-non-callable": "information",
+      "duplicate-set-field": "information",
+      "global-in-non-module": "information",
+      "inject-field": "information",
+      "missing-fields": "information",
+      "need-check-nil": "information",
+      "param-type-mismatch": "information",
+      "return-type-mismatch": "information",
+      "type-not-found": "information",
+      "undefined-field": "information",
+      "unnecessary-assert": "information",
+      "unresolved-require": "information"
+    },
+    "enables": ["unknown-doc-tag"]
+  },
+  "strict": {
+    "requirePath": true,
+    "typeCall": true,
+    "arrayIndex": true
+  }
+}
