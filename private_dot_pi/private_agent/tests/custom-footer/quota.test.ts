@@ -25,7 +25,7 @@ async function fixture() {
   const { getQuota } = await import("../../extensions/custom-footer/quota.js");
   const requestRender = vi.fn();
   const registry = {
-    getApiKeyForProvider: vi.fn(),
+    getApiKeyForProvider: vi.fn().mockResolvedValue("test-token"),
     getProviderAuth: vi.fn(),
   };
   const fetchMock = vi.fn().mockResolvedValue({ ok: true, json: async () => ({ code: 0 }) });
@@ -54,7 +54,6 @@ describe("custom footer quota validation", () => {
     vi.resetModules();
     vi.mocked(readFile).mockReset().mockRejectedValue(new Error("No cache"));
     vi.mocked(writeFile).mockClear();
-    vi.stubEnv("SYNTHETIC_API_KEY", "test-token");
   });
   afterEach(() => {
     vi.unstubAllGlobals();
@@ -276,6 +275,45 @@ describe("custom footer quota authentication", () => {
   });
 });
 
+describe("custom footer quota provider auth", () => {
+  beforeEach(() => {
+    vi.resetModules();
+    vi.mocked(readFile).mockReset().mockRejectedValue(new Error("No cache"));
+  });
+  afterEach(() => {
+    vi.unstubAllGlobals();
+    vi.unstubAllEnvs();
+  });
+
+  const cases: Array<[string, unknown, string]> = [
+    ["synthetic", validSynthetic, "https://api.synthetic.new/v2/quotas"],
+    [
+      "zai",
+      { data: { limits: [{ type: "TOKENS_LIMIT", percentage: 25 }] } },
+      "https://api.z.ai/api/monitor/usage/quota/limit",
+    ],
+    [
+      "deepseek",
+      { balance_infos: [{ currency: "USD", total_balance: "12.34" }] },
+      "https://api.deepseek.com/user/balance",
+    ],
+    ["crofai", { credits: 12.34 }, "https://crof.ai/usage_api/"],
+    ["hyper", { balance: 12.34 }, "https://hyper.charm.land/v1/credits"],
+    ["coralbricks", { balance: 12.34 }, "https://inference.coralbricks.ai/v1/quota"],
+  ];
+
+  it.each(cases)("uses Pi auth for %s quota", async (provider, payload, url) => {
+    const f = await fixture();
+    f.registry.getApiKeyForProvider.mockResolvedValue(`${provider}-token`);
+    f.fetchMock.mockResolvedValue({ ok: true, json: async () => payload });
+    f.get(provider);
+    await vi.waitFor(() => expect(f.requestRender).toHaveBeenCalled());
+    expect(f.registry.getApiKeyForProvider).toHaveBeenCalledWith(provider);
+    expect(f.fetchMock.mock.calls[0][0]).toBe(url);
+    expect(f.fetchMock.mock.calls[0][1].headers.Authorization).toBe(`Bearer ${provider}-token`);
+  });
+});
+
 describe("Lyber credits", () => {
   beforeEach(() => {
     vi.resetModules();
@@ -305,7 +343,6 @@ describe("Neuralwatt daily free energy", () => {
   beforeEach(() => {
     vi.resetModules();
     vi.mocked(readFile).mockReset().mockRejectedValue(new Error("No cache"));
-    vi.stubEnv("NEURALWATT_API_KEY", "test-token");
   });
   afterEach(() => {
     vi.unstubAllGlobals();
@@ -319,6 +356,7 @@ describe("Neuralwatt daily free energy", () => {
 
   it("shows today's free energy before the credit balance", async () => {
     const f = await fixture();
+    f.registry.getApiKeyForProvider.mockResolvedValue("test-token");
     f.fetchMock.mockResolvedValue({
       ok: true,
       json: async () => ({
@@ -332,6 +370,7 @@ describe("Neuralwatt daily free energy", () => {
     });
     f.get("neuralwatt");
     await vi.waitFor(() => expect(f.requestRender).toHaveBeenCalled());
+    expect(f.registry.getApiKeyForProvider).toHaveBeenCalledWith("neuralwatt");
     expect(f.fetchMock.mock.calls[0][0]).toBe("https://api.neuralwatt.com/v1/quota");
     expect(f.fetchMock.mock.calls[0][1].headers.Authorization).toBe("Bearer test-token");
     expect(f.get("neuralwatt")).toMatch(/^42\.1Wh\/100Wh\/\d+h\d+m \$31\.34\/\$55\.64$/);
@@ -341,6 +380,7 @@ describe("Neuralwatt daily free energy", () => {
     "shows only the credit balance when daily free energy is missing: %j",
     async (dailyFreeEnergy) => {
       const f = await fixture();
+      f.registry.getApiKeyForProvider.mockResolvedValue("test-token");
       f.fetchMock.mockResolvedValue({
         ok: true,
         json: async () => ({ balance, daily_free_energy: dailyFreeEnergy }),

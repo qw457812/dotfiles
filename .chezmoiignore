@@ -103,16 +103,13 @@ AGENTS.local.md
 .pi/agent/extensions/goal.ts
 .pi/agent/extensions/handoff.ts
 .pi/agent/extensions/himalaya.ts
-.pi/agent/extensions/input-guard.ts
 .pi/agent/extensions/jev-router.ts
 .pi/agent/extensions/last-message.ts
-.pi/agent/extensions/neuralwatt.json
 .pi/agent/extensions/notify.ts
 .pi/agent/extensions/permission-gate/
 .pi/agent/extensions/pi-vision-handoff.json
 .pi/agent/extensions/ponytail-status.ts
 .pi/agent/extensions/rea.ts
-.pi/agent/extensions/review.ts
 .pi/agent/extensions/rex.ts
 .pi/agent/extensions/sandbox/
 .pi/agent/extensions/sandbox.json

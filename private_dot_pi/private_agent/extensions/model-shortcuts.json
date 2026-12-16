@@ -4,11 +4,10 @@
   "terra": { "provider": "openai-codex", "id": "gpt-6.1-terra" },
   "luna": { "provider": "openai-codex", "id": "gpt-6-luna" },
   "ds": [
+    { "provider": "neuralwatt", "id": "deepseek-v4.1-flash" },
     { "provider": "codebuddy", "id": "deepseek-v4.1-flash" },
     { "provider": "coralbricks", "id": "deepseek-v4.1-flash-fast" },
     { "provider": "coralbricks", "id": "deepseek-v4.1-flash-abliterated-value" },
-    { "provider": "neuralwatt", "id": "deepseek-v4.1-flash-1214" },
-    { "provider": "neuralwatt", "id": "deepseek-v4.1-flash" },
     { "provider": "commandcode", "id": "deepseek/deepseek-v4.1-flash" }
   ],
   "ergo": [

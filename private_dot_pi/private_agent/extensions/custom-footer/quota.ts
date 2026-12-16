@@ -511,8 +511,8 @@ function createSource<T, A = string>(provider: string, config: SourceConfig<T, A
 const sources: Record<string, Source> = {
   synthetic: createSource("synthetic", {
     cacheTtlMs: MINUTE_MS,
-    async getAuth(): Promise<string | null> {
-      return process.env.SYNTHETIC_API_KEY || null;
+    async getAuth(modelRegistry): Promise<string | null> {
+      return (await modelRegistry.getApiKeyForProvider("synthetic")) ?? null;
     },
     async fetch(apiKey: string): Promise<SyntheticQuota | null> {
       const data = await fetchJson<SyntheticQuota>("https://api.synthetic.new/v2/quotas", apiKey);
@@ -599,8 +599,8 @@ const sources: Record<string, Source> = {
   }),
   neuralwatt: createSource("neuralwatt", {
     cacheTtlMs: MINUTE_MS,
-    async getAuth(): Promise<string | null> {
-      return process.env.NEURALWATT_API_KEY || null;
+    async getAuth(modelRegistry): Promise<string | null> {
+      return (await modelRegistry.getApiKeyForProvider("neuralwatt")) ?? null;
     },
     async fetch(apiKey: string): Promise<NeuralwattQuota | null> {
       return fetchJson<NeuralwattQuota>("https://api.neuralwatt.com/v1/quota", apiKey);
@@ -620,8 +620,8 @@ const sources: Record<string, Source> = {
   }),
   zai: createSource("zai", {
     cacheTtlMs: MINUTE_MS,
-    async getAuth(): Promise<string | null> {
-      return process.env.ZAI_API_KEY || null;
+    async getAuth(modelRegistry): Promise<string | null> {
+      return (await modelRegistry.getApiKeyForProvider("zai")) ?? null;
     },
     async fetch(apiKey: string): Promise<ZaiQuota | null> {
       const data = await fetchJson<ZaiQuota>(
@@ -649,8 +649,8 @@ const sources: Record<string, Source> = {
   }),
   deepseek: createSource("deepseek", {
     cacheTtlMs: MINUTE_MS,
-    async getAuth(): Promise<string | null> {
-      return process.env.DEEPSEEK_API_KEY || null;
+    async getAuth(modelRegistry): Promise<string | null> {
+      return (await modelRegistry.getApiKeyForProvider("deepseek")) ?? null;
     },
     async fetch(apiKey: string): Promise<DeepSeekQuota | null> {
       return fetchJson<DeepSeekQuota>("https://api.deepseek.com/user/balance", apiKey);
@@ -710,8 +710,8 @@ const sources: Record<string, Source> = {
   }),
   crofai: createSource("crofai", {
     cacheTtlMs: MINUTE_MS,
-    async getAuth(): Promise<string | null> {
-      return process.env.CROFAI_API_KEY || null;
+    async getAuth(modelRegistry): Promise<string | null> {
+      return (await modelRegistry.getApiKeyForProvider("crofai")) ?? null;
     },
     async fetch(apiKey: string): Promise<CrofQuota | null> {
       return fetchJson<CrofQuota>("https://crof.ai/usage_api/", apiKey);
@@ -897,8 +897,8 @@ const sources: Record<string, Source> = {
   }),
   hyper: createSource("hyper", {
     cacheTtlMs: MINUTE_MS,
-    async getAuth(): Promise<string | null> {
-      return process.env.HYPER_API_KEY ?? null;
+    async getAuth(modelRegistry): Promise<string | null> {
+      return (await modelRegistry.getApiKeyForProvider("hyper")) ?? null;
     },
     // https://github.com/charmbracelet/pi-hyper-provider/blob/e9c2a25d33539a3d935a596ee68284223938faa1/src/credits.ts
     async fetch(apiKey: string): Promise<HyperQuota | null> {
@@ -911,8 +911,8 @@ const sources: Record<string, Source> = {
   }),
   coralbricks: createSource("coralbricks", {
     cacheTtlMs: MINUTE_MS,
-    async getAuth(): Promise<string | null> {
-      return process.env.CORALBRICKS_API_KEY || null;
+    async getAuth(modelRegistry): Promise<string | null> {
+      return (await modelRegistry.getApiKeyForProvider("coralbricks")) ?? null;
     },
     async fetch(apiKey: string): Promise<CoralbricksQuota | null> {
       return fetchJson<CoralbricksQuota>("https://inference.coralbricks.ai/v1/quota", apiKey);
