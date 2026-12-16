@@ -50,7 +50,7 @@ return {
 
       local H = {}
 
-      ---@type table<string, blink.cmp.KeymapCommand>
+      ---@type table<string, fun(cmp: blink.cmp.API): boolean|string|nil>
       H.actions = {
         -- https://github.com/folke/snacks.nvim/blob/78f0ad6ce7283b0e2d6ac2b9b82ac731c7c30b93/lua/snacks/input.lua#L195-L209
         pum_next = function()
@@ -139,7 +139,7 @@ return {
         end,
       }
 
-      ---@type table<string, blink.cmp.KeymapCommand>
+      ---@type table<string, fun(cmp: blink.cmp.API): boolean|string|nil>
       H.cmdline_actions = {
         -- is current (selected) item inserted
         is_inserted = function(cmp)
@@ -180,7 +180,7 @@ return {
       vim.api.nvim_create_autocmd("CmdwinEnter", {
         group = vim.api.nvim_create_augroup("user_blink_cmdwin", { clear = true }),
         callback = function()
-          require("blink.cmp.config")({
+          require("blink.cmp.config").set({
             completion = {
               menu = {
                 -- matching `cmdline.completion.menu.auto_show`: true for `q:`, false for `q/` and `q?`

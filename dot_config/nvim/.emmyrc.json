@@ -17,7 +17,6 @@
       "unused": "warning",
       "access-invisible": "information",
       "assign-type-mismatch": "information",
-      "call-non-callable": "information",
       "duplicate-set-field": "information",
       "global-in-non-module": "information",
       "inject-field": "information",

@@ -221,7 +221,8 @@ return {
               if not is_default then
                 return icon .. " ", hl
               end
-              return default_opts.icons.kinds.dir_icon(path)
+              local default_icon = default_opts.icons.kinds.dir_icon --[[@as fun(path: string): string, string?]]
+              return default_icon(path)
             end,
             ---@param path string
             ---@return string
@@ -231,7 +232,8 @@ return {
               if not is_default then
                 return icon .. " ", hl
               end
-              return default_opts.icons.kinds.file_icon(path)
+              local default_icon = default_opts.icons.kinds.file_icon --[[@as fun(path: string): string, string?]]
+              return default_icon(path)
             end,
           },
         },
