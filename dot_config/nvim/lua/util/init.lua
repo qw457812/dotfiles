@@ -240,7 +240,7 @@ function M.get_visual_selection(opts)
     if opts.stop_visual_mode == false then
       vim.cmd.normal({ "gv", bang = true })
     end
-    selection = vim.fn.getreg("z")
+    selection = vim.fn.getreg("z") --[[@as string]]
     vim.fn.setreg("z", cache_z_reg)
   else
     local lines = M.get_visual_selection_lines(opts)
@@ -322,7 +322,7 @@ end
 ---@return table # The merged table
 function M.extend_tbl(default, opts)
   opts = opts or {}
-  return default and vim.tbl_deep_extend("force", default, opts) or opts
+  return (default and vim.tbl_deep_extend("force", default, opts) or opts) --[[@as table]]
 end
 
 --- https://github.com/nvim-mini/mini.files/commit/2756117

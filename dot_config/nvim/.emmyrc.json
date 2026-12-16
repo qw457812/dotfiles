@@ -23,7 +23,6 @@
       "missing-fields": "information",
       "need-check-nil": "information",
       "param-type-mismatch": "information",
-      "return-type-mismatch": "information",
       "type-not-found": "information",
       "undefined-field": "information",
       "unnecessary-assert": "information",

@@ -45,7 +45,7 @@ return {
           vim.bo[ctx.buf].expandtab and "space" or "tab",
           "--indent-width",
           ctx.shiftwidth,
-        })
+        }) --[[@as string[] ]]
       end
 
       if LazyVim.has_extra("lang.typescript.biome") then

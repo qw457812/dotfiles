@@ -1,5 +1,5 @@
 ---@class util.terminal
----@overload fun(cmd?: string|string[], opts?: snacks.terminal.Opts, hide_key?: string): snacks.terminal
+---@overload fun(cmd?: string|string[], opts?: snacks.terminal.Opts, hide_key?: string): snacks.win?
 local M = setmetatable({}, {
   ---@param t util.terminal
   __call = function(t, ...)
@@ -10,7 +10,7 @@ local M = setmetatable({}, {
 ---@param cmd? string | string[]
 ---@param opts? snacks.terminal.Opts
 ---@param hide_key? string
----@return snacks.win
+---@return snacks.win?
 function M.toggle(cmd, opts, hide_key)
   opts = opts or {}
   local win = vim.api.nvim_get_current_win()

@@ -12,7 +12,7 @@ M.diagnostic_virt = st({
     if M.is_diagnostic_virt_enabled == nil then
       return st_diag:get()
     end
-    return M.is_diagnostic_virt_enabled
+    return M.is_diagnostic_virt_enabled == true
   end,
   set = function(state)
     M.is_diagnostic_virt_enabled = state

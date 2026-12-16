@@ -215,7 +215,7 @@ return {
       ---@return string
       local function layout_preset()
         local layouts = { "diff", "borderless_diff", "based_borderless_diff" }
-        return layouts[math.random(#layouts)]
+        return assert(layouts[math.random(#layouts)])
       end
 
       ---@param picker snacks.Picker

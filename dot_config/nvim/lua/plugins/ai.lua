@@ -859,7 +859,7 @@ return {
                     layout = {
                       preset = function()
                         local layouts = { "vscode", "narrow" }
-                        return layouts[math.random(#layouts)]
+                        return assert(layouts[math.random(#layouts)])
                       end,
                     },
                     win = {

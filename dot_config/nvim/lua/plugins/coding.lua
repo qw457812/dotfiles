@@ -191,6 +191,7 @@ return {
       end
       remap_builtin_gx("n")
 
+      ---@type LazyKeysSpec[]
       local keys = {
         {
           "gx",
@@ -296,6 +297,7 @@ return {
           { "i" .. tobj.map, [[<cmd>lua require("various-textobjs").]] .. tobj.name .. [[("inner")<CR>]], mode = { "o", "x" }, desc = tobj.desc, ft = tobj.ft },
         })
       end
+      ---@diagnostic disable-next-line: return-type-mismatch
       return keys
     end,
     ---@type VariousTextobjs.Config
@@ -324,6 +326,7 @@ return {
     enabled = false, -- using gregorias/coerce.nvim
     vscode = true,
     keys = function()
+      ---@type LazyKeysSpec[]
       local keys = {
         { "ga" },
         { "gar", ":Subs/", mode = { "n", "x" }, desc = "Subs" },
@@ -331,6 +334,7 @@ return {
       if LazyVim.has("telescope.nvim") or vim.g.vscode then
         keys[#keys + 1] = { "gaa", "<cmd>TextCaseOpenTelescope<CR>", mode = { "n", "x" }, desc = "Telescope" }
       end
+      ---@diagnostic disable-next-line: return-type-mismatch
       return keys
     end,
     opts = {},
