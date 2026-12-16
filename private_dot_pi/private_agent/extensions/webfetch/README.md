@@ -1,6 +1,6 @@
 # Pi WebFetch
 
-Fetch HTTP(S) content as Markdown, plain text, or HTML in Pi. Mirrors [OpenCode webfetch at `b8c9dafa77`](https://github.com/anomalyco/opencode/tree/b8c9dafa77fadf69307244ac8c0f887a4558b43b) (`dev`, 2026-12-09).
+Fetch HTTP(S) content as Markdown, plain text, or HTML in Pi. Mirrors [OpenCode webfetch at `bd7edc7f0b`](https://github.com/anomalyco/opencode/tree/bd7edc7f0b6dd3aed4381e21f6829e59b0333231) (`dev`, 2026-12-15).
 
 ## Usage
 
@@ -40,6 +40,8 @@ The HTTP response body is capped at 5 MiB while streaming. Separately, Markdown 
 From the chezmoi root, run `npm --prefix private_dot_pi/private_agent/extensions/webfetch test`. Keep [`html-markdown.ts`](html-markdown.ts) byte-identical to the pinned upstream renderer; it is exempt from formatting.
 
 ## Drift Notes
+
+- `bd7edc7f0b`: no relevant upstream changes to webfetch, html-markdown, or its shared helpers.
 
 - `b8c9dafa77`: synced the byte-identical renderer's UTF-8 slicing optimization (`d2942d9702`) and added a Unicode boundary regression. The shared MIME helper (`2014096611`) does not change webfetch behavior; Pi retains its local equivalent.
 

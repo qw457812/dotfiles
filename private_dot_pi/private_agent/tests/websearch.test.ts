@@ -35,6 +35,7 @@ async function loadWebsearch(provider: string) {
     McpTimeoutError: mcpClient.McpTimeoutError,
     McpToolError: types.McpToolError,
     MAX_RESPONSE_BYTES: mcpClient.MAX_RESPONSE_BYTES,
+    parseJsonRpcEnvelope: mcpClient.parseJsonRpcEnvelope,
     createWebSearchService: selection.createWebSearchService,
     WebSearchProviderError: selection.WebSearchProviderError,
     activate: index.default as unknown as (pi: unknown) => void,
@@ -601,6 +602,16 @@ describe("tool (forced provider)", () => {
     const err = await captureError(tool.run("golden query", controller.signal));
     expect(err).toBeInstanceOf(mods.RequestCancelledError);
     expect(err.message).toBe("Tavily request was cancelled");
+  });
+
+  it("reads compact and multiline SSE data fields as complete MCP responses", () => {
+    const compact = 'data:{"id":1,"result":{"value":"compact"}}\n\n';
+    const multiline =
+      'event: message\r\ndata: {"id":1,\r\ndata:"result":{"value":"split"}}\r\n\r\n';
+    const result = (body: string) => mods.parseJsonRpcEnvelope(body)?.result;
+    expect(result(compact)).toEqual({ value: "compact" });
+    expect(result(multiline)).toEqual({ value: "split" });
+    expect(result(compact.trimEnd())).toEqual({ value: "compact" });
   });
 
   // A provider can return cancellation-like text without a user abort.

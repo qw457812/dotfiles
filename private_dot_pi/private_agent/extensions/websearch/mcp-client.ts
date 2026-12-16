@@ -147,10 +147,26 @@ function* responsePayloads(body: string): Generator<Record<string, unknown>, voi
 
   const direct = payload(body);
   if (direct) yield direct;
-  for (const line of body.split("\n")) {
-    if (!line.startsWith("data:")) continue;
-    const data = payload(line.slice(5));
-    if (data) yield data;
+
+  const lines = `${body.replace(/\r\n?/g, "\n")}\n\n`.split("\n");
+  const data: string[] = [];
+  let hasData = false;
+  for (const line of lines) {
+    if (line === "") {
+      if (hasData) {
+        const event = payload(data.join("\n"));
+        data.length = 0;
+        hasData = false;
+        if (event) yield event;
+      }
+      continue;
+    }
+    if (line.startsWith(":")) continue;
+    const colon = line.indexOf(":");
+    const field = colon === -1 ? line : line.slice(0, colon);
+    if (field !== "data") continue;
+    data.push(colon === -1 ? "" : line.slice(colon + 1).replace(/^ /, ""));
+    hasData = true;
   }
 }
 

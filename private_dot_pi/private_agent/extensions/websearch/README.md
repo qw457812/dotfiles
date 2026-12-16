@@ -1,6 +1,6 @@
 # Pi WebSearch
 
-Search the web from Pi with Exa, Firecrawl, Parallel, Tavily, or TinyFish. Mirrors [OpenCode websearch at `b8c9dafa77`](https://github.com/anomalyco/opencode/tree/b8c9dafa77fadf69307244ac8c0f887a4558b43b) (`dev`, 2026-12-09).
+Search the web from Pi with Exa, Firecrawl, Parallel, Tavily, or TinyFish. Mirrors [OpenCode websearch at `bd7edc7f0b`](https://github.com/anomalyco/opencode/tree/bd7edc7f0b6dd3aed4381e21f6829e59b0333231) (`dev`, 2026-12-15).
 
 ## Usage
 
@@ -41,7 +41,7 @@ text(hits.map(({ url, title }) => ({ url, title })));
 
 - **Providers and exposure:** Claude Agent is omitted because it depends on OpenCode's account and runtime. Pi controls direct and codemode availability, without OpenCode's catalog pinning.
 - **Configuration:** credentials and provider choice come from environment variables rather than integration connections, consent, or managed policy. The description does not claim a provider picker. Random affinity is written to a `websearch.selection` session entry for resume, not to a global provider preference.
-- **MCP transport:** the client uses TypeBox and AbortController instead of Effect. It skips server requests and notifications when extracting a response from SSE and continues to accept tool responses that omit envelope metadata. It sends Pi's `MCP-Protocol-Version` header on each request and uses the negotiated version after TinyFish initialization. Streamable HTTP specifies 202 for an accepted notification; TinyFish has been observed returning 204, which the client also accepts. Parallel, Tavily, Firecrawl, and TinyFish identify as Pi; TinyFish also does so in `clientInfo`.
+- **MCP transport:** the client uses TypeBox and AbortController instead of Effect. It parses complete SSE events and skips server requests and notifications when extracting a response, and continues to accept tool responses that omit envelope metadata. It sends Pi's `MCP-Protocol-Version` header on each request and uses the negotiated version after TinyFish initialization. Streamable HTTP specifies 202 for an accepted notification; TinyFish has been observed returning 204, which the client also accepts. Parallel, Tavily, Firecrawl, and TinyFish identify as Pi; TinyFish also does so in `clientInfo`.
 - **Provider parsing:** missing TinyFish `results` or Firecrawl `data.web` fails rather than becoming an empty result. Neither OpenCode nor Pi requires a `success` flag when `data.web` is present.
 - **Cooldown-only failures:** OpenCode reports a cached provider error when no provider can be tried. Pi reports the cooldown state instead and does not create a duplicate output file.
 - **Preview storage:** the tool uses Pi's bracket notices and a local Markdown temp file; a failed save does not fail the search. User cancellation bypasses generic error wrapping.
@@ -51,6 +51,8 @@ text(hits.map(({ url, title }) => ({ url, title })));
 From the chezmoi root, run `cd private_dot_pi/private_agent && npm exec -- vitest --run tests/websearch.test.ts`.
 
 ## Drift Notes
+
+- `bd7edc7f0b`: ported complete SSE event parsing (`9bb8cb0028`) with compact, multiline, and undelimited regression checks. Hosted OpenCode's 402 billing message (`cd2bce2785`) remains upstream-only because the `opencode` provider is omitted; other providers keep the generic 402 error.
 
 - `b8c9dafa77`: ported SSE response filtering (`0081ffabb4`), typed MCP tool errors (`31a291bd03`), and random quota/provider-error failover (`1a5b3804ac`). Shared response parsing and Firecrawl's relaxed schema follow `e243abbfa8`; Parallel already ignored the removed metadata. Effect provider registration, config/flag observers, Code Mode pinning/idempotency, and account-backed or hosted search remain upstream-only.
 
