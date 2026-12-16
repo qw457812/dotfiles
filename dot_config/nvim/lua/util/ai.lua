@@ -162,7 +162,7 @@ H.sidekick = {
       ---Copied from: https://github.com/folke/sidekick.nvim/blob/d2e6c6447e750a5f565ae1a832f1ca7fd8e6e8dd/lua/sidekick/cli/state.lua#L140-L174
       ---@param cb fun(state: sidekick.cli.State, attached?: boolean):any?
       ---@param name string
-      ---@param opts? sidekick.cli.With [attach, all, filter.name] are ignored
+      ---@param opts? sidekick.cli.With # attach, all and filter.name are ignored
       with_state = function(cb, name, opts)
         local State = require("sidekick.cli.state")
         local Util = require("sidekick.util")

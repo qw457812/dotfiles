@@ -545,7 +545,6 @@ return {
         UgCursor = "Visual",
       }, { default = true })
 
-      ---@module 'undo-glow'
       ---@type UndoGlow.Config
       return {
         priority = 2048 * 3, -- see `:h vim.hl.priorities`
