@@ -176,6 +176,15 @@ if vim.g.user_is_windows then
   -- for cl.exe. Point only the msvc target at the MinGW gcc; gnu-target builds
   -- still resolve `cc` from PATH.
   vim.env.CC_x86_64_pc_windows_msvc = vim.env.CC_x86_64_pc_windows_msvc or "gcc"
+
+  LazyVim.terminal.setup("pwsh")
+  if vim.o.shell == "powershell" then
+    -- Neovim cannot stat Microsoft Store's pwsh app execution alias, so LazyVim falls back to Windows PowerShell 5.1.
+    local ok, pwsh = pcall(vim.uv.fs_readlink, vim.env.LOCALAPPDATA .. "\\Microsoft\\WindowsApps\\pwsh.exe")
+    if ok and pwsh and vim.fn.executable(pwsh) == 1 then
+      vim.o.shell = '"' .. pwsh .. '"'
+    end
+  end
 end
 
 if vim.g.neovide then
