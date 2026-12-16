@@ -556,7 +556,7 @@ return {
                 use_blink_nightly = vim.g.lazyvim_blink_main,
               },
               project_root_marker = function(_, path)
-                return path == LazyVim.root({ normalize = true })
+                return path == LazyVim.root.get({ normalize = true })
               end,
               backend = {
                 use = "gitgrep-or-ripgrep",

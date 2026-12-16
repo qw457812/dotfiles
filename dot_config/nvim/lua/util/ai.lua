@@ -2,15 +2,6 @@
 local M = {}
 local H = {}
 
----@class vim.var_accessor
----https://github.com/folke/sidekick.nvim/blob/83b6815c0ed738576f101aad31c79b885c892e0f/lua/sidekick/cli/terminal.lua#L375
----https://github.com/folke/sidekick.nvim/blob/83b6815c0ed738576f101aad31c79b885c892e0f/lua/sidekick/cli/terminal.lua#L154
----@field sidekick_cli? sidekick.cli.Tool
-
----@class vim.var_accessor
----https://github.com/folke/sidekick.nvim/blob/83b6815c0ed738576f101aad31c79b885c892e0f/lua/sidekick/cli/terminal.lua#L376
----@field sidekick_session_id? string
-
 -- https://github.com/farion1231/cc-switch/blob/7fa0a7b16648e99ef956d18c01f686dd50e843ed/src/config/claudeProviderPresets.ts
 -- NOTE: the `CLAUDE_CODE_SUBAGENT_MODEL` overrides the default model for agents, e.g. Explore: haiku -> CLAUDE_CODE_SUBAGENT_MODEL
 M.claude = {
@@ -389,7 +380,7 @@ M.sidekick = {
       else
         Cli.select({
           auto = true,
-          filter = Util.merge(opts.filter, { started = true }),
+          filter = Util.merge(opts.filter or {}, { started = true }),
           cb = kill,
         })
       end

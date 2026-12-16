@@ -63,7 +63,7 @@ return {
       linters = {
         selene = {
           -- `condition` is a LazyVim extension that allows you to dynamically enable/disable linters based on the context
-          condition = function(ctx)
+          condition = function()
             if vim.g.user_is_termux then
               return false
             end
@@ -75,7 +75,7 @@ return {
           end,
         },
         luacheck = {
-          condition = function(ctx)
+          condition = function()
             local root = LazyVim.root.get({ normalize = true })
             if root ~= vim.uv.cwd() then
               return false

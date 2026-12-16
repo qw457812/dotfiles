@@ -106,7 +106,7 @@ return {
           { "<leader>fC", function() Snacks.picker.buffers({ modified = true }) end, desc = "Buffers (changed)" },
           { "<leader>fa", function() Snacks.picker.files({ hidden = true, follow = true, ignored = true, cwd = LazyVim.root() }) end, desc = "Find All Files (Root Dir)" },
           { "<leader>fA", function() Snacks.picker.files({ hidden = true, follow = true, ignored = true }) end, desc = "Find All Files (cwd)" },
-          { "<leader>sA", function() Snacks.picker() end, desc = "All Pickers" },
+          { "<leader>sA", function() Snacks.picker({}) end, desc = "All Pickers" },
           unpack(H.mappings),
         })
       end
@@ -428,93 +428,6 @@ return {
       } --[[@as snacks.Config]])
     end,
   },
-  {
-    "folke/snacks.nvim",
-    optional = true,
-    opts = function()
-      do
-        -- using `opts.picker.formatters.file.truncate`
-        -- NOTE: not working after https://github.com/folke/snacks.nvim/commit/d5b6d30
-        return
-      end
-
-      ---@param dir string
-      ---@param len number
-      ---@return string
-      local function trunc_dir(dir, len)
-        if len <= 1 then
-          return ""
-        end
-
-        dir = U.path.shorten(dir)
-        -- ref: https://github.com/folke/snacks.nvim/blob/e039139291f85eebf3eeb41cc5ad9dc4265cafa4/lua/snacks/picker/util/init.lua#L36-L61
-        if vim.api.nvim_strwidth(dir) <= len then
-          return dir
-        end
-
-        local parts = vim.split(dir:gsub("/$", ""), "/")
-        -- single part, e.g. "foobar/" ("foobar/baz") -> "foob…/" ("foob…/baz")
-        if #parts < 2 then
-          return U.truncate(dir, len - 1) .. "/"
-        end
-
-        -- -- TODO: https://github.com/folke/snacks.nvim/blob/e039139291f85eebf3eeb41cc5ad9dc4265cafa4/lua/snacks/picker/util/init.lua#L46-L61
-        -- local ret = table.remove(parts)
-        -- local first = table.remove(parts, 1)
-        -- if (first == "~" or first == "") and #parts > 0 then
-        --   first = first .. "/" .. table.remove(parts, 1)
-        -- end
-        return U.truncate(dir, len, -1)
-      end
-
-      -- HACK: shorten & truncate dir | https://github.com/folke/snacks.nvim/blob/2568f18c4de0f43b15b0244cd734dcb5af93e53f/lua/snacks/picker/format.lua#L51
-      Snacks.picker.util.truncpath = function(path)
-        return path
-      end
-      local orig_filename = Snacks.picker.format._filename
-      Snacks.picker.format._filename = function(ctx)
-        local ret = orig_filename(ctx)
-        local picker = ctx.picker
-        if picker.opts.formatters.file.filename_only then
-          return ret
-        end
-
-        local dir_trunc_len = 40
-        local prefixes = {
-          format = {
-            file = 0,
-            git_status = 3, -- https://github.com/folke/snacks.nvim/blob/48302be42f9c7035b70974cefe787e5410da3f3b/lua/snacks/picker/format.lua#L542-L543
-            buffer = 7, -- https://github.com/folke/snacks.nvim/blob/48302be42f9c7035b70974cefe787e5410da3f3b/lua/snacks/picker/format.lua#L602-L605
-            lsp_symbol = 40, -- https://github.com/folke/snacks.nvim/blob/48302be42f9c7035b70974cefe787e5410da3f3b/lua/snacks/picker/format.lua#L305-L305
-          },
-          source = {
-            todo_comments = 9, -- https://github.com/folke/todo-comments.nvim/blob/304a8d204ee787d2544d8bc23cd38d2f929e7cc5/lua/todo-comments/snacks.lua#L34-L36
-          },
-        }
-        local prefix = prefixes.format[picker.opts.format] or prefixes.source[picker.opts.source]
-        if prefix then
-          for _, text in ipairs(ret) do
-            if text[2] ~= "SnacksPickerDir" then
-              prefix = prefix + vim.api.nvim_strwidth(text[1])
-            end
-            if text[2] == "SnacksPickerFile" or text[2] == "SnacksPickerDirectory" then
-              break
-            end
-          end
-          dir_trunc_len = vim.api.nvim_win_get_width(picker.list.win.win) - prefix - 2
-        end
-
-        for _, text in ipairs(ret) do
-          if text[2] == "SnacksPickerDir" then
-            text[1] = trunc_dir(text[1], dir_trunc_len)
-            break
-          end
-        end
-        return ret
-      end
-    end,
-  },
-
   {
     "folke/snacks.nvim",
     keys = function(_, keys)

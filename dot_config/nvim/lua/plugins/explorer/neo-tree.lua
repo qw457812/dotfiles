@@ -225,11 +225,6 @@ return {
         require("neo-tree.ui.renderer").redraw(state)
       end
 
-      --- Recursively open the current folder and all folders it contains.
-      local function neotree_zO(state)
-        neotree_zo(state, true)
-      end
-
       -- The nodes inside the root folder are depth 2.
       local MIN_DEPTH = 2
 
@@ -270,11 +265,6 @@ return {
         local last = recursive_close(state, node, max_depth)
         renderer.redraw(state)
         renderer.focus_node(state, last:get_id())
-      end
-
-      -- Close all containing folders back to the top level.
-      local function neotree_zC(state)
-        neotree_zc(state, true)
       end
 
       --- Open a closed folder or close an open one, with an optional count.
@@ -551,7 +541,7 @@ return {
             U.explorer.grug_far(path)
           end,
           -- https://github.com/nvim-neo-tree/neo-tree.nvim/blob/fbb631e818f48591d0c3a590817003d36d0de691/doc/neo-tree.txt#L535
-          grug_far_visual = function(state, selected_nodes, callback)
+          grug_far_visual = function(state, selected_nodes)
             local paths = {}
             for _, node in ipairs(selected_nodes) do
               local path = node.type == "directory" and vim.fn.fnameescape(vim.fn.fnamemodify(node:get_id(), ":p"))
@@ -710,10 +700,8 @@ return {
               -- https://github.com/folke/trouble.nvim/blob/254145ffd528b98eb20be894338e2d5c93fa02c2/README.md?plain=1#L184
               ["zo"] = { neotree_zo, desc = "fold_open" },
               ["zO"] = "expand_all_subnodes",
-              -- ["zO"] = { neotree_zO, desc = "fold_open_recursive" },
               ["zc"] = { neotree_zc, desc = "fold_close" },
               ["zC"] = "close_all_subnodes",
-              -- ["zC"] = { neotree_zC, desc = "fold_close_recursive" },
               ["za"] = { neotree_za, desc = "fold_toggle" },
               ["zA"] = { neotree_zA, desc = "fold_toggle_recursive" },
               ["zx"] = { neotree_zx, desc = "fold_update" },
@@ -809,7 +797,7 @@ return {
                   last_root = nil
                   return
                 end
-                local root = LazyVim.root({ normalize = true })
+                local root = LazyVim.root.get({ normalize = true })
                 if root ~= last_root then
                   if utils.is_subpath(root, vim.uv.fs_realpath(args.afile) or args.afile) then
                     -- root changed, navigate to the new root first

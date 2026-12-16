@@ -554,11 +554,7 @@ return {
             id = "codecompanion_status",
             title = title,
             timeout = 500,
-            keep = function(notif)
-              -- if notif.win and notif.win:valid() then
-              --   vim.w[notif.win.win].user_notify_keep = processing
-              --   vim.b[notif.win.buf].user_notify_keep = processing
-              -- end
+            keep = function()
               return processing
             end,
             opts = function(notif)

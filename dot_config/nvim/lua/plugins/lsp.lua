@@ -247,8 +247,7 @@ return {
         filter = {
           event = "lsp",
           kind = "progress",
-          cond = function(message)
-            -- dd(vim.tbl_get(message.opts, "progress"))
+          cond = function()
             return vim.g.user_suppress_lsp_progress == true
           end,
         },

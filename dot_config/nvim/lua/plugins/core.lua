@@ -33,7 +33,7 @@ return {
         function()
           local buf, file = U.last_file(false)
           local repo = U.git.repo({ path = file, fallback_local = true })
-            or U.path.home_to_tilde(LazyVim.root({ buf = buf }))
+            or U.path.home_to_tilde(LazyVim.root.get({ buf = buf }))
           -- https://github.com/folke/snacks.nvim/blob/a2716102c8bd7d25693201af0942552f10e9a0c3/lua/snacks/gh/actions.lua#L933-L945
           Snacks.scratch({
             ft = "markdown",

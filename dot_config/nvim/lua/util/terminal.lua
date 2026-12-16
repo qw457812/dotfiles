@@ -7,10 +7,6 @@ local M = setmetatable({}, {
   end,
 })
 
----@class vim.var_accessor
----https://github.com/folke/snacks.nvim/blob/8c501965beff9a741b29eea53c7f876b039bddea/lua/snacks/terminal.lua#L111
----@field snacks_terminal? { cmd?: string | string[], id: integer, cwd?: string, env?: table<string, string> }
-
 ---@param cmd? string | string[]
 ---@param opts? snacks.terminal.Opts
 ---@param hide_key? string

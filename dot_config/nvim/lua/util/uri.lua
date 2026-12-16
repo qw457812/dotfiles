@@ -1,3 +1,5 @@
+---@diagnostic disable: deprecated
+
 ---@class util.uri
 ---@field decode fun(str: string): string
 ---@field encode fun(str: string, rfc?: "rfc2396"|"rfc2732"|"rfc3986"): string

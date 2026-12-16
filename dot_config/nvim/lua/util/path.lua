@@ -66,7 +66,7 @@ end
 ---@param path string
 ---@return string
 function M.relative_to_root(path)
-  return require("plenary.path"):new(path):make_relative(LazyVim.root({ normalize = true }))
+  return require("plenary.path"):new(path):make_relative(LazyVim.root.get({ normalize = true }))
 end
 
 -- * special: special paths like dotfiles, defaults to true
@@ -117,7 +117,7 @@ function M.shorten(path, opts)
     if path:find(cwd .. "/", 1, true) == 1 and #path > #cwd then
       path = path:sub(#cwd + 2)
     else
-      local root = LazyVim.root({ normalize = true })
+      local root = LazyVim.root.get({ normalize = true })
       if not (path:find(root .. "/", 1, true) == 1 and #path > #root) then
         root = Snacks.git.get_root(path) or ""
       end

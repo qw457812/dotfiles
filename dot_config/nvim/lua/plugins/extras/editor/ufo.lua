@@ -114,7 +114,7 @@ return {
       return {
         open_fold_hl_timeout = 150,
         -- enable_get_fold_virt_text = true, -- see: https://github.com/kevinhwang91/nvim-ufo/issues/26
-        provider_selector = function(bufnr, filetype, buftype)
+        provider_selector = function(_, filetype)
           -- see also: https://github.com/chrisgrieser/.config/blob/9a3fa5f42f6b402a0eb2468f38b0642bbbe7ccef/nvim/lua/plugin-specs/ufo.lua#L37-L42
           local ftMap = {
             vim = "indent",

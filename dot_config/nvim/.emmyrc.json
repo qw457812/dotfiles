@@ -10,15 +10,11 @@
   "diagnostics": {
     "disable": ["unnecessary-if"],
     "severity": {
+      "deprecated": "warning",
       "duplicate-require": "warning",
       "redefined-local": "warning",
       "unreachable-code": "warning",
-      "deprecated": "information",
-      "duplicate-type": "information",
-      "generic-constraint-mismatch": "information",
-      "missing-parameter": "information",
-      "redundant-parameter": "information",
-      "unused": "information",
+      "unused": "warning",
       "access-invisible": "information",
       "assign-type-mismatch": "information",
       "call-non-callable": "information",

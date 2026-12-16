@@ -555,6 +555,7 @@ return {
         end, "Reset Hunk")
         -- https://github.com/chrisgrieser/.config/blob/9bc8b38e0e9282b6f55d0b6335f98e2bf9510a7c/nvim/lua/plugin-specs/gitsigns.lua#L46
         map("n", "<leader>go", function()
+          ---@diagnostic disable-next-line: deprecated
           gs.toggle_deleted()
           gs.toggle_word_diff()
           gs.toggle_linehl()
@@ -566,6 +567,7 @@ return {
           redraw()
         end, "Stage Buffer")
         map("n", "<leader>ghu", function()
+          ---@diagnostic disable-next-line: deprecated
           gs.undo_stage_hunk()
           redraw()
         end, "Undo Stage Hunk")

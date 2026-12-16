@@ -1,6 +1,3 @@
----@class vim.var_accessor
----@field user_sidekick_indicator? { win: number }
-
 local sidekick_cli_toggle_key = "<M-;>"
 local is_narrow = U.is_narrow()
 local copilot_available = not vim.g.user_is_termux or vim.fn.executable("copilot-language-server") == 1
@@ -638,10 +635,10 @@ return {
               end,
             },
             -- we already have global mappings for window navigation (plugins.extras.util.mux)
-            nav_down = vim.F.if_nil(vim.g.neovide, false) and nil, -- HACK: fix "'kitty @ kitten neighboring_window.py right' returned 1", same for nav_up and nav_right
-            nav_up = vim.F.if_nil(vim.g.neovide, false) and nil,
-            nav_right = vim.F.if_nil(vim.g.neovide, false) and nil,
-            nav_left = vim.F.if_nil(vim.g.neovide, false) and nil, -- not necessary, but for consistency
+            nav_down = vim.nonnil(vim.g.neovide, false) and nil, -- HACK: fix "'kitty @ kitten neighboring_window.py right' returned 1", same for nav_up and nav_right
+            nav_up = vim.nonnil(vim.g.neovide, false) and nil,
+            nav_right = vim.nonnil(vim.g.neovide, false) and nil,
+            nav_left = vim.nonnil(vim.g.neovide, false) and nil, -- not necessary, but for consistency
             editor_open = {
               "<C-g>",
               function(t)
@@ -1308,7 +1305,7 @@ return {
           servers.copilot.mason = false
         end
         servers.copilot.root_dir = function(bufnr, on_dir)
-          local root = LazyVim.root({ buf = bufnr })
+          local root = LazyVim.root.get({ buf = bufnr })
           on_dir(root ~= vim.uv.cwd() and root or vim.fs.root(bufnr, vim.lsp.config.copilot.root_markers))
         end
 

@@ -119,7 +119,7 @@ return {
 
       if vim.fn.executable("delta") == 1 then
         -- HACK: scroll for `delta --paging never`
-        ---@diagnostic disable-next-line: unused-local
+        ---@diagnostic disable-next-line: unused
         function undo_previewer.get_previewer(o)
           return U.telescope.previewers.never_paging_term({
             -- copied from:

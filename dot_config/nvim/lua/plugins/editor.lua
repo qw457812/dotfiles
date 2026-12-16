@@ -569,7 +569,7 @@ return {
         callback = function(ev)
           if vim.bo[ev.buf].filetype == "kitty-scrollback" then
             -- TODO: report bugs
-            return vim.hl.on_yank()
+            return vim.hl.hl_op()
           end
 
           -- copied from: https://github.com/neovim/neovim/blob/c3337e357a838aadf0ac40dd5bbc4dd0d1909b32/runtime/lua/vim/hl.lua#L163-L175
@@ -670,6 +670,7 @@ return {
       calm_down = true,
       nearest_only = true,
       -- https://github.com/fjchen7/dotfiles/blob/a45b0a2778c18d82d5b3cba88de05e9351bee713/config/nvim/lua/plugins/ui/hlslens.lua#L16
+      ---@diagnostic disable-next-line: unused
       override_lens = function(render, posList, nearest, idx, relIdx)
         -- -- only show lens of the nearest matched, redundant with `nearest_only`
         -- if not nearest then
