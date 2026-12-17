@@ -522,10 +522,14 @@ brew "zlib"
 brew "zoxide"
 # Better and friendly vi(vim) mode plugin for ZSH
 brew "zsh-vi-mode", pin: true
+# Custom macOS statusbar with shell plugin, interaction and graph support
+brew "felixkratz/formulae/sketchybar", trusted: true
 # Headless browser for AI agents and automation
 brew "lightpanda-io/browser/lightpanda", trusted: true
 # Lightning-fast macOS screenshots & AI vision analysis
 brew "openclaw/tap/peekaboo", trusted: true
+# karabiner configurator
+brew "yqrashawn/goku/goku", trusted: true
 cask "nikitabobko/tap/aerospace"
 # GPU-accelerated terminal emulator
 cask "alacritty"
@@ -725,6 +729,7 @@ vscode "wholroyd.jinja"
 vscode "xabikos.javascriptsnippets"
 vscode "zhuangtongfa.material-theme"
 go "github.com/Done-0/fuck-u-code/cmd/fuck-u-code"
+cargo "emmylua_check"
 cargo "himalaya-tui", source: "https://github.com/pimalaya/himalaya-tui.git"
 cargo "yazi-build", source: "https://github.com/sxyazi/yazi.git"
 npm "@agentclientprotocol/claude-agent-acp"
@@ -735,3 +740,4 @@ npm "devmoji"
 npm "docx"
 npm "oxlint-tsgolint"
 npm "pi-acp"
+npm "rea-agents"
