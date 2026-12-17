@@ -30,13 +30,15 @@ export default function (omp: ExtensionAPI) {
 	});
 
 	omp.on("tool_result", async (event, ctx) => {
-		if (!sourceDir || event.isError || (event.toolName !== "write" && event.toolName !== "edit")) return;
+		if (!sourceDir || (event.toolName !== "write" && event.toolName !== "edit")) return;
 
 		const paths = new Set<string>();
 		if (event.toolName === "write") {
+			if (event.isError) return;
 			const details = event.details as { resolvedPath?: string } | undefined;
 			if (details?.resolvedPath) paths.add(details.resolvedPath);
 		} else {
+			// Partial edits set top-level isError when an operation is rejected, but applied files still need syncing.
 			const details = event.details as EditToolResultEvent["details"];
 			for (const file of details?.perFileResults ?? (details ? [details] : [])) {
 				if (file.path && !file.move && file.op !== "delete" && !("isError" in file && file.isError)) {

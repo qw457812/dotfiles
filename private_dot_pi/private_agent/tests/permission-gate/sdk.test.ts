@@ -31,7 +31,7 @@ import { GIT_QUESTIONS } from "../../extensions/permission-gate/jev.ts";
 import type { GateRecord } from "../../extensions/permission-gate/log.ts";
 import { initializeBashParser } from "../../lib/bash-parser.ts";
 
-const templatePath = new URL("../../prompts/commit.md", import.meta.url);
+const templatePath = new URL("../../prompts/commit-staged.md", import.meta.url);
 const COMMAND = 'git commit -m "test: offline template regression"';
 const COST = { input: 0, output: 0, cacheRead: 0, cacheWrite: 0 };
 const CHAT: Model<"openai-completions"> = {
