@@ -8,7 +8,7 @@ description: Sync local Command Code Go model overrides with the Go table and up
 
 Sync the local Command Code Go model overrides with the official Go model list and upstream catalog, then refresh the Pareto frontier. Reconcile `providers.commandcode.modelOverrides` directly, then apply and validate using the steps below. If nothing changed, report that the overrides are up to date.
 
-Pin: `0137ace` (repo `patlux/pi-commandcode-provider`). Upstream reviewed through `origin/main` at `2840a44` (provider `0.8.9`, `command-code@1.96.1`, 2026-12-13; re-verified 2026-12-15, no new commits); re-audit past it with `git -C ~/.local/share/nvim/lazy/pi-commandcode-provider log --oneline 2840a44..origin/main` before trusting the audit below.
+Pin: `0137ace` (repo `patlux/pi-commandcode-provider`). Upstream reviewed through `origin/main` at `4904029` (provider `0.8.10`, `command-code@1.96.2`, 2026-12-15; live Go table re-checked 2026-12-18, 68 models); re-audit past it with `git -C ~/.local/share/nvim/lazy/pi-commandcode-provider log --oneline 4904029..origin/main` before trusting the audit below.
 
 ## Why the pin holds
 
@@ -38,15 +38,15 @@ Verify the migration with a small live Go request after restarting Pi; source in
 
 ## Which models are in scope
 
-The overrides cover Go models whose capabilities or prices are missing or incomplete in the pinned 1.88.3 snapshot. Transcribed from upstream `command-code@1.96.1` (`2840a44`, 2026-12-13) and the Go table read 2026-12-15:
+The overrides cover Go models whose capabilities or prices are missing or incomplete in the pinned 1.88.3 snapshot. Transcribed from upstream `command-code@1.96.2` (`4904029`, 2026-12-15) and the Go table read 2026-12-18:
 
-- Capabilities and price: `meta/muse-ember`, `Qwen/Qwen4-Max`, `tencent/hy4`, `tencent/hy4-flash`, `thinkingmachines/inkling-2-mini`, `recursive/flint-v1.1:free`, `amazon/ergo-1.0`, `minimax/minimax-m4`, `thinkingmachines/inkling-2-small`, `subquadratic/subq-savant-1.4`, `stealth/crux-alpha:free`, `reflection/beam-contributor:free`.
+- Capabilities and price: `meta/muse-ember`, `meta/muse-ember-1.1`, `Qwen/Qwen4-Max`, `tencent/hy4`, `tencent/hy4-flash`, `thinkingmachines/inkling-2-mini`, `recursive/flint-v1.1:free`, `amazon/ergo-1.0`, `minimax/minimax-m4`, `thinkingmachines/inkling-2-small`, `subquadratic/subq-savant-1.4`, `stealth/crux-alpha:free`, `reflection/beam-contributor:free`.
 - Capabilities only: `xiaomi/mimo-v2.6-pro`, `xiaomi/mimo-v2.6-flash`; the pinned pricing snapshot already has their rates.
-- Price only: `meta/muse-ember-1.1`, `subquadratic/subq-savant-1.4:free`; the upstream capability snapshot does not verify their input or reasoning metadata. The `:free` override is zero-cost only and expires with its promotion (2026-12-17 08:00 UTC); remove it then.
+- Price only: `mistral/mistral-5-flash`, `mistral/mistral-5-nano`; launched 2026-12-17 and not yet in the upstream snapshot, so only their Go rates are overridden and capabilities stay conservative until upstream lists them.
 
-`amazon/ergo-1.0` now takes `reasoning` and `thinkingLevelMap` from 1.96.1. Leave `input` unset because that snapshot does not list image support.
+`amazon/ergo-1.0` takes `reasoning` and `thinkingLevelMap` from 1.96.1. Leave `input` unset because that snapshot does not list image support.
 
-`recursive/flint-v1.0:free` is no longer on Go or in the live catalog; `recursive/flint-v1.1:free` replaces it. `meta/muse-ember-1.1:free` expired on 2026-12-15 and left the live catalog, so its override is removed; use paid `meta/muse-ember-1.1` instead. `subquadratic/subq-savant-1.4:free` returned as a dated promotion (free until 2026-12-17 08:00 UTC) after an earlier expiry, so re-check its promotion term on every sync rather than assuming a `:free` variant stays gone.
+`recursive/flint-v1.0:free` is no longer on Go or in the live catalog; `recursive/flint-v1.1:free` replaces it. `meta/muse-ember-1.1:free` expired on 2026-12-15 and left the live catalog, so its override is removed; paid `meta/muse-ember-1.1` replaced it and now takes its capabilities from 1.96.2. `subquadratic/subq-savant-1.4:free` expired at 2026-12-17 08:00 UTC and left the live catalog, so its override is removed; re-check its promotion term on every sync rather than assuming a `:free` variant stays gone. `stealth/crux-alpha:free` is free until 2026-12-22 00:00 UTC; re-check and remove its override after expiry.
 
 Leave non-Go models unoverridden even when upstream lists their capabilities.
 
@@ -56,7 +56,7 @@ Every invocation ends with a frontier refresh, after reconciliation and validati
 
 ## Adding an override
 
-For a dated `:free` promotion, the Go table is the only source: upstream snapshots carry no entry for the `:free` variant, so override `cost` alone and never guess `reasoning` or `input` from the paid sibling.
+For a dated `:free` promotion, the Go table is the only source for its Go rates; override `cost` alone unless the upstream snapshot explicitly lists that `:free` variant, and never guess `reasoning` or `input` from the paid sibling.
 
 1. Confirm the model in the Go table at https://commandcode.ai/docs/plans/go.
    Done when it is listed there with its Go rates.
