@@ -5,6 +5,37 @@ function H.build_plugin(plugin)
   require("yazi.plugin").build_plugin(plugin)
 end
 
+--- HACK: Ignore yazi's startup `go://boot/...` URL, which is not a real directory.
+---@param plugin LazyPlugin
+function H.patch_starship_plugin(plugin)
+  local main = vim.fs.joinpath(plugin.dir, "main.lua")
+  local lines = vim.fn.readfile(main)
+  local text = table.concat(lines, "\n")
+  if text:find("go://", 1, true) then
+    return
+  end
+  local old = table.concat({
+    "        local callback = function()",
+    "            local cwd = cx.active.current.cwd",
+    "            if st.cwd ~= cwd then",
+    "                st.cwd = cwd",
+    "",
+  }, "\n")
+  local new = old
+    .. table.concat({
+      '                if tostring(cwd):match("^go://") then',
+      "                    return",
+      "                end",
+      "",
+    }, "\n")
+  local start = text:find(old, 1, true)
+  if not start then
+    error("failed to patch starship.yazi: callback not found")
+  end
+  text = text:sub(1, start - 1) .. new .. text:sub(start + #old)
+  vim.fn.writefile(vim.split(text, "\n", { plain = true }), main)
+end
+
 ---@type LazySpec
 return {
   -- https://github.com/sxyazi/dotfiles/blob/79828c4b3f33a9b0286f2c8f5e60dcc052ace632/nvim/lua/plugins/ui.lua#L557
@@ -176,7 +207,15 @@ return {
           },
         },
       },
-      { "Rolv-Apneseth/starship.yazi", lazy = true, build = H.build_plugin, config = function() end },
+      {
+        "Rolv-Apneseth/starship.yazi",
+        lazy = true,
+        build = function(plugin)
+          H.build_plugin(plugin)
+          H.patch_starship_plugin(plugin)
+        end,
+        config = function() end,
+      },
       { "qw457812/bookmarks.yazi", lazy = true, build = H.build_plugin, config = function() end },
     },
   },
