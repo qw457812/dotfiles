@@ -1,6 +1,6 @@
 import type { ExtensionAPI, ExtensionContext } from "@earendil-works/pi-coding-agent";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import commandCodeCliVersion from "../extensions/commandcode-cli-version.ts";
+import commandCodeCliVersion from "../../extensions/commandcode/cli-version.ts";
 
 function harness(model?: { provider: string; id: string }) {
   const handlers = new Map<string, (event: unknown, ctx: ExtensionContext) => void>();

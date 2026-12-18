@@ -1,7 +1,7 @@
 /**
  * The pinned pi-commandcode-provider sends a stale `x-command-code-version`
  * (frozen in `src/commandcode-catalog.ts`), and Command Code now rejects Go
- * plan `/alpha/generate` requests below 1.96.0 with `403 upgrade_required`.
+ * plan generate requests below 1.96.0 with `403 upgrade_required`.
  * `src/core.ts` spreads caller headers last, so this override wins there.
  * Set `COMMANDCODE_CLI_VERSION` to track the CLI without touching the pin.
  */

@@ -12,7 +12,7 @@ Pin: `0137ace` (repo `patlux/pi-commandcode-provider`). Upstream reviewed throug
 
 ## Why the pin holds
 
-Go has no Provider API access. A Go turn reaches `api.commandcode.ai/provider/v1`, reads the 403 `upgrade_required` body, and re-issues on `/alpha/generate` — `src/transport.ts` decides, `src/core.ts` sends. Stay on `0137ace`: `0.8.0` deletes `src/core.ts`, `src/converters.ts`, `src/transcript.ts` and `src/json-schema.ts`, and turns that 403 into a terminal error; every later release keeps it deleted. Do not bump the pin to pick up new models — that removes the fallback. Update the model data below instead.
+Go has no Provider API access. A Go turn reaches `api.commandcode.ai/provider/v1`, reads the 403 `upgrade_required` body, and falls back to the generate route — `src/transport.ts` decides, `src/core.ts` sends to `/alpha/generate`, and the local extension rewrites that URL as described below. Stay on `0137ace`: `0.8.0` deletes `src/core.ts`, `src/converters.ts`, `src/transcript.ts` and `src/json-schema.ts`, and turns that 403 into a terminal error; every later release keeps it deleted. Do not bump the pin to pick up new models — that removes the fallback. Update the model data below instead.
 
 Scope is Go-only, so a model outside the Go table gets called out rather than shipped.
 
@@ -20,9 +20,15 @@ Scope is Go-only, so a model outside the Go table gets called out rather than sh
 
 `src/core.ts` stamps every generate request with `x-command-code-version` from `src/commandcode-catalog.ts`, frozen at `1.88.3`. Command Code now refuses Go plan generate requests below `1.96.0`, and that 403 carries `upgrade_required` too — but `src/transport.ts` inspects only the Provider API response, so a generate-side 403 surfaces as the terminal `Command Code API error 403: This version of Command Code is no longer supported`.
 
-`private_dot_pi/private_agent/extensions/commandcode-cli-version.ts` overrides that header for the `commandcode` provider through pi's `before_provider_headers` hook, and `src/core.ts` spreads caller headers last, so the override wins. It defaults to `1.96.2`; `COMMANDCODE_CLI_VERSION` overrides that without touching the pin. When a Go turn fails with the version message, raise `DEFAULT_VERSION` there rather than editing the pin's catalog.
+`private_dot_pi/private_agent/extensions/commandcode/cli-version.ts` overrides that header for the `commandcode` provider through pi's `before_provider_headers` hook, and `src/core.ts` spreads caller headers last, so the override wins. It defaults to `1.96.2`; `COMMANDCODE_CLI_VERSION` overrides that without touching the pin. When a Go turn fails with the version message, raise `DEFAULT_VERSION` there rather than editing the pin's catalog.
 
 Confirmed when a small request on a Go model answers with `/commandcode-status` reporting a `generate` route, and the same request under `COMMANDCODE_CLI_VERSION=1.88.3` reproduces the 403.
+
+### The generate endpoint migration
+
+`private_dot_pi/private_agent/extensions/commandcode/index.ts` installs the fetch wrapper before the pinned provider captures `fetch`. The wrapper rewrites only `https://api.commandcode.ai/alpha/generate` to `/v1/generate`, the production endpoint used by `command-code@1.96.2`. It preserves the query and request body.
+
+Verify the migration with a small live Go request after restarting Pi; source inspection and unit tests establish the URL rewrite, not wire compatibility.
 
 ## Two catalogs, one of them live
 
