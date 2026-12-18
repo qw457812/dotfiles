@@ -382,6 +382,29 @@ return {
 
       -- }}}
 
+      ---@param action fun(node: NuiTree.Node, state: neotree.StateWithTree)
+      ---@return neotree.TreeCommandNormal
+      local function with_node(action)
+        return function(state)
+          local node = state.tree:get_node()
+          if node then
+            action(node, state)
+          end
+        end
+      end
+
+      ---@param state neotree.StateWithTree
+      ---@param name string
+      local function run_command(state, name)
+        local command = state.commands and state.commands[name]
+        if not command then
+          LazyVim.warn("Unknown command: " .. name, { title = "Neo-tree" })
+          return false
+        end
+        command(state)
+        return true
+      end
+
       ---@type neotree.Config
       local o = {
         sources = { "filesystem" },
@@ -432,7 +455,7 @@ return {
           close_or_unfocus = function(state)
             local command = (vim.g.user_explorer_auto_close or U.has_narrow_win()) and "close_window"
               or "unfocus_window"
-            state.commands[command](state)
+            run_command(state, command)
           end,
           cancel_or_close_or_unfocus = function(state)
             local preview = require("neo-tree.sources.common.preview")
@@ -455,40 +478,38 @@ return {
             else
               -- close_or_unfocus if nothing to do
               -- like Lazygit's `quitOnTopLevelReturn`: https://github.com/jesseduffield/lazygit/blob/753b16b6970dbfcbe2c4349bbcdea85587ea51f7/docs/Config.md?plain=1#L386
-              state.commands["close_or_unfocus"](state)
+              run_command(state, "close_or_unfocus")
             end
           end,
           -- https://github.com/AstroNvim/AstroNvim/blob/c7abf1c198f633574060807a181c6ce4d1c53a2c/lua/astronvim/plugins/neo-tree.lua#L113
-          parent_or_close = function(state)
-            local node = state.tree:get_node()
+          parent_or_close = with_node(function(node, state)
             if node:has_children() and node:is_expanded() then
-              state.commands.toggle_node(state)
+              run_command(state, "toggle_node")
             else
               require("neo-tree.ui.renderer").focus_node(state, node:get_parent_id())
             end
-          end,
-          child_or_open = function(state)
-            local node = state.tree:get_node()
+          end),
+          child_or_open = with_node(function(node, state)
             if node:has_children() then
               if not node:is_expanded() then -- if unexpanded, expand
-                state.commands.toggle_node(state)
+                run_command(state, "toggle_node")
               else -- if expanded and has children, seleect the next child
                 if node.type == "file" then
-                  state.commands.open(state)
+                  run_command(state, "open")
                 else
                   require("neo-tree.ui.renderer").focus_node(state, node:get_child_ids()[1])
                 end
               end
             else -- if has no children
-              state.commands.open(state)
+              run_command(state, "open")
             end
-          end,
-          copy_selector = function(state)
-            local node = state.tree:get_node()
+          end),
+          copy_selector = with_node(function(node)
             local filepath = node:get_id()
             local filename = node.name
             local modify = vim.fn.fnamemodify
 
+            ---@type table<string, string?>
             local vals = {
               ["BASENAME"] = modify(filename, ":r"),
               ["EXTENSION"] = modify(filename, ":e"),
@@ -513,33 +534,30 @@ return {
                 return ("%s: %s"):format(item, vals[item])
               end,
             }, function(choice)
-              local result = vals[choice]
+              local result = choice and vals[choice]
               if result then
                 LazyVim.info(("Copied: `%s`"):format(result), { title = "Neo-tree" })
                 vim.fn.setreg(vim.v.register, result)
               end
             end)
-          end,
+          end),
           -- alternative: https://github.com/nvim-neo-tree/neo-tree.nvim/wiki/Recipes#find-with-telescope
-          find_in_dir = function(state)
-            local node = state.tree:get_node()
+          find_in_dir = with_node(function(node)
             local path = node.type == "file" and node:get_parent_id() or node:get_id()
             Snacks.picker.files({ cwd = path, hidden = true, ignored = true, follow = true })
-          end,
-          grep_in_dir = function(state)
-            local node = state.tree:get_node()
+          end),
+          grep_in_dir = with_node(function(node)
             local path = node.type == "file" and node:get_parent_id() or node:get_id()
             LazyVim.pick("live_grep", { cwd = path })()
-          end,
-          grug_far = function(state)
-            local node = state.tree:get_node()
+          end),
+          grug_far = with_node(function(node, state)
             local path = node.type == "directory" and vim.fn.fnameescape(vim.fn.fnamemodify(node:get_id(), ":p"))
               or vim.fn.fnameescape(vim.fn.fnamemodify(node:get_id(), ":h"))
             if vim.g.user_explorer_auto_close then
-              state.commands.close_window(state)
+              run_command(state, "close_window")
             end
             U.explorer.grug_far(path)
-          end,
+          end),
           -- https://github.com/nvim-neo-tree/neo-tree.nvim/blob/fbb631e818f48591d0c3a590817003d36d0de691/doc/neo-tree.txt#L535
           grug_far_visual = function(state, selected_nodes)
             local paths = {}
@@ -549,7 +567,7 @@ return {
               U.list_insert_unique(paths, path)
             end
             if vim.g.user_explorer_auto_close then
-              state.commands.close_window(state)
+              run_command(state, "close_window")
             end
             U.explorer.grug_far(table.concat(paths, " "))
           end,
@@ -560,11 +578,10 @@ return {
           mappings = {
             -- ["-"] = "close_or_unfocus", -- toggle neo-tree, work with `-` defined in `keys` above
             ["-"] = hijack_netrw and "close_or_unfocus" or {
-              function(state)
-                local node = state.tree:get_node()
+              with_node(function(node)
                 local path = node.type == "file" and node:get_parent_id() or node:get_id()
                 vim.cmd.edit(path)
-              end,
+              end),
               desc = "Open with default explorer",
             },
             ["<esc>"] = {
@@ -577,33 +594,30 @@ return {
             ["<C-;>"] = "none", -- disable `clear_selection` since `select` is disabled
             ["<C-S-i>"] = "none", -- disable `invert_selection` since `select` is disabled
             ["<leader>fy"] = {
-              function(state)
-                local node = state.tree:get_node()
+              with_node(function(node)
                 local path = U.path.home_to_tilde(node:get_id())
                 vim.fn.setreg(vim.v.register, path, "c")
                 LazyVim.info(path, { title = "Copied Path (NeoTree)" })
-              end,
+              end),
               desc = "Copy Path to Clipboard",
             },
             ["<leader>af"] = {
-              function(state)
-                local node = state.tree:get_node()
-                if node and (node.type == "file" or node.type == "directory") then
+              with_node(function(node)
+                if node.type == "file" or node.type == "directory" then
                   local path = U.path.home_to_tilde(node:get_id())
                   require("sidekick.cli").send({ msg = "@" .. path, filter = { installed = true } })
                 end
-              end,
+              end),
               desc = "File/Dir (Sidekick)",
             },
             ["<leader>fY"] = "copy_selector",
             ["<leader><space>"] = "find_in_dir",
             ["<leader>/"] = "grep_in_dir",
             ["<c-space>"] = {
-              function(state)
-                local node = state.tree:get_node()
+              with_node(function(node)
                 local path = node.type == "file" and node:get_parent_id() or node:get_id()
                 U.terminal(nil, { win = { position = "float" }, cwd = path }, "<c-space>")
-              end,
+              end),
               desc = "Terminal (NeoTree Dir)",
             },
             -- ["d"] = "none",
@@ -649,8 +663,7 @@ return {
               },
               -- https://github.com/nvim-neo-tree/neo-tree.nvim/wiki/Tips#navigation-with-hjkl
               ["h"] = {
-                function(state)
-                  local node = state.tree:get_node()
+                with_node(function(node, state)
                   if node.type == "directory" and node:is_expanded() and node:has_children() then
                     require("neo-tree.sources.filesystem").toggle_directory(state, node)
                   elseif node:get_depth() == 1 then
@@ -658,12 +671,11 @@ return {
                   else
                     require("neo-tree.ui.renderer").focus_node(state, node:get_parent_id())
                   end
-                end,
+                end),
                 desc = "focus parent / close_node / navigate_up",
               },
               ["l"] = {
-                function(state)
-                  local node = state.tree:get_node()
+                with_node(function(node, state)
                   if node.type == "directory" then
                     if not node:is_expanded() then
                       require("neo-tree.sources.filesystem").toggle_directory(state, node)
@@ -673,19 +685,18 @@ return {
                   else
                     require("neo-tree.sources.filesystem.commands").open(state)
                   end
-                end,
+                end),
                 desc = "expand node / focus first child / open",
               },
               ["<cr>"] = { -- <tab> is mapped to <C-w>w
-                function(state)
-                  local node = state.tree:get_node()
+                with_node(function(node, state)
                   if require("neo-tree.utils").is_expandable(node) then
-                    state.commands["toggle_node"](state)
+                    run_command(state, "toggle_node")
                   else
-                    state.commands["open"](state)
+                    run_command(state, "open")
                     vim.cmd("Neotree reveal")
                   end
-                end,
+                end),
                 desc = "Open without focus",
               },
               ["i"] = "none",
