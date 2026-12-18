@@ -151,7 +151,7 @@ if vim.g.neovide then
   M.neovide_animations = st({
     name = "Neovide Animate",
     get = function()
-      return vim.g.neovide_cursor_animate_command_line
+      return vim.g.neovide_cursor_animate_command_line == true
     end,
     set = function(state)
       -- https://github.com/folke/zen-mode.nvim/blob/29b292bdc58b76a6c8f294c961a8bf92c5a6ebd6/lua/zen-mode/plugins.lua#L130
@@ -162,7 +162,7 @@ if vim.g.neovide then
       else
         for key, value in pairs(disable_animations) do
           cache_animations[key] = vim.g[key]
-          vim.g[key] = value
+          vim.api.nvim_set_var(key, value)
         end
       end
     end,

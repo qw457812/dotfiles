@@ -128,7 +128,6 @@ return {
         { "<leader>gB", function() Snacks.picker.git_log_line() end, desc = "Git Blame Line" },
       })
     end,
-    ---@module "snacks"
     ---@type snacks.Config
     opts = {
       picker = {
@@ -410,7 +409,6 @@ return {
         { "<leader>gP", function() Snacks.picker.gh_pr({ repo = repo(), state = "all" }) end, desc = "GitHub Pull Requests (all)" },
       })
     end,
-    ---@module "snacks"
     ---@type snacks.Config
     opts = {
       picker = {

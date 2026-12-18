@@ -358,19 +358,20 @@ return {
       local on_open_wezterm = function() end
       local on_close_wezterm = function() end
       if is_wezterm and LazyVim.has("wezterm.nvim") then
-        local wezterm = require("wezterm")
+        ---@alias user.wezterm.ZoomPane fun(pane: integer?, opts: { zoom: true }|{ unzoom: true })
+        local zoom_pane = require("wezterm").zoom_pane --[[@as user.wezterm.ZoomPane]]
         local pane_id, is_zoomed
         on_open_wezterm = function()
           pane_id = U.mux.wezterm.current_pane_id()
           is_zoomed = U.mux.wezterm.pane_is_zoomed(pane_id)
           if is_zoomed == false then
-            wezterm.zoom_pane(pane_id, { zoom = true })
+            zoom_pane(pane_id, { zoom = true })
           end
         end
         on_close_wezterm = function()
           -- restore zoom state
           if is_zoomed == false then
-            wezterm.zoom_pane(pane_id, { unzoom = true })
+            zoom_pane(pane_id, { unzoom = true })
           end
         end
       end

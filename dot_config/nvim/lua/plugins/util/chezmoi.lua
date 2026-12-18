@@ -117,7 +117,7 @@ function H.pick_find_config()
           actions.close(prompt_bufnr)
           local selection = action_state.get_selected_entry()
           if selection then
-            chezmoi.edit({ targets = config_dir .. "/" .. selection.value })
+            chezmoi.edit({ targets = config_dir .. "/" .. selection.value, args = {} })
           end
         end
 
@@ -139,18 +139,19 @@ function H.pick_find_config()
       cwd = config_dir,
       actions = {
         ["default"] = function(selected, opts)
-          if vim.tbl_isempty(selected) then
+          local entry = selected[1]
+          if not entry then
             return
           end
 
           -- copied from: https://github.com/ibhagwan/fzf-lua/blob/81e7345697d65f6083c681995d230b2d73492233/lua/fzf-lua/actions.lua#L123
           local path = require("fzf-lua.path")
-          local file = path.entry_to_file(selected[1], opts).path
+          local file = path.entry_to_file(entry, opts).path
           -- if not path.is_absolute(file) then
           --   file = path.join({ opts.cwd or opts._cwd or vim.uv.cwd(), file })
           -- end
-          if vim.list_contains(managed_config_files, file) then
-            chezmoi.edit({ targets = file })
+          if file and vim.list_contains(managed_config_files, file) then
+            chezmoi.edit({ targets = file, args = {} })
           else
             require("fzf-lua.actions").file_edit(selected, opts)
           end
@@ -181,7 +182,7 @@ function H.pick_find_config()
           end
         end
         if #managed > 0 then
-          require("chezmoi.commands").edit({ targets = managed })
+          require("chezmoi.commands").edit({ targets = managed, args = {} })
         else
           vim.cmd.edit(files[1])
         end
@@ -509,7 +510,6 @@ return {
   {
     "folke/snacks.nvim",
     optional = true,
-    ---@module "snacks"
     ---@type snacks.Config
     opts = {
       picker = {
@@ -531,7 +531,7 @@ return {
                 return
               end
               local files = vim.tbl_map(Snacks.picker.util.path, items)
-              require("chezmoi.commands").edit({ targets = files })
+              require("chezmoi.commands").edit({ targets = files, args = {} })
             end,
           },
         },
@@ -567,7 +567,7 @@ return {
               if item then
                 local file = assert(Snacks.picker.util.path(item))
                 if vim.list_contains(H.chezmoi_list_config_files(), file) then
-                  require("chezmoi.commands").edit({ targets = file })
+                  require("chezmoi.commands").edit({ targets = file, args = {} })
                   -- copied from: https://github.com/folke/snacks.nvim/blob/adf93a32ae79b7279e48608fa0705545fc7a36ae/lua/snacks/picker/actions.lua#L105
                   local pos = item.pos
                   if pos and pos[1] > 0 then
@@ -599,7 +599,7 @@ return {
           if vim.list_contains(H.chezmoi_list_config_files(), entry.filepath) then
             lp_actions.append_to_telescope_history(bufnr)
             lp_actions.close(bufnr)
-            require("chezmoi.commands").edit({ targets = entry.filepath })
+            require("chezmoi.commands").edit({ targets = entry.filepath, args = {} })
             vim.api.nvim_win_set_cursor(0, { entry.line, 0 })
             vim.cmd("norm! zt")
           else

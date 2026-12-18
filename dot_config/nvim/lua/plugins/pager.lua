@@ -35,7 +35,6 @@ vim.g.snacks_animate = false
 return {
   {
     "snacks.nvim",
-    ---@module "snacks"
     ---@param opts snacks.Config
     config = function(_, opts)
       -- copied from: https://github.com/LazyVim/LazyVim/blob/ba632c500da56532c122539c45fe3511fd894a05/lua/lazyvim/plugins/init.lua#L22-L28

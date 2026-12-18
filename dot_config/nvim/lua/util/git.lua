@@ -2,7 +2,7 @@
 local M = {}
 
 ---@class user.util.git.repo.Opts
----@field path? number|string buffer or path
+---@field path? integer|string buffer or path
 ---@field patterns? string[] host patterns to match
 ---@field fallback_local? boolean fallback to local git root directory name if no remote matches
 
@@ -10,19 +10,16 @@ local M = {}
 ---@param opts? user.util.git.repo.Opts
 ---@return string?
 function M.repo(opts)
-  opts = vim.tbl_deep_extend("force", {
-    path = 0,
-    -- https://github.com/folke/snacks.nvim/blob/a4664298ba6669ec14f704b9602339f448bd45c9/lua/snacks/gitbrowse.lua#L51-L76
-    patterns = { "github%.com", "gitlab[^/]*", "codeberg%.org" },
-    fallback_local = false,
-  }, opts or {}) --[[@as user.util.git.repo.Opts]]
-
-  local buf = vim.fn.bufnr(opts.path)
+  opts = opts or {}
+  local path = opts.path or 0
+  -- https://github.com/folke/snacks.nvim/blob/a4664298ba6669ec14f704b9602339f448bd45c9/lua/snacks/gitbrowse.lua#L51-L76
+  local patterns = opts.patterns or { "github%.com", "gitlab[^/]*", "codeberg%.org" }
+  local buf = vim.fn.bufnr(path)
   if buf ~= -1 and vim.b[buf].snacks_gh then
     return vim.b[buf].snacks_gh.repo
   end
 
-  local git_root = Snacks.git.get_root(opts.path)
+  local git_root = Snacks.git.get_root(path)
   if not git_root then
     return
   end
@@ -45,7 +42,7 @@ function M.repo(opts)
     if not url then
       return
     end
-    for _, p in ipairs(opts.patterns) do
+    for _, p in ipairs(patterns) do
       local repo = url:match(p .. "[:/](.+/.+)%.git") or url:match(p .. "[:/](.+/.+)$")
       if repo then
         return repo
@@ -138,8 +135,6 @@ function M.diff_term(opts)
 
   ---@type user.util.git.diff.term.Opts
   opts = vim.tbl_deep_extend("force", {
-    args = {},
-    cmd_args = {},
     cwd = git_root,
     interactive = false, -- normal mode in favor of copying
     -- env = { PAGER = "cat", DELTA_PAGER = "cat" }, -- alternative to `-c delta.paging=never`
@@ -174,31 +169,27 @@ function M.diff_term(opts)
       footer_keys = { "<C-w>" },
     },
   } --[[@as user.util.git.diff.term.Opts]], opts)
+  assert(opts.win)
 
   -- for `opts.on_diff`
   local on_diff, has_diff, aborted = opts.on_diff, true, false
   if on_diff then
-    ---@type user.util.git.diff.term.Opts
-    opts = vim.tbl_deep_extend("force", {
-      win = {
-        keys = {
-          abort_on_diff = {
-            "<C-c>",
-            function(self)
-              aborted = true
-              self:close()
-            end,
-            desc = "Abort on_diff",
-          },
-        },
+    opts.win.keys = vim.tbl_deep_extend("force", {
+      abort_on_diff = {
+        "<C-c>",
+        function(self)
+          aborted = true
+          self:close()
+        end,
+        desc = "Abort on_diff",
       },
-    } --[[@as user.util.git.diff.term.Opts]], opts)
+    }, opts.win.keys or {})
     table.insert(opts.win.footer_keys --[[@as string[] ]], "<C-c>")
   end
 
   local cmd = { "git", "-c", "delta.paging=never" }
   vim.list_extend(cmd, U.is_narrow() and {} or { "-c", "delta.line-numbers=true" })
-  vim.list_extend(cmd, opts.args)
+  vim.list_extend(cmd, opts.args or {})
   table.insert(cmd, "diff")
   if opts.ignore_space then
     vim.list_extend(cmd, { "--ignore-all-space", "--ignore-blank-lines", "--ignore-cr-at-eol" })
@@ -208,7 +199,7 @@ function M.diff_term(opts)
   elseif opts.staged == nil then
     table.insert(cmd, "HEAD") -- staged + unstaged
   end
-  vim.list_extend(cmd, opts.cmd_args)
+  vim.list_extend(cmd, opts.cmd_args or {})
 
   -- NOTE: the wrapper below is a call-site `opts.win.on_close` for `Snacks.terminal`, so it is the one merged
   -- last: a global `on_close` from `opts.terminal.win` or `opts.win` is shadowed by `Snacks.config.get`, and one

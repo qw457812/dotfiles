@@ -54,7 +54,6 @@ return {
         },
       })
     end,
-    ---@module "snacks"
     ---@type snacks.Config
     opts = {
       terminal = {

@@ -112,7 +112,6 @@ return {
       end
       return keys
     end,
-    ---@module "snacks"
     ---@type snacks.Config
     opts = {
       picker = {
@@ -124,7 +123,7 @@ return {
             -- vim.o.columns > 2 * vim.o.lines
             local layouts = vim.o.columns >= 120 and { "default", "based_telescope", "borderless", "based_borderless" }
               or { "narrow", "borderless_narrow", "based_borderless_narrow" }
-            return layouts[math.random(#layouts)]
+            return assert(layouts[math.random(#layouts)])
           end,
         },
         on_show = U.snacks.picker.on_show,
@@ -220,7 +219,7 @@ return {
 
               local path = Snacks.picker.util.path(item) or item.file
               local icon, hl
-              if path:find("lua/lazyvim/plugins/") then
+              if path and path:find("lua/lazyvim/plugins/") then
                 icon, hl = "󰒲 ", "MiniIconsBlue"
               else
                 icon, hl = " ", "MiniIconsAzure"
@@ -234,7 +233,7 @@ return {
               vim.list_extend(ret, Snacks.picker.format.filename(item, picker))
               local trunc_len = 30
               for _, text in ipairs(ret) do
-                if text[2] == "SnacksPickerDir" then
+                if text[1] and text[2] == "SnacksPickerDir" then
                   text[1] = text[1]:gsub("^.*lua/plugins/", ""):gsub("^.*lua/lazyvim/plugins/", "")
                   local offset = Snacks.picker.highlight.offset(ret, { char_idx = true })
                   text[1] = U.truncate(text[1], vim.api.nvim_strwidth(text[1]) - (offset - trunc_len) - 1, -1)

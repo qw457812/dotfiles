@@ -3,6 +3,7 @@ local M = {}
 local H = {}
 
 ---copied from: https://github.com/LazyVim/LazyVim/blob/83468be35062d06896c233d90d2f1c1cd24d84f3/lua/lazyvim/plugins/lsp/keymaps.lua#L44-L62
+---@param buffer integer
 ---@param method string|string[]
 function M.has(buffer, method)
   if type(method) == "table" then

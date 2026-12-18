@@ -402,7 +402,6 @@ return {
   },
   {
     "snacks.nvim",
-    ---@module "snacks"
     ---@type snacks.Config
     opts = {
       words = {

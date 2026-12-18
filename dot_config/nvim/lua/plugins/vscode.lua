@@ -31,7 +31,6 @@ end
 return {
   {
     "snacks.nvim",
-    ---@module "snacks"
     ---@param opts snacks.Config
     config = function(_, opts)
       require("snacks").setup(vim.tbl_deep_extend("force", opts, {

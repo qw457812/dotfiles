@@ -23,7 +23,7 @@ M.CHEZMOI = (function()
     return
   end
   local res = vim.system({ "chezmoi", "source-path" }, { text = true }):wait()
-  return res.code == 0 and res.stdout:gsub("\n+$", "") or nil
+  return res.code == 0 and res.stdout and res.stdout:gsub("\n+$", "") or nil
 end)()
 
 M.CONFIG = M.CHEZMOI and M.CHEZMOI .. "/dot_config/nvim" or vim.fn.stdpath("config") --[[@as string]]
@@ -59,14 +59,14 @@ end
 ---@param path string
 ---@return string
 function M.relative_to_home(path)
-  return require("plenary.path"):new(path):make_relative(M.HOME)
+  return (require("plenary.path"):new(path) --[[@as Path]]):make_relative(M.HOME)
 end
 
 -- need to expand "~/" before calling this
 ---@param path string
 ---@return string
 function M.relative_to_root(path)
-  return require("plenary.path"):new(path):make_relative(LazyVim.root.get({ normalize = true }))
+  return (require("plenary.path"):new(path) --[[@as Path]]):make_relative(LazyVim.root.get({ normalize = true }))
 end
 
 -- * special: special paths like dotfiles, defaults to true
@@ -98,10 +98,9 @@ function M.shorten(path, opts)
         table.insert(patterns, { vim.fn.stdpath("config"), " " }) -- 
       end
       table.insert(patterns, { vim.env.XDG_CONFIG_HOME or vim.env.HOME .. "/.config", "󱁿 " })
-      patterns = vim.tbl_map(function(p)
+      M._SHORTEN_PATTERNS = vim.tbl_map(function(p)
         return { "^" .. vim.pesc(p[1]) .. "/", p[2] }
       end, patterns)
-      M._SHORTEN_PATTERNS = patterns
     end
     for _, p in ipairs(M._SHORTEN_PATTERNS) do
       path = path:gsub(p[1], p[2])

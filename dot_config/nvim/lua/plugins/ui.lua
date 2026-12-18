@@ -337,7 +337,6 @@ return {
   {
     "folke/snacks.nvim",
     optional = true,
-    ---@module "snacks"
     ---@param opts snacks.Config
     opts = function(_, opts)
       local keys = opts.dashboard.preset.keys

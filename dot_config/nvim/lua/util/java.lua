@@ -13,7 +13,7 @@ function M.jdt_java_runtimes()
   ---@return string?
   local function java_home(version)
     local res = vim.system({ java_home_macos, "-F", "-v", version }, { text = true }):wait()
-    return res.code == 0 and res.stdout:gsub("\n+$", "") or nil
+    return res.code == 0 and res.stdout and res.stdout:gsub("\n+$", "") or nil
   end
 
   local runtimes = {}
@@ -44,12 +44,12 @@ function M.parse_jdt_uri(uri)
   end
 
   local path, query = uri:match("^jdt://contents/([^?#]+)%?([^#]*)")
-  if not path then
+  if not path or not query then
     return
   end
 
   local jar, rest = path:match("^([^/]+)/(.+)$")
-  if not jar then
+  if not jar or not rest then
     return
   end
 

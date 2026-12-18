@@ -287,10 +287,11 @@ function M.open_in_browser(url)
 end
 
 ---Open in finder
----@param path? number|string buffer or path
+---@param path? integer|string buffer or path
 function M.reveal_file(path)
-  path = path or 0
-  path = type(path) == "number" and vim.api.nvim_buf_get_name(path) or path --[[@as string]]
+  if type(path) ~= "string" then
+    path = vim.api.nvim_buf_get_name(path or 0)
+  end
   if path == "" or not vim.uv.fs_stat(path) then
     LazyVim.warn("Not a file: " .. path, { title = "Reveal" })
     return

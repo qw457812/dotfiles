@@ -29,6 +29,7 @@ return {
           -- see:
           -- - https://github.com/nvim-orgmode/orgmode/blob/7ffb34c622e1c64323e56fdb571b775db021fec1/docs/configuration.org?plain=1#L2341-L2359
           -- - https://github.com/nvim-orgmode/orgmode/blob/27ab1cf9e7ae142f9e9ffb218be50dd920f04cb3/ftplugin/org.lua#L30
+          ---@param buf integer
           format = function(buf)
             local tw = vim.bo[buf].textwidth
             vim.bo[buf].textwidth = 999 -- disable textwidth for gq, related to https://github.com/nvim-orgmode/orgmode/issues/144#issuecomment-965049864
@@ -43,6 +44,7 @@ return {
             end)
             vim.bo[buf].textwidth = tw
           end,
+          ---@param buf integer
           sources = function(buf)
             return vim.bo[buf].filetype == "org" and { "orgmode" } or {}
           end,

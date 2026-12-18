@@ -55,7 +55,6 @@ vim.g.snacks_animate = false
 return {
   {
     "snacks.nvim",
-    ---@module "snacks"
     ---@param opts snacks.Config
     config = function(_, opts)
       local notify = vim.notify

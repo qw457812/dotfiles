@@ -141,6 +141,7 @@ return {
     opts = function(_, opts)
       opts.library = opts.library or {}
       table.insert(opts.library, { path = "lazy.nvim", words = { "LazySpec" } })
+      table.insert(opts.library, { path = "snacks.nvim", words = { "snacks%." } })
     end,
   },
 

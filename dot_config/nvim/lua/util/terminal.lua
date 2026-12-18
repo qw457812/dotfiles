@@ -34,7 +34,8 @@ function M.toggle(cmd, opts, hide_key)
   end
 
   -- HACK: re-open the explorer to do something like `opts.options.offsets` of bufferline.nvim
-  local on_win = opts.win and opts.win.on_win
+  opts.win = opts.win or {}
+  local on_win = opts.win.on_win
   ---@param self snacks.terminal
   opts.win.on_win = function(self)
     if not self:is_floating() and U.explorer.is_visible() then

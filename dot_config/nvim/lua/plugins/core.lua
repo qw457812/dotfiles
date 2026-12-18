@@ -57,7 +57,6 @@ return {
         desc = "Todo List",
       },
     },
-    ---@module "snacks"
     ---@type snacks.Config
     opts = {
       input = {
