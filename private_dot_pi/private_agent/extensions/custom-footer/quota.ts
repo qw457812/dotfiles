@@ -783,11 +783,11 @@ const sources: Record<string, Source> = {
     async fetch(token: string): Promise<CommandCodeQuota | null> {
       const [quota, sub] = await Promise.all([
         fetchJson<CommandCodeQuota["quota"]>(
-          "https://api.commandcode.ai/alpha/billing/credits",
+          "https://api.commandcode.ai/v1/billing/credits",
           token,
         ),
         fetchJson<{ data?: CommandCodeQuota["sub"] }>(
-          "https://api.commandcode.ai/alpha/billing/subscriptions",
+          "https://api.commandcode.ai/v1/billing/subscriptions",
           token,
         ),
       ]);
