@@ -1,28 +1,10 @@
-tap "antoniorodr/memo"
-tap "asmvik/formulae", "https://github.com/asmvik/homebrew-formulae.git"
-tap "borkdude/brew"
-tap "brewforge/chinese"
-tap "felixkratz/formulae", "https://github.com/FelixKratz/homebrew-formulae"
-tap "fw-ai-external/firectl", "https://github.com/fw-ai-external/homebrew-firectl.git"
-tap "homebrew-zathura/zathura"
-tap "j178/tap"
-tap "jstkdng/programs"
-tap "julien-cpsn/atac"
+tap "asmvik/formulae"
+tap "felixkratz/formulae", "https://github.com/FelixKratz/homebrew-formulae", trusted: true
+tap "homebrew-zathura/zathura", trusted: true
+tap "jstkdng/programs", trusted: true
 tap "lightpanda-io/browser"
-tap "localsend/localsend"
-tap "manaflow-ai/cmux"
-tap "nikitabobko/tap"
-tap "openclaw/tap"
-tap "opencode-ai/tap"
-tap "oven-sh/bun"
-tap "owo-network/brew"
+tap "manaflow-ai/cmux", trusted: true
 tap "steipete/tap", trusted: { formulae: ["codexbar"] }
-tap "team-spotube/apps", "https://github.com/team-spotube/homebrew-apps.git"
-tap "thezoraiz/ascii-image-converter", "https://github.com/TheZoraiz/homebrew-ascii-image-converter"
-tap "unhappychoice/tap"
-tap "v2raya/v2raya"
-tap "xdevplatform/tap"
-tap "ynqa/tap"
 tap "yqrashawn/goku"
 # GNU internationalization (i18n) and localization (l10n) library
 brew "gettext"
@@ -38,8 +20,6 @@ brew "tree"
 brew "ansible"
 # Utility to read Word (.doc) files
 brew "antiword"
-# Extendable version manager with support for Ruby, Node.js, Erlang & more
-brew "asdf"
 # Spell checker with better logic than ispell
 brew "aspell"
 # Code searching, linting, rewriting
@@ -104,8 +84,6 @@ brew "csvkit"
 brew "ctags"
 # Get a file from an HTTP, HTTPS or FTP server
 brew "curl"
-# Control the macOS dark mode from the command-line
-brew "dark-mode"
 # Secure runtime for JavaScript and TypeScript
 brew "deno"
 # Good-lookin' diffs with diff-highlight and more
@@ -238,8 +216,6 @@ brew "icdiff"
 brew "imagemagick"
 # Interactive computing in Python
 brew "ipython"
-# Sort Python imports automatically
-brew "isort"
 # Synchronize a maildir with an IMAP server
 brew "isync"
 # Dex to Java decompiler
@@ -390,10 +366,6 @@ brew "postgresql@14"
 brew "prettier"
 # Modern replacement for ps written in Rust
 brew "procs"
-# Python version management
-brew "pyenv"
-# Pyenv plugin to manage virtualenv
-brew "pyenv-virtualenv"
 # Generic syntax highlighter
 brew "pygments"
 # Static type checker for Python
@@ -444,20 +416,12 @@ brew "starship"
 brew "statix"
 # Opinionated Lua code formatter
 brew "stylua"
-# OCR (Optical Character Recognition) engine
-brew "tesseract"
-# Feature-rich command-line audio/video downloader
-brew "yt-dlp"
-# Multi-modal AI tool to extract and summarize content
-brew "summarize"
-# Modern and pretty fancy file manager for the terminal
-brew "superfile"
 # User interface to the TELNET protocol
 brew "telnet"
+# OCR (Optical Character Recognition) engine
+brew "tesseract"
 # Enables extra languages support for Tesseract
 brew "tesseract-lang"
-# Code-search similar to ack
-brew "the_silver_searcher"
 # Programmatically correct mistyped console commands
 brew "thefuck"
 # Text interface for Git repositories
@@ -514,6 +478,8 @@ brew "yarn"
 brew "yazi"
 # Dumb downloader that scrapes the web
 brew "you-get"
+# Feature-rich command-line audio/video downloader
+brew "yt-dlp"
 # Pluggable terminal workspace, with terminal multiplexer as the base feature
 brew "zellij"
 # General-purpose lossless data-compression library
@@ -522,15 +488,24 @@ brew "zlib"
 brew "zoxide"
 # Better and friendly vi(vim) mode plugin for ZSH
 brew "zsh-vi-mode", pin: true
+# A tiling window manager for macOS based on binary space partitioning.
+brew "asmvik/formulae/yabai", trusted: true
+# A window border system for macOS
+brew "felixkratz/formulae/borders"
 # Custom macOS statusbar with shell plugin, interaction and graph support
 brew "felixkratz/formulae/sketchybar", trusted: true
+# PDF viewer
+brew "homebrew-zathura/zathura/zathura"
+# Poppler backend plugin for zathura
+brew "homebrew-zathura/zathura/zathura-pdf-poppler"
+# Drop in replacement for ueberzug written in C++
+brew "jstkdng/programs/ueberzugpp"
 # Headless browser for AI agents and automation
 brew "lightpanda-io/browser/lightpanda", trusted: true
-# Lightning-fast macOS screenshots & AI vision analysis
-brew "openclaw/tap/peekaboo", trusted: true
+# Modern Go client + CLI for the Google Places API (New)
+brew "steipete/tap/goplaces"
 # karabiner configurator
 brew "yqrashawn/goku/goku", trusted: true
-cask "nikitabobko/tap/aerospace"
 # GPU-accelerated terminal emulator
 cask "alacritty"
 # Enable Windows-like alt-tab
@@ -547,8 +522,6 @@ cask "brave-browser"
 cask "cmux"
 # OpenAI's coding agent that runs in your terminal
 cask "codex"
-# OpenAI's Codex desktop app for managing coding agents
-cask "codex-app"
 cask "steipete/tap/codexbar"
 # Dictionary and translator app
 cask "easydict"
@@ -558,12 +531,6 @@ cask "firefox"
 cask "font-fira-code"
 # Fira Code patched with Nerd Fonts developer icons
 cask "font-fira-code-nerd-font"
-# Monospaced typeface designed for source code
-cask "font-hack"
-# Hack patched with Nerd Fonts developer icons
-cask "font-hack-nerd-font"
-# Iosevka patched with Nerd Fonts developer icons
-cask "font-iosevka-nerd-font"
 # JetBrains Mono and Maple Mono hybrid with Nerd Fonts icons
 cask "font-jetbrains-maple-mono-nf"
 # JetBrains Mono patched with Nerd Fonts developer icons
@@ -572,16 +539,8 @@ cask "font-jetbrains-mono-nerd-font"
 cask "font-lxgw-wenkai"
 # Monospaced coding font with CJK glyphs and Nerd Fonts icons
 cask "font-maple-mono-nf-cn"
-# Meslo LG patched with Nerd Fonts developer icons
-cask "font-meslo-lg-nerd-font"
-# Sans serif and coding typefaces for Chinese, Japanese and Korean
-cask "font-sarasa-gothic"
-# Monospaced Adobe typeface designed for coding
-cask "font-source-code-pro"
 # Icon-only font providing Nerd Fonts symbols for terminal fallback
 cask "font-symbols-only-nerd-font"
-# Ubuntu Mono patched with Nerd Fonts developer icons
-cask "font-ubuntu-mono-nerd-font"
 # Zed Mono patched with Nerd Fonts developer icons
 cask "font-zed-mono-nerd-font"
 # Terminal emulator that uses platform-native UI and GPU acceleration
@@ -632,12 +591,10 @@ cask "squirrel-app"
 cask "tailscale-app"
 # Utility to hide the notch
 cask "topnotch"
-cask "brewforge/chinese/v2rayn"
 # Multimedia player
 cask "vlc"
 # GPU-accelerated cross-platform terminal emulator and multiplexer
 cask "wezterm@nightly"
-cask "xdevplatform/tap/xurl"
 # Multiplayer code editor
 cask "zed"
 mas "Blackmagic Disk Speed Test", id: 425264550

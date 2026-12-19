@@ -29,4 +29,13 @@
 - <https://github.com/softsock/pi-autocomplete>
 - <https://www.npmjs.com/package/@timmyjl12/pi-typeahead>
 
-## Omarchy
+### commandcode go
+
+- command-code@1.96.2
+- <https://github.com/magpie-community/plugins/tree/main/packages/commandcode>
+- <https://github.com/Prototyped/omp-commandcode-provider>
+
+## Arch Linux
+
+<https://omarchy.org/manual/mac-support/>
+<https://asahi-alarm.org/>
