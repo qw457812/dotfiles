@@ -292,6 +292,12 @@ global compiler.
 (DNF), apply the config, then run `just mihomo-setup` from the checkout as
 your normal user. It validates the config and starts the service.
 
+**Mihomo on Omarchy:** Install `mihomo-bin` from the AUR, apply the
+config, then run `just mihomo-setup` from the checkout as your normal user.
+It validates the config, links it over the packaged placeholder at
+`/etc/mihomo/config.yaml`, and starts `mihomo.service`. Rerun the task after
+upgrading `mihomo-bin`, which restores the placeholder.
+
 **Mihomo on Windows:** WinGet supplies Mihomo and Scoop supplies `just`.
 With the age identity in place, run `chezmoi apply "$HOME\.config\mihomo\config.yaml"`.
 Otherwise, transfer a rendered `config.yaml` privately from a trusted machine

@@ -47,12 +47,27 @@ case $(uname -s) in
         ;;
     Linux)
         . /etc/os-release
-        [[ ${ID:-} == fedora-asahi-remix ]] || fail "This task only supports macOS and Fedora Asahi."
-        [[ -x /usr/bin/clash-meta ]] || fail "Install Clash Meta first: sudo dnf install clash-meta"
+        if [[ ${ID:-} == fedora-asahi-remix ]]; then
+            [[ -x /usr/bin/clash-meta ]] || fail "Install Clash Meta first: sudo dnf install clash-meta"
 
-        sudo /usr/bin/clash-meta -t -f "$config" -d /var/lib/clash-meta
-        link_config /etc/clash-meta/config.yaml sudo
-        sudo systemctl enable --now clash-meta.service
+            sudo /usr/bin/clash-meta -t -f "$config" -d /var/lib/clash-meta
+            link_config /etc/clash-meta/config.yaml sudo
+            sudo systemctl enable --now clash-meta.service
+        elif [[ ${ID:-} == omarchy && ${ID_LIKE:-} == arch ]]; then
+            command -v mihomo >/dev/null || fail "Install Mihomo first: omarchy pkg aur add mihomo-bin"
+            sudo mihomo -t -f "$config" -d /etc/mihomo
+            link=/etc/mihomo/config.yaml
+            if [[ -f $link && ! -L $link ]]; then
+                [[ $(pacman -Qoq "$link" 2>/dev/null) == mihomo* ]] || fail "Refusing to replace unowned config: $link. Move it aside before running this task again."
+                backup=$(sudo mktemp "$link.pkg.XXXXXX")
+                sudo mv -f "$link" "$backup"
+                printf 'Backed up the packaged config to %s\n' "$backup"
+            fi
+            link_config "$link" sudo
+            sudo systemctl enable --now mihomo.service
+        else
+            fail "This task only supports macOS, Fedora Asahi, and Omarchy."
+        fi
         ;;
-    *) fail "This task only supports macOS and Fedora Asahi." ;;
+    *) fail "This task only supports macOS, Fedora Asahi, and Omarchy." ;;
 esac
