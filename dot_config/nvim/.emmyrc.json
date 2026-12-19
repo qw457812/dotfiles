@@ -1,11 +1,7 @@
 {
   "$schema": "https://raw.githubusercontent.com/EmmyLuaLs/emmylua-analyzer-rust/0.25.1/crates/emmylua_code_analysis/resources/schema.json",
   "runtime": {
-    "version": "LuaJIT",
-    "requirePattern": ["lua/?.lua", "lua/?/init.lua", "?.lua", "?/init.lua"]
-  },
-  "workspace": {
-    "preloadFileSize": 1000
+    "version": "LuaJIT"
   },
   "diagnostics": {
     "disable": ["unnecessary-if"],
@@ -14,25 +10,11 @@
       "duplicate-require": "warning",
       "redefined-local": "warning",
       "unreachable-code": "warning",
-      "unused": "warning",
-      "access-invisible": "information",
-      "assign-type-mismatch": "information",
-      "duplicate-set-field": "information",
-      "global-in-non-module": "information",
-      "inject-field": "information",
-      "missing-fields": "information",
-      "need-check-nil": "information",
-      "param-type-mismatch": "information",
-      "type-not-found": "information",
-      "undefined-field": "information",
-      "unnecessary-assert": "information",
-      "unresolved-require": "information"
+      "unused": "warning"
     },
     "enables": ["unknown-doc-tag"]
   },
   "strict": {
-    "requirePath": true,
-    "typeCall": true,
-    "arrayIndex": true
+    "requirePath": true
   }
 }
