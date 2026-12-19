@@ -13,6 +13,19 @@ M.win = {
   end,
 }
 
+---@class user.snacks.layout.Win: snacks.layout.Win
+---@field relative? "cursor"|"editor"|"laststatus"|"mouse"|"tabline"|"win"
+---@field title_pos? "center"|"left"|"right"
+---@field footer_pos? "center"|"left"|"right"
+
+---@class user.snacks.layout.Box: user.snacks.layout.Win
+---@field win? string
+---@field box "vertical"|"horizontal"
+---@field [number] user.snacks.layout.Box|user.snacks.layout.Win
+
+---@class user.snacks.picker.layout.Config: snacks.picker.layout.Config
+---@field layout user.snacks.layout.Box
+
 M.picker = {
   ---In favor of U.keymap.clear_ui_esc().
   ---@type fun(picker:snacks.Picker)
@@ -46,7 +59,7 @@ M.picker = {
     )
   end,
   -- copied from: https://github.com/folke/snacks.nvim/blob/27cba535a6763cbca3f3162c5c4bb48c6f382005/lua/snacks/picker/config/layouts.lua
-  ---@type table<string, snacks.picker.layout.Config>
+  ---@type table<string, user.snacks.picker.layout.Config>
   layouts = {
     based_telescope = {
       layout = {

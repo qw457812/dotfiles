@@ -523,7 +523,7 @@ return {
         on_attach(buffer)
 
         ---@module 'gitsigns'
-        local gs = package.loaded.gitsigns
+        local gs = assert(package.loaded.gitsigns)
 
         local function map(mode, l, r, desc)
           vim.keymap.set(mode, l, r, { buffer = buffer, desc = desc, silent = true })

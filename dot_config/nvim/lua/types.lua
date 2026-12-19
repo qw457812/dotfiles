@@ -1,7 +1,17 @@
 ---@meta
 
 ---@class (partial) LazyVimGlobals
+---@field statusline_winid integer
+---@field neovide? boolean
+---@field neovide_cursor_animate_command_line? boolean
+---@field vscode? boolean
+---@field db_ui_tmp_query_location? string
+---@field user_ui2? boolean
 ---@field user_last_file? { buf: integer, path: string, root: string }
+---@field pager? boolean
+---@field manpager? boolean
+---@field terminal_scrollback_pager? boolean
+---@field shell_command_editor? boolean
 
 ---@class (partial) vim.var_accessor
 ---@field user_sidekick_indicator? { win: number }
