@@ -207,6 +207,30 @@ return {
   },
 
   {
+    "folke/sidekick.nvim",
+    optional = true,
+    ---@module "sidekick"
+    ---@param opts sidekick.Config
+    opts = function(_, opts)
+      if not vim.g.user_is_omarchy then
+        return opts
+      end
+      -- Omarchy's pinned sidekick predates `sk/cli/zaly.lua`.
+      return U.extend_tbl(opts, {
+        cli = {
+          tools = {
+            zaly = {
+              cmd = { "zaly", "--mode", "scrollback" },
+              is_proc = "\\<zaly\\>",
+              url = "https://zaly.dev",
+            },
+          },
+        },
+      } --[[@as sidekick.Config]])
+    end,
+  },
+
+  {
     "LazyVim/LazyVim",
     opts = function()
       vim.api.nvim_create_autocmd("FileType", {

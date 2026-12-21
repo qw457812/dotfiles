@@ -34,7 +34,7 @@ return {
   {
     "gpakosz/.tmux",
     name = "oh-my-tmux",
-    cond = not vim.g.user_is_windows,
+    cond = not vim.g.user_is_windows and not vim.g.user_is_omarchy, -- Preserve Omarchy's tmux.conf.
     lazy = true,
     config = function() end,
     build = function(plugin)

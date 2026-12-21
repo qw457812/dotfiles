@@ -47,7 +47,7 @@ return {
     "earendil-works/pi",
     version = "*",
     lazy = true,
-    build = "pi update --self",
+    build = not vim.g.user_is_omarchy and "pi update --self", -- Omarchy packages Pi with pacman.
     config = function() end,
     specs = {
       {
@@ -635,10 +635,10 @@ return {
               end,
             },
             -- we already have global mappings for window navigation (plugins.extras.util.mux)
-            nav_down = vim.nonnil(vim.g.neovide, false) and nil, -- HACK: fix "'kitty @ kitten neighboring_window.py right' returned 1", same for nav_up and nav_right
-            nav_up = vim.nonnil(vim.g.neovide, false) and nil,
-            nav_right = vim.nonnil(vim.g.neovide, false) and nil,
-            nav_left = vim.nonnil(vim.g.neovide, false) and nil, -- not necessary, but for consistency
+            nav_down = U.nonnil(vim.g.neovide, false) and nil, -- HACK: fix "'kitty @ kitten neighboring_window.py right' returned 1", same for nav_up and nav_right
+            nav_up = U.nonnil(vim.g.neovide, false) and nil,
+            nav_right = U.nonnil(vim.g.neovide, false) and nil,
+            nav_left = U.nonnil(vim.g.neovide, false) and nil, -- not necessary, but for consistency
             editor_open = {
               "<C-g>",
               function(t)

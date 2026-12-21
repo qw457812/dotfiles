@@ -27,6 +27,19 @@ setmetatable(M, {
   end,
 })
 
+M.nonnil = vim.nonnil
+  or vim.F.if_nil
+  or function(...)
+    local nargs = select("#", ...)
+    for i = 1, nargs do
+      local v = select(i, ...)
+      if v ~= nil then
+        return v
+      end
+    end
+    return nil
+  end
+
 --- `lua/plugins/extras`
 ---@param extra string
 function M.has_user_extra(extra)

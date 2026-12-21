@@ -41,7 +41,10 @@ vim.g.user_is_termux = vim.env.TERMUX_VERSION ~= nil
 vim.g.user_is_macos = vim.fn.has("mac") == 1
 vim.g.user_is_windows = jit.os:find("Windows") ~= nil
 vim.g.user_is_asahi = jit.os == "Linux" and vim.uv.os_uname().machine == "aarch64"
-if vim.g.user_is_asahi and vim.g.user_is_kitty and not vim.g.user_is_tmux and not vim.g.neovide then
+vim.g.user_is_omarchy = vim.fn.isdirectory("/usr/share/omarchy") == 1
+if vim.g.user_is_omarchy and vim.loader.find("config.remote_clipboard")[1] then
+  require("config.remote_clipboard").setup()
+elseif vim.g.user_is_asahi and vim.g.user_is_kitty and not vim.g.user_is_tmux and not vim.g.neovide then
   vim.g.clipboard = "osc52" -- to avoid nvim freezing
 end
 -- using karabiner for neovide
