@@ -180,7 +180,6 @@ stylua.toml
 .translate-shell/
 .vimrc
 
-.config/glide/
 .config/neovide/
 .config/rex/
 .config/zathura/

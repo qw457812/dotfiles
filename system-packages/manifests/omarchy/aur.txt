@@ -1,3 +1,4 @@
 bitwarden-bin
+glide-browser-bin
 kanata-bin
 mihomo-bin

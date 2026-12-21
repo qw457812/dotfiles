@@ -29,6 +29,6 @@
 
 -- Kanata: right Alt + Space / J / K / L on the built-in keyboard.
 o.bind("CTRL + SHIFT + ALT + B", "Bitwarden", { launch = "bitwarden", focus = "^bitwarden$" })
-o.bind("CTRL + SHIFT + ALT + J", "Browser", "omarchy-launch-or-focus '^google-chrome$' -- omarchy-launch-browser")
+o.bind("CTRL + SHIFT + ALT + J", "Glide", { launch = "glide-bin", focus = "^glide-glide$" })
 o.bind("CTRL + SHIFT + ALT + K", "Herdr Desktop", { launch = "herdr-app", focus = "^herdr-app$" })
 o.bind("CTRL + SHIFT + ALT + L", "Foot", { launch = "foot", focus = "^foot$" })

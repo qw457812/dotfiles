@@ -90,17 +90,16 @@ mise -C system-packages/manifests/fedora bootstrap packages apply --manager dnf 
 ```
 
 Run `just --list` to see the available tasks. Use `just packages` **as your
-normal user** to install the packages declared for this host. Homebrew and WinGet use
-`--no-upgrade`; Termux installs missing packages and marks
-declared ones as manual so `apt autoremove` keeps them. Removing a package or
-COPR from a declaration does not uninstall the package or disable the repo.
-
-`just packages-snapshot` instead records the current machine under
-[system-packages/snapshots/](system-packages/snapshots/): a Brewfile on macOS,
-user-installed packages and enabled repos on Fedora, explicitly installed
-packages on Arch and Omarchy (`pacman -Qqe`), manual packages on Termux, or
-WinGet and Scoop JSON exports on Windows. Snapshots are inventories, not
-install inputs or version locks.
+normal user** to install the packages declared for this host, then record the
+machine’s inventory under [system-packages/snapshots/](system-packages/snapshots/):
+a Brewfile on macOS, user-installed packages and enabled repos on Fedora,
+explicitly installed packages on Arch and Omarchy (`pacman -Qqe`), manual
+packages on Termux, or WinGet and Scoop JSON exports on Windows. Homebrew and
+WinGet use `--no-upgrade`; Termux installs missing packages and marks declared
+ones as manual so `apt autoremove` keeps them. Removing a package or COPR from a
+declaration does not uninstall the package or disable the repo. Run
+`just packages-snapshot` to record the inventory without installing anything.
+Snapshots are inventories, not install inputs or version locks.
 
 ## Omarchy
 
@@ -156,9 +155,12 @@ logouts. Otherwise, log out fully and back in. Then check
 `systemctl --user status kanata.service`.
 
 Tap left Super for Ctrl+Space or left Alt for
-Alt+Tab. Hold right Alt with Space/J/K/L for Bitwarden, browser, Herdr Desktop
+Alt+Tab. Hold right Alt with Space/J/K/L for Bitwarden, Glide, Herdr Desktop
 or Foot. Press J+K for Escape, F+J for Backspace or F+S for a screenshot.
 Stop remapping with `systemctl --user disable --now kanata.service`.
+
+**Glide browser:** `just packages` installs `glide-browser-bin` from the AUR.
+Right Alt+J launches or focuses Glide. Chezmoi deploys [its config](dot_config/glide/glide.ts).
 
 **TigerCode:** `just packages` installs `fcitx5-rime`. On a stock US profile
 with only `keyboard-us`, run the following in your desktop session. The last
@@ -185,7 +187,7 @@ Only `main-custom` adds Ctrl+H/J/K/L for pane navigation, Ctrl+Shift+Enter for
 smart splits and Ctrl+Shift+Space for copy mode. Reapply after Omarchy updates
 its [base shortcuts](dot_config/herdr-app/keys.json.tmpl) to pick up changes.
 
-`just packages-snapshot` records [all explicit packages](system-packages/snapshots/omarchy/explicit-packages.txt),
+After installing packages, `just packages` records [all explicit packages](system-packages/snapshots/omarchy/explicit-packages.txt),
 including Omarchy defaults and hardware-specific packages. The [foreign subset](system-packages/snapshots/omarchy/foreign-packages.txt)
 contains explicit packages absent from the configured repositories, which can
 include local builds as well as AUR packages.
@@ -345,9 +347,9 @@ just packages
 
 `just packages` checks both live inventories, installs missing WinGet packages,
 then adds missing Scoop buckets and installs missing apps. It matches Scoop
-buckets and apps by name and leaves existing sources unchanged.
-`just packages-snapshot` writes both inventories to
-`system-packages/snapshots/windows/` without changing the manifests.
+buckets and apps by name and leaves existing sources unchanged. Afterward it
+writes both inventories to `system-packages/snapshots/windows/`. Run
+`just packages-snapshot` to update the snapshots without installing anything.
 
 Enable **Developer Mode** in Windows Settings or use an elevated shell when
 applying: chezmoi creates file symlinks for Neovim, mise, and Atuin. With

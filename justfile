@@ -4,15 +4,17 @@ set shell := ["pwsh", "-NoProfile", "-Command"]
 _default:
     @just --list
 
-# Install the system packages declared for this machine.
+# Install the system packages declared for this machine and record its inventory.
 [unix]
 packages:
     @bash scripts/packages.sh install
+    @bash scripts/packages.sh snapshot
 
-# Install the system packages declared for this machine.
+# Install the system packages declared for this machine and record its inventory.
 [windows]
 packages:
     @pwsh -NoProfile -File scripts/packages.ps1 install
+    @pwsh -NoProfile -File scripts/packages.ps1 snapshot
 
 # Record this machine's package inventory without installing anything.
 [unix]

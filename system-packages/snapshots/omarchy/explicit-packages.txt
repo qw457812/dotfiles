@@ -62,6 +62,7 @@ ghostscript
 git
 git-delta
 github-cli
+glide-browser-bin
 gliff
 gnome-disk-utility
 gnome-keyring
