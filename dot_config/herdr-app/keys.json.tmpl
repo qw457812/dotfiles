@@ -1,4 +1,15 @@
-{{ if eq .chezmoi.os "windows" -}}
+{{ if eq (includeTemplate "host" .) "omarchy" -}}
+{{- $keys := include "/usr/share/omarchy/default/herdr-app/keys.json" | mustFromJson -}}
+{{- $custom := dict
+    "ctrl-h" "pane-nav.left"
+    "ctrl-j" "pane-nav.down"
+    "ctrl-k" "pane-nav.up"
+    "ctrl-l" "pane-nav.right"
+    "ctrl-shift-enter" "mod.open:smart-split"
+    "ctrl-shift-space" "mod.open:copy-mode"
+-}}
+{{ mustMerge $keys (dict "layout:main-custom" $custom) | mustToPrettyJson }}
+{{ else if eq .chezmoi.os "windows" -}}
 {
   "global": {
     "alt-1": "space.select:1",

@@ -11,9 +11,11 @@
 {{- if eq .chezmoi.os "windows" }}
   "appearance": "dark",
   "terminal_rtl": false,
+{{- else if eq (includeTemplate "host" .) "omarchy" }}
+  "terminal_rtl": false,
 {{- else }}
   "option_as_alt": "on",
 {{- end }}
-  "font": "{{ if eq .chezmoi.os "linux" }}Maple Mono Normal NF CN{{ else }}Maple Mono NF CN{{ end }}",
+  "font": "{{ if and (eq .chezmoi.os "linux") (ne (includeTemplate "host" .) "omarchy") }}Maple Mono Normal NF CN{{ else }}Maple Mono NF CN{{ end }}",
   "font_size": {{ if eq .chezmoi.os "linux" }}16{{ else }}12{{ end }}
 }
