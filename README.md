@@ -8,8 +8,8 @@ handles keyboard mappings and [TigerCode input](private_Library/Rime/).
 | Host | Keyboard | Rime frontend | Package declarations |
 | --- | --- | --- | --- |
 | macOS | [Goku / Karabiner-Elements](dot_config/karabiner.edn) | [Squirrel](private_Library/Rime/squirrel.custom.yaml) | [Brewfile](system-packages/manifests/macos/Brewfile) |
-| Fedora Asahi Remix | [Kanata](dot_config/kanata/config.kbd) on the built-in MacBook keyboard | [Fcitx5 Rime](dot_local/share/fcitx5/rime/) | [mise / DNF](system-packages/manifests/fedora/mise.toml) |
-| [Omarchy](#omarchy) | Hyprland | — | [Repository packages](system-packages/manifests/omarchy/packages.txt) and [AUR](system-packages/manifests/omarchy/aur.txt) |
+| Fedora Asahi Remix | [Kanata](dot_config/kanata/config.kbd.tmpl) on the built-in MacBook keyboard | [Fcitx5 Rime](dot_local/share/fcitx5/rime/) | [mise / DNF](system-packages/manifests/fedora/mise.toml) |
+| [Omarchy](#omarchy) | Kanata + Hyprland | — | [Repository packages](system-packages/manifests/omarchy/packages.txt) and [AUR](system-packages/manifests/omarchy/aur.txt) |
 | [Termux](#termux) | [On-screen layouts](dot_config/trime/custom.trime.yaml) | [Trime](dot_config/trime/) | [APT package list](system-packages/manifests/termux/packages.txt) |
 | [Native Windows](#native-windows) | [Kanata + AutoHotkey](AppData/Roaming/kanata/) | [Weasel](AppData/Roaming/Rime/) | [WinGet](system-packages/manifests/windows/winget.json) and [Scoop](system-packages/manifests/windows/scoop.json) |
 | [Arch Linux (WSL)](#arch-linux-wsl) | Windows host | Windows host | [pacman package list](system-packages/manifests/arch/packages.txt) |
@@ -69,7 +69,7 @@ does not copy that directory to `~/symlinks/`.
   The Fcitx5, Trime, and Weasel templates include them; change frontend-specific
   settings in the directories linked above. On the MacBook, pressing `j` and `k`
   together sends `Esc`: Goku maps the chord on macOS; Fedora runs Kanata as a
-  [systemd user service](dot_config/systemd/user/kanata.service).
+  [systemd user service](dot_config/systemd/user/kanata.service.tmpl).
 
 ## System packages
 
@@ -145,6 +145,20 @@ Start `nvim` and let lazy.nvim finish installing plugins before opening Yazi.
 Omarchy manages terminal themes and fonts for Foot, Alacritty, Ghostty and
 Kitty. Chezmoi leaves those configs alone and skips WezTerm on this host.
 Keep Omarchy's `tmux.conf`: it doesn't load the [Oh My Tmux overrides](dot_config/tmux/tmux.conf.local).
+
+**ThinkPad keyboard:** After applying the dotfiles, run `just kanata-setup`.
+The [setup script](scripts/kanata-setup.sh) follows [Kanata’s Linux guide](https://github.com/jtroo/kanata/blob/main/docs/setup-linux.md):
+it adds your account to `input` and `uinput`, installs the udev rule and enables
+the user service. These groups allow reading other input devices and injecting
+events, even though Kanata only remaps the built-in keyboard. If systemd user
+lingering is enabled, reboot: the user manager keeps its old groups across
+logouts. Otherwise, log out fully and back in. Then check
+`systemctl --user status kanata.service`.
+
+Tap left Super for Ctrl+Space or left Alt for
+Alt+Tab. Hold right Alt with Space/J/K/L for Bitwarden, browser, Herdr Desktop
+or Foot. Press J+K for Escape, F+J for Backspace or F+S for a screenshot.
+Stop remapping with `systemctl --user disable --now kanata.service`.
 
 **Herdr Desktop:** Install via Super+Space → Install → AI → Desktop → Herdr Desktop.
 After installation, run `chezmoi apply ~/wallpapers ~/.config/herdr-app`.

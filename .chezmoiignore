@@ -180,7 +180,6 @@ stylua.toml
 .vimrc
 
 .config/glide/
-.config/kanata/
 .config/neovide/
 .config/rex/
 .config/zathura/
@@ -225,7 +224,9 @@ wallpapers/{beach-bar.jpg,wall.png,wall2.png,wall3.png}
 .local/share/fcitx5/
 .local/share/applications/kanata-focus-*.desktop
 .local/bin/kde-focus-or-launch
+{{ if ne $host "omarchy" }}
 .config/systemd/user/kanata.service
+{{ end }}
 .local/bin/glide
 .local/bin/glide-install
 .local/share/applications/glide-glide.desktop

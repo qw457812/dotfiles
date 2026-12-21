@@ -1,2 +1,3 @@
 bitwarden-bin
+kanata-bin
 mihomo-bin

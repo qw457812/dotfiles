@@ -24,6 +24,11 @@ packages-snapshot:
 packages-snapshot:
     @pwsh -NoProfile -File scripts/packages.ps1 snapshot
 
+# Set up Kanata permissions and the user service on Omarchy or Fedora Asahi.
+[linux]
+kanata-setup:
+    @bash scripts/kanata-setup.sh
+
 # Install runtime dependencies for the deployed Pi agent and local extensions.
 [unix]
 pi-deps:
