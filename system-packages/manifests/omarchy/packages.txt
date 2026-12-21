@@ -1,0 +1,8 @@
+atuin
+chezmoi
+fish
+git-delta
+github-cli
+just
+mosh
+yazi

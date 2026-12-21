@@ -16,14 +16,28 @@ elif [[ $os == Linux && -r /etc/os-release ]]; then
     # shellcheck source=/dev/null
     . /etc/os-release
     case ${ID:-} in
-        arch) platform=arch ;;
+        arch|omarchy) platform=$ID ;;
         fedora-asahi-remix) platform=fedora ;;
     esac
 fi
 if [[ -z $platform ]]; then
-    echo 'Supported platforms: macOS, Arch Linux, Fedora Asahi Remix, and Termux.' >&2
+    echo 'Supported platforms: macOS, Arch Linux, Omarchy, Fedora Asahi Remix, and Termux.' >&2
     exit 1
 fi
+
+install_missing_pacman() {
+    local manifest=$1 package
+    local -a lines missing=()
+    shift
+    mapfile -t lines < "$manifest"
+    for package in "${lines[@]}"; do
+        [[ -z $package || $package == \#* ]] && continue
+        pacman -Qq -- "$package" >/dev/null 2>&1 || missing+=("$package")
+    done
+    if (( ${#missing[@]} )); then
+        "$@" "${missing[@]}"
+    fi
+}
 
 case ${1:-} in
     install)
@@ -31,15 +45,11 @@ case ${1:-} in
             macos) exec brew bundle install --no-upgrade --file=system-packages/manifests/macos/Brewfile ;;
             fedora) exec mise -C system-packages/manifests/fedora bootstrap packages apply --manager dnf ;;
             arch)
-                mapfile -t lines < system-packages/manifests/arch/packages.txt
-                missing=()
-                for package in "${lines[@]}"; do
-                    [[ -z $package || $package == \#* ]] && continue
-                    pacman -Qq -- "$package" >/dev/null 2>&1 || missing+=("$package")
-                done
-                if (( ${#missing[@]} )); then
-                    exec sudo pacman -S --needed -- "${missing[@]}"
-                fi
+                install_missing_pacman system-packages/manifests/arch/packages.txt sudo pacman -S --needed --
+                ;;
+            omarchy)
+                install_missing_pacman system-packages/manifests/omarchy/packages.txt omarchy pkg add
+                install_missing_pacman system-packages/manifests/omarchy/aur.txt omarchy pkg aur add
                 ;;
             termux)
                 command -v dpkg-query >/dev/null || { echo 'Termux packages require APT.' >&2; exit 1; }
@@ -85,7 +95,14 @@ case ${1:-} in
                 } > "$stage/packages.tsv"
                 dnf5 --cacheonly repo list --enabled --json | jq -r 'map(.id) | sort[]' > "$stage/enabled-repos.txt"
                 ;;
-            arch) pacman -Qqe | LC_ALL=C sort -u > "$stage/explicit-packages.txt" ;;
+            arch|omarchy)
+                export LC_ALL=C
+                pacman -Qqe | sort -u > "$stage/explicit-packages.txt"
+                if [[ $platform == omarchy ]]; then
+                    # pacman -Qqem exits nonzero when no foreign packages are installed.
+                    pacman -Qqen | sort -u | comm -23 "$stage/explicit-packages.txt" - > "$stage/foreign-packages.txt"
+                fi
+                ;;
             termux) apt-mark showmanual | LC_ALL=C sort -u > "$stage/manual-packages.txt" ;;
         esac
         mv -f "$stage"/* "$dest/"
