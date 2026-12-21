@@ -5,7 +5,7 @@ skills:
   customDirectories:
     - ~/.pi/agent/skills
     - .pi/skills
-modelRoles: { default: openai-codex/gpt-6.2-sol:medium, smol: neuralwatt/nw-flash:max, slow: openai-codex/gpt-6.3-astra:medium, judge: typesafe/jev-preview, tiny: openai-codex/gpt-6-luna:low }
+modelRoles: { default: openai-codex/gpt-6.2-sol:medium, smol: neuralwatt/nw-flash:max, slow: openai-codex/gpt-6.3-astra:medium, judge: typesafe/jev-1.16.0, tiny: openai-codex/gpt-6-luna:low }
 setupVersion: 3
 symbolPreset: nerd
 hideThinkingBlock: true

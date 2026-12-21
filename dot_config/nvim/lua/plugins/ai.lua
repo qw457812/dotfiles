@@ -781,6 +781,9 @@ return {
               __AI_AGENT = "zaly",
               NVIM_FLATTEN_NEST = "1",
             },
+            keys = {
+              blur_t = false, -- zaly uses <c-o> for its own functionality
+            },
           },
           omp = {
             cmd = { "omp" },
