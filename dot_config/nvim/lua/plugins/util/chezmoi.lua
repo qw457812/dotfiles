@@ -27,9 +27,9 @@ function H.chezmoi_list_files(opts)
 end
 
 function H.pick_find_chezmoi()
-  if LazyVim.pick.picker.name == "telescope" then
+  if (LazyVim.pick.picker or {}).name == "telescope" then
     require("telescope").extensions.chezmoi.find_files()
-  elseif LazyVim.pick.picker.name == "fzf" then
+  elseif (LazyVim.pick.picker or {}).name == "fzf" then
     -- local results = H.chezmoi_list_files({ include_symlinks = true })
     -- local opts = {
     --   prompt = " ",
@@ -53,14 +53,14 @@ function H.pick_find_chezmoi()
         end,
       },
     })
-  elseif LazyVim.pick.picker.name == "snacks" then
+  elseif (LazyVim.pick.picker or {}).name == "snacks" then
     ---@diagnostic disable-next-line: undefined-field
     Snacks.picker.chezmoi()
   end
 end
 
 function H.pick_find_chezmoi_all()
-  if LazyVim.pick.picker.name == "snacks" then
+  if (LazyVim.pick.picker or {}).name == "snacks" then
     Snacks.picker.files({
       cwd = U.path.CHEZMOI,
       hidden = true,
@@ -74,7 +74,7 @@ function H.pick_find_chezmoi_all()
 end
 
 function H.pick_search_chezmoi_all()
-  if LazyVim.pick.picker.name == "snacks" then
+  if (LazyVim.pick.picker or {}).name == "snacks" then
     Snacks.picker.grep({
       dirs = { U.path.CHEZMOI },
       hidden = true,
@@ -102,7 +102,7 @@ function H.pick_find_config()
   local chezmoi = require("chezmoi.commands")
   local config_dir = vim.fn.stdpath("config")
 
-  if LazyVim.pick.picker.name == "telescope" then
+  if (LazyVim.pick.picker or {}).name == "telescope" then
     local actions = require("telescope.actions")
     local action_state = require("telescope.actions.state")
     local config = require("chezmoi").config
@@ -134,7 +134,7 @@ function H.pick_find_config()
         return true
       end,
     })
-  elseif LazyVim.pick.picker.name == "fzf" then
+  elseif (LazyVim.pick.picker or {}).name == "fzf" then
     require("fzf-lua").files({
       cwd = config_dir,
       actions = {
@@ -158,7 +158,7 @@ function H.pick_find_config()
         end,
       },
     })
-  elseif LazyVim.pick.picker.name == "snacks" then
+  elseif (LazyVim.pick.picker or {}).name == "snacks" then
     Snacks.picker.files({
       cwd = config_dir,
       hidden = true,

@@ -9,9 +9,17 @@ local M = {}
 M.bg = "#000000"
 M.fg = "#ffffff"
 
+---@param hex string
+---@return integer r, integer g, integer b
 function M.hex2rgb(hex)
   hex = string.lower(hex)
-  return tonumber(hex:sub(2, 3), 16), tonumber(hex:sub(4, 5), 16), tonumber(hex:sub(6, 7), 16)
+  local r = tonumber(hex:sub(2, 3), 16)
+  local g = tonumber(hex:sub(4, 5), 16)
+  local b = tonumber(hex:sub(6, 7), 16)
+  if not (r and g and b) then
+    error("Invalid RGB color: " .. hex)
+  end
+  return r, g, b
 end
 
 function M.rgb2hex(r, g, b)
@@ -22,7 +30,9 @@ end
 ---@param bg_hex string background color
 ---@param alpha number|string number between 0 and 1. 0 results in bg, 1 results in fg
 function M.blend(hex, bg_hex, alpha)
-  alpha = type(alpha) == "string" and (tonumber(alpha, 16) / 0xff) or alpha
+  if type(alpha) == "string" then
+    alpha = assert(tonumber(alpha, 16), "Invalid hex alpha: " .. alpha) / 0xff
+  end
   local fg = { M.hex2rgb(hex) }
   local bg = { M.hex2rgb(bg_hex) }
 
@@ -87,7 +97,6 @@ function M.increase_saturation(hex, percentage)
   for i, v in pairs(new_intensities) do
     new_intensities[i] = math.floor(v * 255)
   end
-  table.sort(new_intensities)
   return (M.rgb2hex(new_intensities.max, new_intensities.min, new_intensities.mid))
 end
 

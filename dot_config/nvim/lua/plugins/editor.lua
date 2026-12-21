@@ -59,12 +59,12 @@ return {
         pattern = "grug-far",
         callback = function(ev)
           vim.keymap.set("n", "<localleader>f", function()
-            local state = unpack(require("grug-far").get_instance(0):toggle_flags({ "--fixed-strings" }))
+            local state = unpack(assert(require("grug-far").get_instance(0)):toggle_flags({ "--fixed-strings" }))
             LazyVim.info(("Toggled `--fixed-strings`: **%s**"):format(state and "ON" or "OFF"), { title = "Grug Far" })
           end, { buffer = ev.buf, desc = "Toggle --fixed-strings" })
 
           vim.keymap.set("n", "<left>", function()
-            require("grug-far").get_instance(0):goto_first_input()
+            assert(require("grug-far").get_instance(0)):goto_first_input()
           end, { buffer = ev.buf, desc = "Jump Back to Search Input (Grug Far)" })
 
           vim.keymap.set(
@@ -199,7 +199,7 @@ return {
           opts.filter = function(matches, state)
             -- before removing first match, match[n+1] should use previous match[n] label
             for i = #matches, 2, -1 do
-              matches[i].label = matches[i - 1].label
+              matches[i].label = assert(matches[i - 1]).label
             end
             -- remove first match, as it is same as word under cursor (not always) thus redundant with word motion
             table.remove(matches, 1)
@@ -299,7 +299,7 @@ return {
     "folke/todo-comments.nvim",
     optional = true,
     keys = function(_, keys)
-      if LazyVim.pick.picker.name == "snacks" then
+      if (LazyVim.pick.picker or {}).name == "snacks" then
         -- stylua: ignore
         vim.list_extend(keys, {
           { "<leader>st", function() Snacks.picker.todo_comments({ cwd = LazyVim.root() }) end, desc = "Todo" },

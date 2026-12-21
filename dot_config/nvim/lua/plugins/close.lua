@@ -658,7 +658,7 @@ return {
         pattern = "grug-far",
         callback = function(ev)
           vim.keymap.set("n", close_key, function()
-            require("grug-far").get_instance(0):close()
+            assert(require("grug-far").get_instance(0)):close()
           end, { buffer = ev.buf, desc = "Close (Grug Far)" })
         end,
       })

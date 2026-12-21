@@ -1,6 +1,6 @@
 local eq = MiniTest.expect.equality
 local T = MiniTest.new_set()
-local root = vim.fn.fnamemodify(debug.getinfo(1, "S").source:sub(2), ":p:h:h") .. "/lua/"
+local root = vim.fn.fnamemodify(assert(debug.getinfo(1, "S")).source:sub(2), ":p:h:h") .. "/lua/"
 local path = root .. "plugins/remote.lua"
 
 -- Evaluate the spec with isolated startup signals and lazy options. In
@@ -14,7 +14,7 @@ local function load_remote(appname, startreason)
     },
   }
   local globals = {}
-  local chunk = assert(loadfile(path))
+  local chunk = assert(loadfile(path)) ---@type function
   setfenv(
     chunk,
     setmetatable({

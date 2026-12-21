@@ -30,7 +30,11 @@ return {
           blink = LazyVim.has("blink.cmp"),
         },
         picker = {
-          name = ({ snacks = "snacks.pick", fzf = "fzf-lua", telescope = "telescope.nvim" })[LazyVim.pick.picker.name],
+          name = ({
+            snacks = "snacks.pick",
+            fzf = "fzf-lua",
+            telescope = "telescope.nvim",
+          })[(LazyVim.pick.picker or {}).name],
         },
       }
     end,

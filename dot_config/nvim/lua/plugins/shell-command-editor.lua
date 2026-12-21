@@ -157,7 +157,7 @@ return {
     ---@module 'blink.cmp'
     ---@param opts blink.cmp.Config
     opts = function(_, opts)
-      local sources_default = opts.sources.default
+      local sources_default = opts.sources and opts.sources.default
       if type(sources_default) ~= "table" then
         return
       end

@@ -406,6 +406,7 @@ return {
       for i = 1, 5 do
         local name = "omp" .. i
         local tool = vim.deepcopy(opts.cli.tools.omp)
+        tool.env = tool.env or {}
         tool.env.__SIDEKICK_OMP = name
         opts.cli.tools[name] = tool
       end
@@ -1308,7 +1309,7 @@ return {
         end
         servers.copilot.root_dir = function(bufnr, on_dir)
           local root = LazyVim.root.get({ buf = bufnr })
-          on_dir(root ~= vim.uv.cwd() and root or vim.fs.root(bufnr, vim.lsp.config.copilot.root_markers))
+          on_dir(root ~= vim.uv.cwd() and root or vim.fs.root(bufnr, assert(vim.lsp.config.copilot).root_markers))
         end
 
         if servers.copilot.enabled ~= false then

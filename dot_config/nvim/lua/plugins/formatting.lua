@@ -36,7 +36,7 @@ return {
         end
 
         -- ref: https://github.com/stevearc/conform.nvim/blob/016bc8174a675e1dbf884b06a165cd0c6c03f9af/lua/conform/formatters/biome.lua#L10-L24
-        if self:cwd(ctx) then
+        if self.cwd and self.cwd(self, ctx) then
           return args
         end
         -- only when biome.json{,c} don't exist

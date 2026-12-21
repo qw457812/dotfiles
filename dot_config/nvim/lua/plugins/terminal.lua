@@ -210,7 +210,7 @@ return {
             if vim.env.NVIM_FLATTEN_NEST then
               return true
             end
-            return require("flatten").hooks.should_nest(host)
+            return assert(require("flatten").hooks.should_nest)(host)
           end,
           no_files = function(opts)
             if not require("flatten").config.nest_if_no_args then

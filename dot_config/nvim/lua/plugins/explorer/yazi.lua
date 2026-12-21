@@ -100,7 +100,11 @@ return {
       --   end,
       -- })
 
-      local picker = ({ snacks = "snacks.picker", fzf = "fzf-lua", telescope = "telescope" })[LazyVim.pick.picker.name]
+      local picker = ({
+        snacks = "snacks.picker",
+        fzf = "fzf-lua",
+        telescope = "telescope",
+      })[(LazyVim.pick.picker or {}).name]
 
       ---@module "yazi"
       ---@type YaziConfig
@@ -220,7 +224,7 @@ return {
     },
   },
 
-  LazyVim.pick.picker.name == "snacks" and {
+  (LazyVim.pick.picker or {}).name == "snacks" and {
     "mikavilpas/yazi.nvim",
     ---@type YaziConfig
     opts = {

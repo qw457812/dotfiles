@@ -332,9 +332,10 @@ M.sidekick = {
             Util.exit_visual_mode()
             vim.schedule(function()
               msg = state.tool:format(text)
-              state.session:send(msg .. "\n")
+              local session = assert(state.session)
+              session:send(msg .. "\n")
               if opts.submit then
-                state.session:submit()
+                session:submit()
               end
             end)
           end,

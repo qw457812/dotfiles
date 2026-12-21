@@ -97,7 +97,7 @@ require("lazy").setup({
     custom_keys = {
       ["<leader><space>"] = {
         function(plugin)
-          if LazyVim.pick.picker.name == "snacks" then
+          if (LazyVim.pick.picker or {}).name == "snacks" then
             local win = vim.api.nvim_get_current_win()
             Snacks.picker.files({
               cwd = plugin.dir,
@@ -121,7 +121,7 @@ require("lazy").setup({
       },
       ["<leader>/"] = {
         function(plugin)
-          if LazyVim.pick.picker.name == "snacks" then
+          if (LazyVim.pick.picker or {}).name == "snacks" then
             local win = vim.api.nvim_get_current_win()
             Snacks.picker.grep({
               cwd = plugin.dir,
@@ -223,7 +223,7 @@ require("lazy").setup({
       },
       ["<leader>gl"] = {
         function(plugin)
-          if LazyVim.pick.picker.name == "snacks" then
+          if (LazyVim.pick.picker or {}).name == "snacks" then
             Snacks.picker.git_log({ cwd = plugin.dir, title = ("Git Log (%s)"):format(plugin.name) })
           end
         end,
@@ -250,7 +250,7 @@ require("lazy").setup({
       ["<leader>gi"] = {
         function(plugin)
           local gh_repo = plugin.url:match("github%.com[:/](.+/.+)%.git") or plugin.url:match("github%.com[:/](.+/.+)$")
-          if gh_repo and LazyVim.pick.picker.name == "snacks" then
+          if gh_repo and (LazyVim.pick.picker or {}).name == "snacks" then
             -- normalize mini.* and mini-git repos to mini.nvim
             gh_repo = gh_repo:match("^nvim%-mini/mini[%.%-]") and "nvim-mini/mini.nvim" or gh_repo
             local win = vim.api.nvim_get_current_win()
@@ -274,7 +274,7 @@ require("lazy").setup({
       ["<leader>gp"] = {
         function(plugin)
           local gh_repo = plugin.url:match("github%.com[:/](.+/.+)%.git") or plugin.url:match("github%.com[:/](.+/.+)$")
-          if gh_repo and LazyVim.pick.picker.name == "snacks" then
+          if gh_repo and (LazyVim.pick.picker or {}).name == "snacks" then
             gh_repo = gh_repo:match("^nvim%-mini/mini[%.%-]") and "nvim-mini/mini.nvim" or gh_repo
             local win = vim.api.nvim_get_current_win()
             Snacks.picker.gh_pr({

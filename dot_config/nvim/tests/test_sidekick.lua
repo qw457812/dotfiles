@@ -1,6 +1,6 @@
 local eq = MiniTest.expect.equality
 local child = MiniTest.new_child_neovim()
-local root = vim.fn.fnamemodify(debug.getinfo(1, "S").source:sub(2), ":p:h:h")
+local root = vim.fn.fnamemodify(assert(debug.getinfo(1, "S")).source:sub(2), ":p:h:h")
 local editor, win, pi, omp
 
 local function setup(dir)

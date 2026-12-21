@@ -339,7 +339,9 @@ return {
     optional = true,
     ---@param opts snacks.Config
     opts = function(_, opts)
-      local keys = opts.dashboard.preset.keys
+      local dashboard = assert(opts.dashboard)
+      local preset = assert(dashboard.preset)
+      local keys = preset.keys
       local lazy_idx, config_idx
       for i, key in ipairs(keys) do
         if key.key == "n" then
@@ -368,7 +370,7 @@ return {
 
       local headers = {
         nil, -- default header from snacks
-        opts.dashboard.preset.header, -- default header from lazyvim
+        preset.header, -- default header from lazyvim
         [[
                                                                    
       ████ ██████           █████      ██                    
@@ -388,10 +390,9 @@ return {
  █████████     ██ ██         ██ █████ ███ ███ ██ ███ 
 ███████████████████████████████  ███ ███ ███ ██ ███]],
       }
-      opts.dashboard.preset.header = U.is_narrow() and ("NVIM v%s"):format(tostring(vim.version()))
-        or headers[math.random(#headers)]
+      preset.header = U.is_narrow() and ("NVIM v%s"):format(tostring(vim.version())) or headers[math.random(#headers)]
 
-      opts.dashboard.sections = {
+      dashboard.sections = {
         {}, -- top padding for header
         -- function() -- header
         --   if

@@ -86,6 +86,7 @@ function M.put_empty_line(put_above)
     cache_empty_line = { put_above = put_above }
     return "g@l"
   end
+  assert(cache_empty_line)
   local target_line = vim.fn.line(".") - (cache_empty_line.put_above and 1 or 0)
   ---@diagnostic disable-next-line: missing-return
   vim.fn.append(target_line, vim.fn["repeat"]({ "" }, vim.v.count1))
@@ -361,6 +362,7 @@ function M.clear_ui_or_unfocus_esc(opts)
   local current_idx = assert(vim.iter(wins):enumerate():find(function(_, win)
     return win == current_win
   end))
+  ---@cast current_idx integer
   for offset = 1, #wins - 1 do
     local win = wins[(current_idx + offset - 1) % #wins + 1]
     if eligible(win) then

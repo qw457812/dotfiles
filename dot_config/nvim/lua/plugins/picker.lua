@@ -4,24 +4,24 @@ local SCROLL_UP, SCROLL_DOWN = vim.keycode("<c-u>"), vim.keycode("<c-d>")
 
 function H.pick_search_lazy_specs()
   local dirs = { U.path.CONFIG .. "/lua/plugins", U.path.LAZYVIM .. "/lua/lazyvim/plugins" }
-  if LazyVim.pick.picker.name == "telescope" then
+  if (LazyVim.pick.picker or {}).name == "telescope" then
     require("telescope.builtin").live_grep({
       default_text = "/",
       search_dirs = vim.tbl_values(dirs),
     })
-  elseif LazyVim.pick.picker.name == "fzf" then
+  elseif (LazyVim.pick.picker or {}).name == "fzf" then
     require("fzf-lua").live_grep({
       filespec = "-- " .. table.concat(vim.tbl_values(dirs), " "),
       search = "/",
       formatter = "path.filename_first",
     })
-  elseif LazyVim.pick.picker.name == "snacks" then
+  elseif (LazyVim.pick.picker or {}).name == "snacks" then
     Snacks.picker.grep({ search = "/", dirs = dirs })
   end
 end
 
 function H.pick_find_plugin_files()
-  if LazyVim.pick.picker.name == "telescope" then
+  if (LazyVim.pick.picker or {}).name == "telescope" then
     -- https://github.com/chrisgrieser/.config/blob/41c33a44e9c02bd04ea7cedcaed0f5547129e83c/nvim/lua/config/lazy.lua#L170
     vim.ui.select(require("lazy").plugins(), {
       prompt = "Select Plugin",
@@ -34,13 +34,13 @@ function H.pick_find_plugin_files()
       end
       LazyVim.pick("files", { cwd = plugin.dir, prompt_title = plugin.name })()
     end)
-  elseif vim.list_contains({ "fzf", "snacks" }, LazyVim.pick.picker.name) then
+  elseif vim.list_contains({ "fzf", "snacks" }, (LazyVim.pick.picker or {}).name) then
     LazyVim.pick("files", { cwd = require("lazy.core.config").options.root })()
   end
 end
 
 function H.pick_search_plugin_codes()
-  if LazyVim.pick.picker.name == "telescope" then
+  if (LazyVim.pick.picker or {}).name == "telescope" then
     vim.ui.select(require("lazy").plugins(), {
       prompt = "Select Plugin",
       format_item = function(plugin)
@@ -52,32 +52,32 @@ function H.pick_search_plugin_codes()
       end
       LazyVim.pick("live_grep", { cwd = plugin.dir, prompt_title = plugin.name })()
     end)
-  elseif vim.list_contains({ "fzf", "snacks" }, LazyVim.pick.picker.name) then
+  elseif vim.list_contains({ "fzf", "snacks" }, (LazyVim.pick.picker or {}).name) then
     LazyVim.pick("live_grep", { cwd = require("lazy.core.config").options.root })()
   end
 end
 
 function H.pick_find_lazy_files()
   local dirs = { U.path.CONFIG .. "/lua", U.path.LAZYVIM .. "/lua" }
-  if LazyVim.pick.picker.name == "telescope" then
+  if (LazyVim.pick.picker or {}).name == "telescope" then
     require("telescope.builtin").find_files({ search_dirs = dirs })
-  elseif LazyVim.pick.picker.name == "fzf" then
+  elseif (LazyVim.pick.picker or {}).name == "fzf" then
     require("fzf-lua").files({ cmd = "rg --files " .. table.concat(vim.tbl_values(dirs), " ") })
-  elseif LazyVim.pick.picker.name == "snacks" then
+  elseif (LazyVim.pick.picker or {}).name == "snacks" then
     Snacks.picker.files({ dirs = dirs })
   end
 end
 
 function H.pick_search_lazy_codes()
   local dirs = { U.path.CONFIG .. "/lua", U.path.LAZYVIM .. "/lua" }
-  if LazyVim.pick.picker.name == "telescope" then
+  if (LazyVim.pick.picker or {}).name == "telescope" then
     require("telescope.builtin").live_grep({ search_dirs = vim.tbl_values(dirs) })
-  elseif LazyVim.pick.picker.name == "fzf" then
+  elseif (LazyVim.pick.picker or {}).name == "fzf" then
     require("fzf-lua").live_grep({
       filespec = "-- " .. table.concat(vim.tbl_values(dirs), " "),
       formatter = "path.filename_first",
     })
-  elseif LazyVim.pick.picker.name == "snacks" then
+  elseif (LazyVim.pick.picker or {}).name == "snacks" then
     Snacks.picker.grep({ dirs = dirs })
   end
 end
@@ -98,7 +98,7 @@ return {
   {
     "folke/snacks.nvim",
     keys = function(_, keys)
-      if LazyVim.pick.picker.name == "snacks" then
+      if (LazyVim.pick.picker or {}).name == "snacks" then
         -- stylua: ignore
         vim.list_extend(keys, {
           { "<leader>s.", function() Snacks.picker.resume() end, desc = "Resume" },
@@ -430,7 +430,7 @@ return {
   {
     "folke/snacks.nvim",
     keys = function(_, keys)
-      if LazyVim.pick.picker.name == "snacks" then
+      if (LazyVim.pick.picker or {}).name == "snacks" then
         table.insert(keys, {
           "<leader><space>",
           function()
@@ -470,7 +470,7 @@ return {
               if opts.follow then
                 args[#args + 1] = "-L"
               end
-              if opts.debug.files then
+              if opts.debug and opts.debug.files then
                 Snacks.notify(cmd .. " " .. table.concat(args or {}, " "))
               end
               return require("snacks.picker.source.proc").proc(
@@ -545,7 +545,7 @@ return {
       {
         "folke/snacks.nvim",
         keys = function(_, keys)
-          if LazyVim.pick.picker.name == "snacks" then
+          if (LazyVim.pick.picker or {}).name == "snacks" then
             -- stylua: ignore
             vim.list_extend(keys, {
               ---@diagnostic disable-next-line: undefined-field
@@ -590,7 +590,7 @@ return {
     "nvim-lualine/lualine.nvim",
     optional = true,
     opts = function(_, opts)
-      if LazyVim.pick.picker.name ~= "snacks" then
+      if (LazyVim.pick.picker or {}).name ~= "snacks" then
         return
       end
 
@@ -744,7 +744,8 @@ return {
       -- we have snacks input
       opts = U.extend_tbl(opts, { input = { enabled = false } })
       -- fzf/snacks as picker and dressing.nvim as dependency of other plugins
-      return LazyVim.pick.picker.name == "telescope" and opts or U.extend_tbl(opts, { select = { enabled = false } })
+      return (LazyVim.pick.picker or {}).name == "telescope" and opts
+        or U.extend_tbl(opts, { select = { enabled = false } })
     end,
   },
 

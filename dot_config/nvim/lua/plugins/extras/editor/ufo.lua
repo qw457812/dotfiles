@@ -88,8 +88,7 @@ return {
           end
         end
 
-        return require("ufo")
-          .getFolds(bufnr, "lsp")
+        return (require("ufo").getFolds(bufnr, "lsp") --[[@as Promise]])
           :catch(function(err)
             -- snacks bigfile: lsp -> indent
             return U.is_bigfile(bufnr) and require("promise").reject(err) or handleFallbackException(err, "treesitter")

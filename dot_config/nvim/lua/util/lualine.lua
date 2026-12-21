@@ -85,7 +85,7 @@ M.formatter = {
       return false
     end
     local has_conform, conform = pcall(require, "conform")
-    if not has_conform then
+    if not has_conform or not conform then
       return false
     end
     local ok, formatters = pcall(conform.list_formatters, 0)

@@ -27,7 +27,7 @@ M.wezterm = {
     table.sort(clients, function(a, b)
       return a.idle_time.nanos < b.idle_time.nanos
     end)
-    return clients[1].focused_pane_id
+    return assert(clients[1]).focused_pane_id
   end,
 
   ---@param pane_id integer|nil

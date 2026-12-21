@@ -40,7 +40,7 @@ vim.g.user_is_tmux = not vim.g.neovide and vim.env.TMUX ~= nil
 vim.g.user_is_termux = vim.env.TERMUX_VERSION ~= nil
 vim.g.user_is_macos = vim.fn.has("mac") == 1
 vim.g.user_is_windows = jit.os:find("Windows") ~= nil
-vim.g.user_is_asahi = jit.os == "Linux" and vim.uv.os_uname().machine == "aarch64"
+vim.g.user_is_asahi = jit.os == "Linux" and (vim.uv.os_uname() or {}).machine == "aarch64"
 vim.g.user_is_omarchy = vim.fn.isdirectory("/usr/share/omarchy") == 1
 if vim.g.user_is_omarchy and vim.loader.find("config.remote_clipboard")[1] then
   require("config.remote_clipboard").setup()

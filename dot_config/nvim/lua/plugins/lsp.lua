@@ -88,7 +88,7 @@ return {
       },
     },
   },
-  LazyVim.pick.picker.name == "snacks" and {
+  (LazyVim.pick.picker or {}).name == "snacks" and {
     "neovim/nvim-lspconfig",
     opts = {
       ---@type table<string, lazyvim.lsp.Config|boolean>

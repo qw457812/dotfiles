@@ -56,7 +56,7 @@ return {
   {
     "folke/snacks.nvim",
     keys = function(_, keys)
-      if LazyVim.pick.picker.name ~= "snacks" then
+      if (LazyVim.pick.picker or {}).name ~= "snacks" then
         return keys
       end
 
@@ -392,7 +392,7 @@ return {
   {
     "folke/snacks.nvim",
     keys = function(_, keys)
-      if LazyVim.pick.picker.name ~= "snacks" then
+      if (LazyVim.pick.picker or {}).name ~= "snacks" then
         return keys
       end
 

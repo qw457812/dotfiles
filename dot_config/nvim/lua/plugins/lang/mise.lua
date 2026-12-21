@@ -26,7 +26,7 @@ return {
         mason = false,
         root_dir = function(bufnr, on_dir)
           if is_mise_config(bufnr) then
-            on_dir(vim.fs.root(bufnr, vim.lsp.config.mise.root_markers))
+            on_dir(vim.fs.root(bufnr, assert(vim.lsp.config.mise).root_markers))
           end
         end,
       }
@@ -35,7 +35,7 @@ return {
         opts.servers.taplo = vim.tbl_deep_extend("force", opts.servers.taplo or {}, {
           root_dir = function(bufnr, on_dir)
             if not is_mise_config(bufnr) then
-              on_dir(vim.fs.root(bufnr, vim.lsp.config.taplo.root_markers))
+              on_dir(vim.fs.root(bufnr, assert(vim.lsp.config.taplo).root_markers))
             end
           end,
         } --[[@as lazyvim.lsp.Config]])

@@ -12,7 +12,7 @@ return {
           -- prefer parent of lua/ over home as root (home has stylua.toml)
           root_dir = function(bufnr, on_dir)
             -- ref: https://github.com/neovim/nvim-lspconfig/blob/7c284f44fe7b120cf1e5b63d2b0648c3831c4048/lua/lspconfig/configs/lua_ls.lua#L17-L28
-            local root = vim.fs.root(bufnr, vim.lsp.config.lua_ls.root_markers)
+            local root = vim.fs.root(bufnr, assert(vim.lsp.config.lua_ls).root_markers)
             on_dir(root ~= vim.env.HOME and root or vim.fs.root(bufnr, "lua"))
           end,
           -- https://luals.github.io/wiki/settings/
@@ -128,7 +128,7 @@ return {
           mason = not vim.g.user_is_termux and nil, -- run `pkg install emmylua-ls` on termux
           root_dir = function(bufnr, on_dir)
             local home = vim.uv.os_homedir()
-            local root = vim.fs.root(bufnr, vim.lsp.config.emmylua_ls.root_markers)
+            local root = vim.fs.root(bufnr, assert(vim.lsp.config.emmylua_ls).root_markers)
             -- ~/stylua.toml should not make $HOME an EmmyLua workspace.
             if root ~= home then
               on_dir(root)

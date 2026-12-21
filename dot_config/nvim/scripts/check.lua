@@ -68,7 +68,6 @@ if not audit then
       ["global-in-non-module"] = "information",
       ["inject-field"] = "information",
       ["missing-fields"] = "information",
-      ["need-check-nil"] = "information",
       ["param-type-mismatch"] = "information",
       ["type-not-found"] = "information",
       ["undefined-field"] = "information",

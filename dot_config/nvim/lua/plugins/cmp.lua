@@ -1,6 +1,6 @@
 local function has_words_before()
   local line, col = (unpack or table.unpack)(vim.api.nvim_win_get_cursor(0))
-  return col ~= 0 and vim.api.nvim_buf_get_lines(0, line - 1, line, true)[1]:sub(col, col):match("%s") == nil
+  return col ~= 0 and (vim.api.nvim_buf_get_lines(0, line - 1, line, true)[1] or ""):sub(col, col):match("%s") == nil
 end
 
 -- https://github.com/Saghen/nvim/blob/06849f05f2057e4fa7774bdba0d9b70d785716f0/lua/core/blink.lua
@@ -46,7 +46,7 @@ return {
     optional = true,
     ---@param opts blink.cmp.Config
     opts = function(_, opts)
-      local menu_default = require("blink.cmp.config.completion.menu").default
+      local menu_default = require("blink.cmp.config").completion.menu
 
       local H = {}
 

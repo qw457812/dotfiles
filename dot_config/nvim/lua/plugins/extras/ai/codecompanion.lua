@@ -115,17 +115,14 @@ return {
         acp = {
           -- requires `npm i -g @agentclientprotocol/claude-agent-acp`
           claude_code = function()
-            return require("codecompanion.adapters").extend("claude_code", {
-              env = (function()
-                local env = vim.deepcopy(U.ai.claude.provider.payg.neuralwatt)
-                for k, v in pairs(env) do
-                  if v == "" then
-                    env[k] = nil
-                  end
-                end
-                return env
-              end)(),
-            })
+            ---@type table<string, string?>
+            local env = vim.deepcopy(U.ai.claude.provider.payg.neuralwatt)
+            for k, v in pairs(env) do
+              if v == "" then
+                env[k] = nil
+              end
+            end
+            return require("codecompanion.adapters").extend("claude_code", { env = env })
           end,
           -- requires `pi-acp` on PATH, e.g. `npm install -g pi-acp`
           pi = function()

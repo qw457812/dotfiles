@@ -28,6 +28,7 @@ setmetatable(M, {
 })
 
 M.nonnil = vim.nonnil
+  ---@diagnostic disable-next-line: deprecated
   or vim.F.if_nil
   or function(...)
     local nargs = select("#", ...)
@@ -82,9 +83,9 @@ function M.is_floating_win(win, opts)
   -- Snacks Zen
   if not opts.zen then
     if
-      Snacks.toggle.get("zen"):get()
+      assert(Snacks.toggle.get("zen")):get()
       and (
-        win == Snacks.zen.win.win
+        win == assert(Snacks.zen.win).win
         or win == vim.tbl_get(Snacks.zen.win, "backdrop", "win")
         or ft == "snacks_zen_zoom_indicator"
       )

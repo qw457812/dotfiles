@@ -31,7 +31,7 @@ function M.open(opts)
       reveal_force_cwd = true,
       dir = vim.startswith(reveal_file, root) and root or nil, -- `dir = root` works too
     })
-  elseif Snacks.config.explorer.enabled then
+  elseif Snacks.config.explorer and Snacks.config.explorer.enabled then
     Snacks.explorer.open({
       cwd = root,
       on_show = not focus and vim.schedule_wrap(function()
@@ -44,7 +44,7 @@ end
 function M.close()
   if LazyVim.has("neo-tree.nvim") then
     require("neo-tree.command").execute({ action = "close" })
-  elseif Snacks.config.explorer.enabled then
+  elseif Snacks.config.explorer and Snacks.config.explorer.enabled then
     local picker = Snacks.picker.get({ source = "explorer" })[1]
     if picker then
       picker:close()
@@ -105,14 +105,15 @@ function M.grug_far(path)
   local grug = require("grug-far")
 
   local prefills = { paths = path }
-  local instance = "explorer"
-  if grug.has_instance(instance) then
-    grug.get_instance(instance):open()
+  local name = "explorer"
+  if grug.has_instance(name) then
+    local instance = assert(grug.get_instance(name))
+    instance:open()
     -- updating the prefills without clearing the search and other fields
-    grug.get_instance(instance):update_input_values(prefills, false)
+    instance:update_input_values(prefills, false)
   else
     grug.open({
-      instanceName = instance,
+      instanceName = name,
       prefills = prefills,
       transient = true,
       staticTitle = "Search and Replace from Explorer",

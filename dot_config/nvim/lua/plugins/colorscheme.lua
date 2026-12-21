@@ -693,7 +693,7 @@ return {
     "nvim-telescope/telescope.nvim",
     optional = true,
     keys = function(_, keys)
-      if LazyVim.pick.picker.name == "telescope" then
+      if (LazyVim.pick.picker or {}).name == "telescope" then
         table.insert(keys, {
           "<leader>uC",
           function()

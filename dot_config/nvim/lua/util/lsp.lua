@@ -38,7 +38,7 @@ end
 ---@param range lsp.Range 0-based range
 ---@return boolean
 function M.cursor_in_range(cursor, range)
-  local cursor0 = { cursor[1] - 1, cursor[2] }
+  local cursor0 = { assert(cursor[1]) - 1, assert(cursor[2]) }
   -- stylua: ignore start
   return (
     cursor0[1] > range.start.line
@@ -54,21 +54,21 @@ function M.cursor_in_range(cursor, range)
 end
 
 function M.pick_definitions()
-  if LazyVim.pick.picker.name == "telescope" then
+  if (LazyVim.pick.picker or {}).name == "telescope" then
     require("telescope.builtin").lsp_definitions({ reuse_win = true })
-  elseif LazyVim.pick.picker.name == "fzf" then
+  elseif (LazyVim.pick.picker or {}).name == "fzf" then
     require("fzf-lua").lsp_definitions({ jump_to_single_result = true, ignore_current_line = true })
-  elseif LazyVim.pick.picker.name == "snacks" then
+  elseif (LazyVim.pick.picker or {}).name == "snacks" then
     Snacks.picker.lsp_definitions()
   end
 end
 
 function M.pick_references()
-  if LazyVim.pick.picker.name == "telescope" then
+  if (LazyVim.pick.picker or {}).name == "telescope" then
     require("telescope.builtin").lsp_references({ include_declaration = false })
-  elseif LazyVim.pick.picker.name == "fzf" then
+  elseif (LazyVim.pick.picker or {}).name == "fzf" then
     require("fzf-lua").lsp_references({ jump_to_single_result = true, ignore_current_line = true })
-  elseif LazyVim.pick.picker.name == "snacks" then
+  elseif (LazyVim.pick.picker or {}).name == "snacks" then
     Snacks.picker.lsp_references()
   end
 end

@@ -161,6 +161,7 @@ function M.setup(opts)
   if vim.env.PI_PROGRAM_STATUS ~= "0" then
     -- pi-sidekick skips Pi's probe and wraps its reports for tmux DCS passthrough.
     tools.pi.cmd = { vim.fn.expand("~/.local/bin/pi-sidekick") }
+    tools.pi.env = tools.pi.env or {}
     tools.pi.env.PI_SIDEKICK_OSC7501 = "1"
   end
 end
