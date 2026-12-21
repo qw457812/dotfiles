@@ -17,5 +17,5 @@
   "option_as_alt": "on",
 {{- end }}
   "font": "{{ if and (eq .chezmoi.os "linux") (ne (includeTemplate "host" .) "omarchy") }}Maple Mono Normal NF CN{{ else }}Maple Mono NF CN{{ end }}",
-  "font_size": {{ if eq .chezmoi.os "linux" }}16{{ else }}12{{ end }}
+  "font_size": {{ if and (eq .chezmoi.os "linux") (ne (includeTemplate "host" .) "omarchy") }}16{{ else }}12{{ end }}
 }

@@ -3,5 +3,6 @@
   "quota": "off",
   "mcr": "statusbar",
   "hideOnOtherProvider": true,
-  "carbon": "off"
+  "carbon": "off",
+  "glyphs": "ascii"
 }

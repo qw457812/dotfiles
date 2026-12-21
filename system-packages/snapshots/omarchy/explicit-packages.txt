@@ -46,6 +46,7 @@ fcitx5-gtk
 fcitx5-hangul
 fcitx5-mozc
 fcitx5-qt
+fcitx5-rime
 fcitx5-table-extra
 fd
 ffmpeg
@@ -89,6 +90,7 @@ intel-ucode
 inxi
 jq
 just
+kanata-bin
 kernel-modules-hook
 kmscon
 lazygit
