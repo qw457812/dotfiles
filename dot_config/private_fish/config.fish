@@ -25,9 +25,9 @@ set -q XDG_CONFIG_HOME; or set -gx XDG_CONFIG_HOME "$HOME/.config"
 set -gx EDITOR (which nvim)
 set -gx VISUAL $EDITOR
 set -gx SUDO_EDITOR $EDITOR
-if test (uname) = Darwin
+if test -S "$HOME/.bitwarden-ssh-agent.sock"
     set -gx SSH_AUTH_SOCK "$HOME/.bitwarden-ssh-agent.sock"
-else if test (uname) = Linux; and not set -q TERMUX_VERSION; and not set -q WSL_DISTRO_NAME
+else if test -S "$HOME/.var/app/com.bitwarden.desktop/data/.bitwarden-ssh-agent.sock"
     # Flatpak
     set -gx SSH_AUTH_SOCK "$HOME/.var/app/com.bitwarden.desktop/data/.bitwarden-ssh-agent.sock"
 end
