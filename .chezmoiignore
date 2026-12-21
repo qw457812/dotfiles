@@ -150,6 +150,7 @@ Library/
 .config/hypr/
 .config/omarchy/
 .config/uwsm/
+configure-omarchy-fcitx5.sh
 {{ else }}
 TODO.md
 stylua.toml
@@ -220,11 +221,14 @@ wallpapers/{beach-bar.jpg,wall.png,wall2.png,wall3.png}
 {{ if ne $host "fedora-asahi" }}
 .config/fish/functions/win-proxy.fish
 .config/fish/completions/win-proxy.fish
-.config/fcitx5/
 {{ if eq $host "omarchy" }}
+.config/fcitx5/config
+.config/fcitx5/profile
+.config/fcitx5/conf/classicui.conf
 .local/share/fcitx5/inputmethod/
 .local/share/fcitx5/table/
 {{ else }}
+.config/fcitx5/
 .local/share/fcitx5/
 {{ end }}
 .local/share/applications/kanata-focus-*.desktop

@@ -1,0 +1,19 @@
+{{ if eq (includeTemplate "host" .) "omarchy" -}}
+#!/bin/sh
+set -eu
+
+# Leave hotkeys, theme selection and the input method profile to Omarchy.
+dir="$HOME/.config/fcitx5"
+mkdir -p "$dir/conf"
+if [ ! -f "$dir/config" ]; then
+  cp /usr/share/omarchy/config/fcitx5/config "$dir/config"
+fi
+sed -i 's/^ActiveByDefault=False$/ActiveByDefault=True/' "$dir/config"
+
+ui="$dir/conf/classicui.conf"
+if grep -qs '^Vertical Candidate List=' "$ui"; then
+  sed -i 's/^Vertical Candidate List=.*/Vertical Candidate List=True/' "$ui"
+else
+  printf 'Vertical Candidate List=True\n' >> "$ui"
+fi
+{{ end -}}

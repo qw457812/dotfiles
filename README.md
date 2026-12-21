@@ -166,13 +166,15 @@ command replaces the Default group’s input methods; if you have customized
 that group, add Rime alongside your existing methods instead.
 
 ```sh
-chezmoi apply ~/.local/share/fcitx5/rime
+chezmoi apply ~/.local/share/fcitx5/rime ~/.config/fcitx5 ~/configure-omarchy-fcitx5.sh
 systemctl --user restart omarchy-fcitx5.service
 busctl --user call org.fcitx.Fcitx5 /controller org.fcitx.Fcitx.Controller1 SetInputMethodGroupInfo 'ssa(ss)' Default us 2 keyboard-us '' rime ''
 ```
 
-Press Super+I to select Rime. It starts in English; tap right Alt (Kanata’s
-right Ctrl) to toggle Chinese and English. In Foot and Herdr, Escape returns
+Fcitx5 starts active with vertical candidates and Omarchy’s theme and hotkeys.
+Rime starts in English, previews the commit and remembers the input mode per
+application. Tap right Alt (Kanata’s right Ctrl) to toggle Chinese and English.
+In Foot and Herdr, Escape returns
 to English. Omarchy’s terminal Ctrl+Space binding switches to direct input;
 use Super+I to select Rime again.
 
