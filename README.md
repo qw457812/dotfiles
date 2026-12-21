@@ -144,10 +144,7 @@ Start `nvim` and let lazy.nvim finish installing plugins before opening Yazi.
 
 Omarchy manages terminal themes and fonts for Foot, Alacritty, Ghostty and
 Kitty. Chezmoi leaves those configs alone and skips WezTerm on this host.
-tmux loads [personal bindings](dot_tmux.conf.tmpl) from `~/.tmux.conf` before
-Omarchy’s `~/.config/tmux/tmux.conf`. Ctrl+H/J/K/L moves between panes and
-continues into Herdr at the edges. Ctrl+Arrow resizes; prefix then Space enters
-copy mode. Reload personal bindings with `tmux source-file ~/.tmux.conf`.
+Keep Omarchy's `tmux.conf`: it doesn't load the [Oh My Tmux overrides](dot_config/tmux/tmux.conf.local).
 
 **Herdr Desktop:** Install via Super+Space → Install → AI → Desktop → Herdr Desktop.
 After installation, run `chezmoi apply ~/wallpapers ~/.config/herdr-app`.
