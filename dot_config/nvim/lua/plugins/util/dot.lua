@@ -100,9 +100,27 @@ return {
         })
       end
 
-      if vim.g.user_is_asahi and vim.fn.executable("systemctl") == 1 and vim.fn.executable("kanata") == 1 then
+      if vim.g.user_is_omarchy and U.path.CHEZMOI and vim.fn.executable("hyprctl") == 1 then
         vim.api.nvim_create_autocmd("BufWritePost", {
-          pattern = "*/kanata/config.kbd",
+          pattern = U.path.CHEZMOI .. "/dot_config/hypr/bindings.lua",
+          callback = U.debounce_wrap(500, function()
+            local res = vim.system({ "hyprctl", "reload" }, { text = true }):wait()
+            if res.code == 0 then
+              LazyVim.info("Hyprland config reloaded", { title = "Hyprland" })
+            else
+              LazyVim.error(("Failed to reload Hyprland:\n%s"):format(res.stderr or res.stdout), { title = "Hyprland" })
+            end
+          end),
+        })
+      end
+
+      if
+        (vim.g.user_is_asahi or vim.g.user_is_omarchy)
+        and vim.fn.executable("systemctl") == 1
+        and vim.fn.executable("kanata") == 1
+      then
+        vim.api.nvim_create_autocmd("BufWritePost", {
+          pattern = { "*/kanata/config.kbd", "*/kanata/config.kbd.tmpl" },
           callback = U.debounce_wrap(500, function()
             local check = vim
               .system({
@@ -134,14 +152,14 @@ return {
         })
       end
 
-      local mihomo = vim.g.user_is_macos and "mihomo" or vim.g.user_is_asahi and "clash-meta"
+      local mihomo = (vim.g.user_is_macos or vim.g.user_is_omarchy) and "mihomo" or vim.g.user_is_asahi and "clash-meta"
       if mihomo and vim.fn.executable(mihomo) == 1 then
         vim.api.nvim_create_autocmd("BufWritePost", {
           pattern = "*/dot_config/mihomo/encrypted_private_config.yaml.tmpl.age",
           callback = U.debounce_wrap(500, function()
             -- On Fedora Asahi, the unit runs `clash-meta -f /etc/clash-meta/config.yaml -d /var/lib/clash-meta`.
             -- The `-f` path is set up with `sudo ln -sf ~/.config/mihomo/config.yaml /etc/clash-meta/config.yaml`.
-            local data_dir = "/var/lib/clash-meta"
+            local data_dir = vim.g.user_is_omarchy and "/etc/mihomo" or "/var/lib/clash-meta"
             if vim.g.user_is_macos then
               local prefix = U.path.HOMEBREW_PREFIX
               if not prefix then
@@ -170,7 +188,7 @@ return {
                 mihomo,
                 "-t",
                 "-f",
-                "/dev/stdin",
+                "-", -- Read vim.system's stdin.
                 "-d",
                 data_dir,
               }, { stdin = config.stdout, text = true })
