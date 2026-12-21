@@ -123,13 +123,24 @@ prompts for sign-in and accepts advertised routes. For Mihomo, see
 
 [Review the changes](#preview-and-apply) before applying the dotfiles. This
 host keeps Omarchy's `.bashrc` and uses its own [Neovim profile](symlinks/nvim/omarchy/).
+Without the Mihomo age key, bootstrap Fish, mise, Neovim and Yazi separately:
+
+```sh
+chezmoi apply ~/.config/fish ~/.config/mise ~/.config/nvim ~/.config/yazi ~/install-fisher-plugins.sh
+```
+
 After applying Fish and mise, run `chsh -s /usr/bin/fish`, log out and back in,
 then run `mise install` for Node.js (including npm) and the other development
 tools. All hosts use the same [mise config](symlinks/mise/config.toml).
 On Omarchy, chezmoi links `~/.config/mise/mise.lock` to the
 [Omarchy lockfile](symlinks/mise/omarchy/mise.lock) so `omarchy update` can
 upgrade tools and record regional mirrors without changing the
-[shared lockfile](symlinks/mise/mise.lock) used by other hosts.
+[shared lockfile](symlinks/mise/mise.lock) used by other hosts. The current Node
+pin requires the China region’s `MISE_NODE_MIRROR_URL`; other regions may resolve
+a different LTS release.
+
+Start `nvim` and let lazy.nvim finish installing plugins before opening Yazi.
+[Neovim’s build hooks](dot_config/nvim/lua/plugins/explorer/yazi.lua) install Yazi’s plugins.
 
 Omarchy manages terminal themes and fonts for Foot, Alacritty, Ghostty and
 Kitty. Chezmoi leaves those configs alone and skips WezTerm on this host.
@@ -164,7 +175,10 @@ footer and Pi's built-in footer.
 
 For the same Vim cursor shapes and mode colors, copy only
 `showHardwareCursor` and `piVim` from the
-[shared settings](symlinks/pi/agent/settings.json). Restart Pi and check
+[shared settings](symlinks/pi/agent/settings.json). For optional providers and
+skills, copy the `pi-neuralwatt-provider`, `pi-commandcode-provider`,
+`pi-coralbricks-provider` and `mattpocock/skills` entries into the local `packages`
+array, preserving the version pin and skill filters. Restart Pi and check
 `/gate`: Git checks and Jev auto-approval should both be on. The
 [permission gate](private_dot_pi/private_agent/extensions/permission-gate/README.md)
 sends matched commands and SQL to Jev without redaction. Use `/gate jev off`
