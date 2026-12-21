@@ -1,1 +1,1 @@
-{{ .chezmoi.sourceDir }}/symlinks/mise/mise.lock
+{{ .chezmoi.sourceDir }}/symlinks/mise/{{ if eq (includeTemplate "host" .) "omarchy" }}omarchy/{{ end }}mise.lock
