@@ -1,7 +1,7 @@
 # Dotfiles
 
 I use [chezmoi](https://www.chezmoi.io/) to manage my dotfiles on macOS,
-Fedora Asahi Remix, Android (Termux), native Windows, and Arch Linux on WSL.
+Fedora Asahi Remix, Omarchy, Android (Termux), native Windows, and Arch Linux on WSL.
 These hosts share [a Neovim configuration](dot_config/nvim/). On WSL, Windows
 handles keyboard mappings and [TigerCode input](private_Library/Rime/).
 
@@ -9,6 +9,7 @@ handles keyboard mappings and [TigerCode input](private_Library/Rime/).
 | --- | --- | --- | --- |
 | macOS | [Goku / Karabiner-Elements](dot_config/karabiner.edn) | [Squirrel](private_Library/Rime/squirrel.custom.yaml) | [Brewfile](system-packages/manifests/macos/Brewfile) |
 | Fedora Asahi Remix | [Kanata](dot_config/kanata/config.kbd) on the built-in MacBook keyboard | [Fcitx5 Rime](dot_local/share/fcitx5/rime/) | [mise / DNF](system-packages/manifests/fedora/mise.toml) |
+| [Omarchy](#omarchy) | Hyprland | — | [Repository packages](system-packages/manifests/omarchy/packages.txt) and [AUR](system-packages/manifests/omarchy/aur.txt) |
 | [Termux](#termux) | [On-screen layouts](dot_config/trime/custom.trime.yaml) | [Trime](dot_config/trime/) | [APT package list](system-packages/manifests/termux/packages.txt) |
 | [Native Windows](#native-windows) | [Kanata + AutoHotkey](AppData/Roaming/kanata/) | [Weasel](AppData/Roaming/Rime/) | [WinGet](system-packages/manifests/windows/winget.json) and [Scoop](system-packages/manifests/windows/scoop.json) |
 | [Arch Linux (WSL)](#arch-linux-wsl) | Windows host | Windows host | [pacman package list](system-packages/manifests/arch/packages.txt) |
@@ -48,7 +49,8 @@ Before a full `chezmoi apply`:
 
 `chezmoi source-path ~/.config/nvim/init.lua` shows the source of a managed
 file. If the source is a `symlink_*.tmpl`, it defines **where the link points**.
-For example, to change Pi settings on Unix, edit the [backing JSON](symlinks/pi/agent/settings.json),
+For example, to change shared Pi settings on Unix (except [Omarchy](#omarchy)),
+edit the [backing JSON](symlinks/pi/agent/settings.json),
 not the [link template](private_dot_pi/private_agent/symlink_settings.json.tmpl).
 Keep the checkout in place: targets link into [symlinks/](symlinks/); chezmoi
 does not copy that directory to `~/symlinks/`.
@@ -96,9 +98,77 @@ COPR from a declaration does not uninstall the package or disable the repo.
 `just packages-snapshot` instead records the current machine under
 [system-packages/snapshots/](system-packages/snapshots/): a Brewfile on macOS,
 user-installed packages and enabled repos on Fedora, explicitly installed
-packages on Arch (`pacman -Qqe`), manual packages on Termux, or WinGet and
-Scoop JSON exports on Windows. Snapshots are inventories,
-not install inputs or version locks.
+packages on Arch and Omarchy (`pacman -Qqe`), manual packages on Termux, or
+WinGet and Scoop JSON exports on Windows. Snapshots are inventories, not
+install inputs or version locks.
+
+## Omarchy
+
+Start from a stock Omarchy installation. Review the [two package lists](system-packages/manifests/omarchy/)
+before running `just packages`: it calls `omarchy pkg add` for missing repository
+packages, then `omarchy pkg aur add` for missing AUR packages. Both install
+without a confirmation prompt. Leave the base system and drivers to Omarchy.
+
+```sh
+omarchy pkg add chezmoi just
+chezmoi init https://github.com/qw457812/dotfiles.git
+cd "$(chezmoi source-path)"
+just packages
+```
+
+Install Clang and rustup with `omarchy install dev-env rust`. For Tailscale,
+use `omarchy install service tailscale` separately: it starts the service,
+prompts for sign-in and accepts advertised routes. For Mihomo, see
+[Optional services](#optional-services).
+
+[Review the changes](#preview-and-apply) before applying the dotfiles. This
+host keeps Omarchy's `.bashrc` and uses its own [Neovim profile](symlinks/nvim/omarchy/).
+After applying Fish and mise, run `chsh -s /usr/bin/fish`, log out and back in,
+then run `mise install` for Node.js (including npm) and the other development
+tools. All hosts use the same [mise config](symlinks/mise/config.toml).
+On Omarchy, chezmoi links `~/.config/mise/mise.lock` to the
+[Omarchy lockfile](symlinks/mise/omarchy/mise.lock) so `omarchy update` can
+upgrade tools and record regional mirrors without changing the
+[shared lockfile](symlinks/mise/mise.lock) used by other hosts.
+
+Omarchy manages terminal themes and fonts for Foot, Alacritty, Ghostty and
+Kitty. Chezmoi leaves those configs alone and skips WezTerm on this host.
+Keep Omarchy's `tmux.conf`: it doesn't load the [Oh My Tmux overrides](dot_config/tmux/tmux.conf.local).
+
+**Herdr Desktop:** Install via Super+Space → Install → AI → Desktop → Herdr Desktop.
+After installation, run `chezmoi apply ~/wallpapers ~/.config/herdr-app`.
+Use Ctrl+Shift+L to switch between `main` and [`main-custom`](dot_config/herdr-app/layouts/main-custom.json).
+Only `main-custom` adds Ctrl+H/J/K/L for pane navigation, Ctrl+Shift+Enter for
+smart splits and Ctrl+Shift+Space for copy mode. Reapply after Omarchy updates
+its [base shortcuts](dot_config/herdr-app/keys.json.tmpl) to pick up changes.
+
+`just packages-snapshot` records [all explicit packages](system-packages/snapshots/omarchy/explicit-packages.txt),
+including Omarchy defaults and hardware-specific packages. The [foreign subset](system-packages/snapshots/omarchy/foreign-packages.txt)
+contains explicit packages absent from the configured repositories, which can
+include local builds as well as AUR packages.
+
+**Pi:** Keep Omarchy's packaged Pi, theme, header, web tools and link to
+`~/.agents/AGENTS.md`. Use the personal prompt editor and footer. After
+installing Node.js and npm, run from the checkout:
+
+```sh
+pi install npm:pi-vim@0.16.0
+chezmoi apply ~/.pi/agent
+just pi-deps
+```
+
+Keep `~/.pi/agent/settings.json` local. Add `"-extensions/omarchy/extensions/footer.ts"`
+to its `extensions` array so Omarchy's footer doesn't replace the personal
+one on startup or `/reload`. Use `/footer` to toggle between the personal
+footer and Pi's built-in footer.
+
+For the same Vim cursor shapes and mode colors, copy only
+`showHardwareCursor` and `piVim` from the
+[shared settings](symlinks/pi/agent/settings.json). Restart Pi and check
+`/gate`: Git checks and Jev auto-approval should both be on. The
+[permission gate](private_dot_pi/private_agent/extensions/permission-gate/README.md)
+sends matched commands and SQL to Jev without redaction. Use `/gate jev off`
+for local confirmation until `/reload` or restart. Sandbox is not deployed.
 
 ## Arch Linux (WSL)
 
@@ -292,8 +362,8 @@ global compiler.
 (DNF), apply the config, then run `just mihomo-setup` from the checkout as
 your normal user. It validates the config and starts the service.
 
-**Mihomo on Omarchy:** Install `mihomo-bin` from the AUR, apply the
-config, then run `just mihomo-setup` from the checkout as your normal user.
+**Mihomo on Omarchy:** `just packages` installs `mihomo-bin` from the AUR.
+Apply the config, then run `just mihomo-setup` from the checkout as your normal user.
 It validates the config, links it over the packaged placeholder at
 `/etc/mihomo/config.yaml`, and starts `mihomo.service`. Rerun the task after
 upgrading `mihomo-bin`, which restores the placeholder.

@@ -31,6 +31,7 @@ pi-deps:
     set -euo pipefail
     cd private_dot_pi/private_agent
     for lock in package-lock.json extensions/*/package-lock.json; do
+        [[ -f "$HOME/.pi/agent/$lock" ]] || continue
         dir="$HOME/.pi/agent/$(dirname "$lock")"
         npm ci --prefix "$dir" --omit=dev --ignore-scripts --no-audit --no-fund
     done

@@ -6,6 +6,8 @@ macos
 wsl-{{ .chezmoi.osRelease.id }}
 {{- else if and (eq .chezmoi.os "linux") (eq .chezmoi.osRelease.id "fedora-asahi-remix") -}}
 fedora-asahi
+{{- else if and (eq .chezmoi.os "linux") (eq .chezmoi.osRelease.id "omarchy") -}}
+omarchy
 {{- else -}}
 {{ .chezmoi.os }}
 {{- end -}}
