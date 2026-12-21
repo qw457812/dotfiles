@@ -1,0 +1,32 @@
+# Omarchy loads ~/.config/tmux/tmux.conf after this file.
+bind Space copy-mode
+bind -T copy-mode-vi i send -X cancel
+bind -T copy-mode-vi C-v { send -X rectangle-toggle; send -X begin-selection }
+bind -T copy-mode-vi . send -X select-word
+bind -T copy-mode-vi D send -X copy-end-of-line-and-cancel
+bind -T copy-mode-vi Y send -X copy-line-and-cancel
+bind -T copy-mode-vi S { send -X select-word; send -X copy-selection-and-cancel }
+bind -T copy-mode-vi m send -X next-matching-bracket
+bind -T copy-mode-vi M send -X set-mark
+bind -T copy-mode-vi "'" send -X jump-to-mark
+bind -T copy-mode-vi u send -X halfpage-up
+bind -T copy-mode-vi d send -X halfpage-down
+
+# A Sidekick pane can report fish or the PTY relay instead of Pi.
+%hidden passthrough='#{||:#{m/r:^(vi|vim|nvim|view|vimdiff|nvimdiff|pi)$,#{pane_current_command}},#{m/r:^pi(-sidekick|[0-9]*)$,#{b:pane_start_command}}}'
+%hidden vertical="#{||:$passthrough,#{m/r:^(fzf|atuin|yazi)$,#{pane_current_command}}}"
+{{ range $key, $dir := dict "h" "left" "j" "down" "k" "up" "l" "right" }}
+{{- $edge := get (dict "up" "top" "down" "bottom") $dir | default $dir }}
+{{- $flag := upper (substr 0 1 $dir) }}
+{{- $arrow := printf "C-%s" (title $dir) }}
+bind -n C-{{ $key }} if -F "{{ if or (eq $key "j") (eq $key "k") }}$vertical{{ else }}$passthrough{{ end }}" { send C-{{ $key }} } {
+    if -F '#{pane_at_{{ $edge }}}' {
+        if -F '#{HC_TERMINAL_ID}' { run-shell 'herdr-app do pane.go --direction {{ $dir }} >/dev/null' } { send C-{{ $key }} }
+    } { select-pane -{{ $flag }} }
+}
+bind -T copy-mode-vi C-{{ $key }} if -F '#{pane_at_{{ $edge }}}' {
+    if -F '#{HC_TERMINAL_ID}' { run-shell 'herdr-app do pane.go --direction {{ $dir }} >/dev/null' }
+} { select-pane -{{ $flag }} }
+bind -n {{ $arrow }} if -F "$passthrough" { send {{ $arrow }} } { resize-pane -{{ $flag }} }
+bind -T copy-mode-vi {{ $arrow }} resize-pane -{{ $flag }}
+{{ end -}}

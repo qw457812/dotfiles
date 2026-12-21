@@ -147,6 +147,7 @@ Library/
 {{ end }}
 
 {{ if ne $host "omarchy" }}
+.tmux.conf
 .config/hypr/
 .config/omarchy/
 .config/uwsm/
