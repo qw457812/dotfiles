@@ -26,8 +26,14 @@ if [ "${PI_SIDEKICK_OSC7501:-}" = 1 ] &&
     fi
   done
 
-  preload="$HOME/.pi/agent/osc7501-tmux.cjs"
   export PI_PROGRAM_STATUS=1
+  # Omarchy's standalone Pi ignores Node preloads. Wrap its PTY output instead.
+  if [ -x /usr/lib/pi-coding-agent/pi ] && [ "$(command -v pi)" -ef /usr/bin/pi ]; then
+    unset PI_SIDEKICK_OSC7501
+    exec python3 "${XDG_CONFIG_HOME:-$HOME/.config}/nvim/scripts/sidekick-osc7501.py" pi "$@"
+  fi
+
+  preload="$HOME/.pi/agent/osc7501-tmux.cjs"
   export PI_OSC7501_ORIGINAL_NODE_OPTIONS="${NODE_OPTIONS:-}"
   export NODE_OPTIONS="${NODE_OPTIONS:+$NODE_OPTIONS }--require=\"$preload\""
 fi
