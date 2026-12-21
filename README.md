@@ -9,7 +9,7 @@ handles keyboard mappings and [TigerCode input](private_Library/Rime/).
 | --- | --- | --- | --- |
 | macOS | [Goku / Karabiner-Elements](dot_config/karabiner.edn) | [Squirrel](private_Library/Rime/squirrel.custom.yaml) | [Brewfile](system-packages/manifests/macos/Brewfile) |
 | Fedora Asahi Remix | [Kanata](dot_config/kanata/config.kbd.tmpl) on the built-in MacBook keyboard | [Fcitx5 Rime](dot_local/share/fcitx5/rime/) | [mise / DNF](system-packages/manifests/fedora/mise.toml) |
-| [Omarchy](#omarchy) | Kanata + Hyprland | — | [Repository packages](system-packages/manifests/omarchy/packages.txt) and [AUR](system-packages/manifests/omarchy/aur.txt) |
+| [Omarchy](#omarchy) | Kanata + Hyprland | [Fcitx5 Rime](dot_local/share/fcitx5/rime/) | [Repository packages](system-packages/manifests/omarchy/packages.txt) and [AUR](system-packages/manifests/omarchy/aur.txt) |
 | [Termux](#termux) | [On-screen layouts](dot_config/trime/custom.trime.yaml) | [Trime](dot_config/trime/) | [APT package list](system-packages/manifests/termux/packages.txt) |
 | [Native Windows](#native-windows) | [Kanata + AutoHotkey](AppData/Roaming/kanata/) | [Weasel](AppData/Roaming/Rime/) | [WinGet](system-packages/manifests/windows/winget.json) and [Scoop](system-packages/manifests/windows/scoop.json) |
 | [Arch Linux (WSL)](#arch-linux-wsl) | Windows host | Windows host | [pacman package list](system-packages/manifests/arch/packages.txt) |
@@ -159,6 +159,22 @@ Tap left Super for Ctrl+Space or left Alt for
 Alt+Tab. Hold right Alt with Space/J/K/L for Bitwarden, browser, Herdr Desktop
 or Foot. Press J+K for Escape, F+J for Backspace or F+S for a screenshot.
 Stop remapping with `systemctl --user disable --now kanata.service`.
+
+**TigerCode:** `just packages` installs `fcitx5-rime`. On a stock US profile
+with only `keyboard-us`, run the following in your desktop session. The last
+command replaces the Default group’s input methods; if you have customized
+that group, add Rime alongside your existing methods instead.
+
+```sh
+chezmoi apply ~/.local/share/fcitx5/rime
+systemctl --user restart omarchy-fcitx5.service
+busctl --user call org.fcitx.Fcitx5 /controller org.fcitx.Fcitx.Controller1 SetInputMethodGroupInfo 'ssa(ss)' Default us 2 keyboard-us '' rime ''
+```
+
+Press Super+I to select Rime. It starts in English; tap right Alt (Kanata’s
+right Ctrl) to toggle Chinese and English. In Foot and Herdr, Escape returns
+to English. Omarchy’s terminal Ctrl+Space binding switches to direct input;
+use Super+I to select Rime again.
 
 **Herdr Desktop:** Install via Super+Space → Install → AI → Desktop → Herdr Desktop.
 After installation, run `chezmoi apply ~/wallpapers ~/.config/herdr-app`.

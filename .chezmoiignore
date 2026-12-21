@@ -221,7 +221,12 @@ wallpapers/{beach-bar.jpg,wall.png,wall2.png,wall3.png}
 .config/fish/functions/win-proxy.fish
 .config/fish/completions/win-proxy.fish
 .config/fcitx5/
+{{ if eq $host "omarchy" }}
+.local/share/fcitx5/inputmethod/
+.local/share/fcitx5/table/
+{{ else }}
 .local/share/fcitx5/
+{{ end }}
 .local/share/applications/kanata-focus-*.desktop
 .local/bin/kde-focus-or-launch
 {{ if ne $host "omarchy" }}

@@ -1,5 +1,6 @@
 atuin
 chezmoi
+fcitx5-rime
 fish
 git-delta
 github-cli

@@ -11,6 +11,8 @@ config_version: "0.22"
 # - ascii_mode: overrides the schema default for one application, e.g. make
 #   tiger start in Chinese instead of English (`reset: 1` in tiger.custom.yaml).
 app_options:
+  foot:
+    vim_mode: true
   herdr-app:
     vim_mode: true
   glide-glide:

@@ -10,6 +10,9 @@ patch:
   {{- if eq .chezmoi.os "darwin" }}
   # Karabiner turns a right Command tap into right Control.
   ascii_composer/switch_key/Control_R: commit_code
+  {{- else if eq (includeTemplate "host" .) "omarchy" }}
+  # Kanata turns a right Alt tap into right Control.
+  ascii_composer/switch_key/Control_R: commit_code
   {{- else if eq .chezmoi.os "linux" }}
   ascii_composer/switch_key/Super_R: commit_code
   {{- else if eq .chezmoi.os "windows" }}
