@@ -47,6 +47,27 @@ describe("VimKeyRemapper", () => {
 		expect(r.remap(key("p"), vim("insert"))).toBeUndefined();
 	});
 
+	test('prefixes Normal/Visual register writes with "+ to mirror clipboard=unnamedplus', () => {
+		const r = new VimKeyRemapper();
+		for (const text of ["d", "c", "y", "x", "s", "X", "D", "C", "Y", "S"]) {
+			expect(r.remap(key(text), vim("normal"))).toEqual({ text: `"+${text}` });
+		}
+		expect(r.remap(key("x"), vim("normal", "2"))).toEqual({ text: '"+x' });
+
+		for (const text of ["d", "c", "y", "x", "s", "X", "D", "C", "Y", "S", "R"]) {
+			expect(r.remap(key(text), vim("visual"))).toEqual({ text: `"+${text}` });
+		}
+		expect(r.remap(key("d"), vim("visual-line"))).toEqual({ text: '"+d' });
+		for (const text of ["U", "J", "~", ">", "<"]) {
+			expect(r.remap(key(text), vim("visual"))).toBeUndefined();
+		}
+
+		expect(r.remap(key("d"), vim("normal", '"a'))).toBeUndefined();
+		expect(r.remap(key("x"), vim("normal", '"_'))).toBeUndefined();
+		expect(r.remap(key("x"), vim("normal", "d"))).toBeUndefined();
+		expect(r.remap(key("x"), vim("insert"))).toBeUndefined();
+	});
+
 	test("maps Normal U to ctrl+r, leaving Visual U and pending commands alone", () => {
 		const r = new VimKeyRemapper();
 		expect(r.remap(key("U", "shift+u"), vim("normal"))).toEqual({ id: "ctrl+r" });

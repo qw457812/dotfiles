@@ -2,6 +2,7 @@
  * Prompt-editor Vim tweaks without patching omp:
  * - Normal/Visual `H`/`L` act like `^`/`$`.
  * - `p`/`P` paste from the system clipboard (`"+p`/`"+P`).
+ * - Normal/Visual deletes, changes and yanks target `"+` like `clipboard=unnamedplus`.
  * - Normal `U` redoes (`Ctrl+R`) and `gj` joins lines (`J`).
  */
 import type { ExtensionAPI, ExtensionComposerVimState, ExtensionContext } from "@oh-my-pi/pi-coding-agent";
@@ -11,6 +12,8 @@ import type { KeyEvent } from "@oh-my-pi/pi-tui";
 const AWAITING_CHAR = /(?:[fFtTr]|")$/;
 const COUNT_ONLY = /^\d*$/;
 const MODIFIED = /^(?:ctrl|alt|super)\+/;
+const NORMAL_REGISTER_KEY = /^[dcyxsCDXYS]$/;
+const VISUAL_REGISTER_KEY = /^[dcyxsCDXYSR]$/;
 /** Named keys Vim maps onto motions; after a buffered `g` they must stay Vim's, not the app's. */
 const NAMED_MOTION: Readonly<Record<string, string>> = {
 	up: "k",
@@ -64,6 +67,11 @@ export class VimKeyRemapper {
 			return { consume: true };
 		}
 		if (vim.mode === "normal" && countOnly && key.text === "U") return { id: "ctrl+r" };
+		if (countOnly) {
+			const writesRegister =
+				vim.mode === "normal" ? NORMAL_REGISTER_KEY.test(key.text) : VISUAL_REGISTER_KEY.test(key.text);
+			if (writesRegister) return { text: `"+${key.text}` };
+		}
 		if (key.text === "H" && !AWAITING_CHAR.test(pending)) return { text: "^" };
 		if (key.text === "L" && !AWAITING_CHAR.test(pending)) return { text: "$" };
 		if (countOnly && key.text === "p") return { text: '"+p' };
