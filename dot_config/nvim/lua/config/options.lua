@@ -97,7 +97,7 @@ vim.g.root_lsp_ignore = vim.list_extend(vim.g.root_lsp_ignore or {}, { "copilot_
 vim.g.deprecation_warnings = true
 vim.g.trouble_lualine = false
 vim.g.lazyvim_blink_main = true
-vim.g.ai_cmp = vim.lsp.inline_completion == nil -- for extras.ai.copilot-native
+vim.g.ai_cmp = vim.loader.find("vim.lsp.inline_completion")[1] == nil -- for extras.ai.copilot-native
 -- vim.g.lazyvim_python_lsp = not vim.g.user_is_termux and "basedpyright" or vim.g.lazyvim_python_lsp -- failed to install basedpyright on termux via mason
 vim.g.lazyvim_python_lsp = "ty"
 vim.g.lazyvim_ts_lsp = not vim.g.user_is_termux and "tsc" or vim.g.lazyvim_ts_lsp
