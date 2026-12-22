@@ -30,7 +30,7 @@ const EFFORT_LEVELS: readonly Effort[] = [
 	ThinkingLevel.Max,
 ];
 
-const ALL_LEVELS: readonly ThinkingLevel[] = [ThinkingLevel.Off, ...EFFORT_LEVELS];
+const ALL_LEVELS: readonly ThinkingLevel[] = [ThinkingLevel.Off, ...EFFORT_LEVELS, ThinkingLevel.Persistent];
 
 function label(target: ModelTarget): string {
 	return `${target.provider}/${target.id}`;
@@ -114,13 +114,18 @@ function applyMaxLevelDefault(omp: ExtensionAPI, model: Model): boolean {
 	return true;
 }
 
+function canTurnThinkingOff(model: Model): boolean {
+	const thinking = model.thinking;
+	return !thinking?.requiresEffort || thinking.suppressWhenOff === true;
+}
+
 function supportedLevels(modelRegistry: ExtensionContext["modelRegistry"], targets: readonly ModelTarget[]) {
 	const levels = new Set<ThinkingLevel>();
 	for (const target of targets) {
 		const model: Model | undefined = modelRegistry.find(target.provider, target.id);
 		if (!model?.reasoning) continue;
 		for (const effort of model.thinking?.efforts ?? []) levels.add(effort);
-		levels.add(ThinkingLevel.Off);
+		if (canTurnThinkingOff(model)) levels.add(ThinkingLevel.Off);
 	}
 	return levels.size > 0 ? levels : new Set<ThinkingLevel>(ALL_LEVELS);
 }
