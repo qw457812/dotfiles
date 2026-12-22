@@ -183,6 +183,7 @@ slurp
 snapper
 socat
 starship
+stylua
 sudo
 superwhisper-bin
 sway

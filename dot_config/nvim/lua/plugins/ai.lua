@@ -237,6 +237,7 @@ return {
   {
     "folke/zaly",
     version = "*",
+    enabled = vim.fn.executable("zaly") == 1,
     lazy = true,
     build = "npm install -g @zaly/cli",
     config = function() end,
