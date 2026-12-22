@@ -22,8 +22,8 @@ M.CHEZMOI = (function()
   if not (LazyVim.has_extra("util.chezmoi") and vim.fn.executable("chezmoi") == 1) then
     return
   end
-  local res = vim.system({ "chezmoi", "source-path" }, { text = true }):wait()
-  return res.code == 0 and res.stdout and res.stdout:gsub("\n+$", "") or nil
+  local ok, path = pcall(require, "config.chezmoi")
+  return ok and path or nil
 end)()
 
 M.CONFIG = M.CHEZMOI and M.CHEZMOI .. "/dot_config/nvim" or vim.fn.stdpath("config") --[[@as string]]
