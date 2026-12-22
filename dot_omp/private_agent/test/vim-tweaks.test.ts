@@ -66,6 +66,13 @@ describe("VimKeyRemapper", () => {
 		expect(r.remap(key("x"), vim("normal", '"_'))).toBeUndefined();
 		expect(r.remap(key("x"), vim("normal", "d"))).toBeUndefined();
 		expect(r.remap(key("x"), vim("insert"))).toBeUndefined();
+
+		expect(r.remap(key("", "delete"), vim("normal"))).toEqual({ id: "x", text: '"+x' });
+		expect(r.remap(key("", "delete"), vim("normal", "2"))).toEqual({ id: "x", text: '"+x' });
+		expect(r.remap(key("", "delete"), vim("visual"))).toEqual({ id: "x", text: '"+x' });
+		expect(r.remap(key("", "delete"), vim("normal", '"a'))).toBeUndefined();
+		expect(r.remap(key("", "delete"), vim("normal", "d"))).toBeUndefined();
+		expect(r.remap(key("", "delete"), vim("insert"))).toBeUndefined();
 	});
 
 	test("maps Normal U to ctrl+r, leaving Visual U and pending commands alone", () => {
@@ -121,5 +128,48 @@ describe("VimKeyRemapper", () => {
 		// An operator-pending g is left to Vim so dgj keeps its gj motion.
 		expect(r.remap(key("g"), vim("normal", "d"))).toBeUndefined();
 		expect(r.remap(key("g"), vim("visual"))).toBeUndefined();
+	});
+
+	test("cancelling a buffered g clears Vim's count instead of carrying it forward", () => {
+		const r = new VimKeyRemapper();
+		const withCount = vim("normal", "3");
+		expect(r.remap(key("g"), withCount)).toEqual({ consume: true });
+		expect(r.remap(key("", "escape"), withCount)).toEqual({ id: "escape" });
+
+		expect(r.remap(key("g"), withCount)).toEqual({ consume: true });
+		expect(r.remap(key("", "ctrl+r"), withCount)).toEqual({ id: "escape" });
+
+		for (const id of ["left", "right", "home", "end", "backspace", "delete", "space"]) {
+			expect(r.remap(key("g"), withCount)).toEqual({ consume: true });
+			expect(r.remap(key("", id), withCount)).toEqual({ id: "escape" });
+		}
+
+		expect(r.remap(key("g"), withCount)).toEqual({ consume: true });
+		expect(r.remap(key("", "up"), withCount)).toEqual({ id: "g", text: "gk" });
+	});
+
+	test("skips remapping the literal target of a composer jump", () => {
+		const r = new VimKeyRemapper();
+		expect(r.remap(key("", "ctrl+]"), vim("normal"), true)).toBeUndefined();
+		expect(r.remap(key("p"), vim("normal"))).toBeUndefined();
+		expect(r.remap(key("p"), vim("normal"))).toEqual({ text: '"+p' });
+
+		expect(r.remap(key("", "ctrl+alt+]"), vim("normal"), true)).toBeUndefined();
+		expect(r.remap(key("H", "shift+h"), vim("normal"))).toBeUndefined();
+		expect(r.remap(key("H", "shift+h"), vim("normal"))).toEqual({ text: "^" });
+
+		// A second jump chord cancels the pending jump; the next key is not a target.
+		expect(r.remap(key("", "ctrl+]"), vim("normal"), true)).toBeUndefined();
+		expect(r.remap(key("", "ctrl+]"), vim("normal"), true)).toBeUndefined();
+		expect(r.remap(key("p"), vim("normal"))).toEqual({ text: '"+p' });
+
+		// A jump chord after a swallowed g starts the jump and drops the buffered g.
+		expect(r.remap(key("g"), vim("normal", "3"))).toEqual({ consume: true });
+		expect(r.remap(key("", "ctrl+]"), vim("normal", "3"), true)).toBeUndefined();
+		expect(r.remap(key("p"), vim("normal", "3"))).toBeUndefined();
+		expect(r.remap(key("p"), vim("normal", "3"))).toEqual({ text: '"+p' });
+
+		r.reset();
+		expect(r.remap(key("H", "shift+h"), vim("normal"))).toEqual({ text: "^" });
 	});
 });

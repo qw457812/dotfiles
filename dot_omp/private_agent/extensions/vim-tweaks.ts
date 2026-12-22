@@ -37,31 +37,54 @@ export interface VimKeyRewrite {
 export class VimKeyRemapper {
 	/** A `g` was swallowed to see whether the next key is `j`. */
 	#pendingG = false;
+	/** The next key is the literal target of a composer jump (jumpForward/jumpBackward). */
+	#jumpTarget = false;
 
 	reset(): void {
 		this.#pendingG = false;
+		this.#jumpTarget = false;
 	}
 
-	remap(key: KeyEvent, vim: ExtensionComposerVimState): VimKeyRewrite | undefined {
+	remap(key: KeyEvent, vim: ExtensionComposerVimState, jumpKey = false): VimKeyRewrite | undefined {
 		if (key.kind === "release") return undefined;
+		if (this.#jumpTarget) {
+			this.#jumpTarget = false;
+			return undefined;
+		}
 		if (this.#pendingG) {
 			this.#pendingG = false;
+			if (jumpKey) {
+				this.#jumpTarget = true;
+				return undefined;
+			}
 			if (vim.mode !== "normal") return undefined;
-			if (key.id === "escape" || key.id === "ctrl+[" || key.id === "ctrl+r") return { consume: true };
+			// Vim holds the count (if any) while our g was swallowed; let Vim clear it instead
+			// of leaving it to multiply the next edit command.
+			const cancel = (): VimKeyRewrite => (vim.pending !== "" ? { id: "escape" } : { consume: true });
+			if (key.id === "escape" || key.id === "ctrl+[" || key.id === "ctrl+r") return cancel();
 			if (MODIFIED.test(key.id)) return undefined;
 			const motion = NAMED_MOTION[key.id];
 			if (motion !== undefined) {
 				if (key.id === "up" || key.id === "down") return { id: "g", text: `g${motion}` };
-				return { consume: true };
+				return cancel();
 			}
 			if (!key.text) return undefined;
 			return { text: key.text === "j" ? "J" : `g${key.text}` };
 		}
+		if (jumpKey) {
+			this.#jumpTarget = true;
+			return undefined;
+		}
 		if (vim.mode !== "normal" && vim.mode !== "visual" && vim.mode !== "visual-line") return undefined;
-		if (MODIFIED.test(key.id) || !key.text) return undefined;
+		if (MODIFIED.test(key.id)) return undefined;
 
 		const pending = vim.pending;
 		const countOnly = COUNT_ONLY.test(pending);
+		if (key.id === "delete") {
+			if (!countOnly) return undefined;
+			return { id: "x", text: '"+x' };
+		}
+		if (!key.text) return undefined;
 		if (vim.mode === "normal" && countOnly && key.text === "g") {
 			this.#pendingG = true;
 			return { consume: true };
@@ -89,10 +112,13 @@ export default function (omp: ExtensionAPI) {
 		const composer = ctx.ui.composer;
 		if (!composer || installed?.composer === composer) return;
 		installed?.remove();
+		const bindings = omp.pi.getKeybindings();
 		installed = {
 			composer,
 			remove: composer.addKeyHandler(key => {
-				const rewrite = remapper.remap(key, composer.vimState());
+				const jumpKey =
+					bindings.matches(key, "tui.editor.jumpForward") || bindings.matches(key, "tui.editor.jumpBackward");
+				const rewrite = remapper.remap(key, composer.vimState(), jumpKey);
 				if (!rewrite) return false;
 				const { consume, ...assign } = rewrite;
 				if (assign.text !== undefined || assign.id !== undefined) Object.assign(key, assign);
