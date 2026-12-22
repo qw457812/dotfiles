@@ -5,6 +5,7 @@ local editor, win, pi, omp
 
 local function setup(dir)
   vim.opt.rtp:prepend(dir)
+  ---@diagnostic disable-next-line: global-in-non-module
   _G.U = require("util")
   vim.g.user_is_rex = true
   vim.g.user_explorer_width = 30

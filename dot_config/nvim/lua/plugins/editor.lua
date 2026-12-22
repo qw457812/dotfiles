@@ -1,3 +1,5 @@
+local pager_mode ---@type layers.mode?
+
 ---@type LazySpec
 return {
   {
@@ -887,7 +889,7 @@ return {
     "debugloop/layers.nvim",
     keys = {
       -- stylua: ignore
-      { "M", function() PAGER_MODE:toggle() end, desc = "Pager Mode" },
+      { "M", function() assert(pager_mode):toggle() end, desc = "Pager Mode" },
     },
     ---@type layers.setup_opts
     opts = {
@@ -906,10 +908,10 @@ return {
     config = function(_, opts)
       require("layers").setup(opts)
 
-      _G.PAGER_MODE = Layers.mode.new(" Pager Mode ")
-      PAGER_MODE:auto_show_help()
+      pager_mode = Layers.mode.new(" Pager Mode ")
+      pager_mode:auto_show_help()
       local esc_timer
-      PAGER_MODE:keymaps({
+      pager_mode:keymaps({
         n = {
           { "u", "<C-u>", { desc = "Scroll Up" } },
           { "d", "<C-d>", { desc = "Scroll Down", nowait = true } },
@@ -919,7 +921,7 @@ return {
               esc_timer = esc_timer or assert(vim.uv.new_timer())
               if esc_timer:is_active() then
                 esc_timer:stop()
-                PAGER_MODE:deactivate()
+                pager_mode:deactivate()
               else
                 esc_timer:start(200, 0, function() end)
                 U.keymap.clear_ui_esc()
@@ -936,11 +938,11 @@ return {
       local orig_dd_keymap ---@type table<string,any>
       local orig_minianimate_disable ---@type boolean?
       -- local orig_snacks_scroll ---@type boolean?
-      PAGER_MODE:add_hook(function(active)
+      pager_mode:add_hook(function(active)
         if active then
           -- set filetype
-          if PAGER_MODE._win ~= nil then
-            vim.bo[vim.fn.winbufnr(PAGER_MODE._win)].filetype = "layers_help"
+          if pager_mode._win ~= nil then
+            vim.bo[vim.fn.winbufnr(pager_mode._win)].filetype = "layers_help"
           end
           -- remove `dd` mapping, defined in ../config/keymaps.lua
           -- https://github.com/debugloop/layers.nvim/blob/67666f59a2dbe36a469766be6a4c484ae98c4895/lua/layers/map.lua#L52

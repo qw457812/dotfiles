@@ -56,7 +56,10 @@ end
 local audit = arg[1] == "audit"
 local overlay = {
   runtime = { requirePattern = { "lua/?.lua", "lua/?/init.lua", "?.lua", "?/init.lua" } },
-  workspace = { library = workspace_library() },
+  workspace = {
+    library = workspace_library(),
+    ignoreGlobs = { "**/plugins/example.lua" },
+  },
 }
 if not audit then
   -- Keep the verification gate green during cleanup without downgrading editor or audit diagnostics.
@@ -65,14 +68,12 @@ if not audit then
       ["access-invisible"] = "information",
       ["assign-type-mismatch"] = "information",
       ["duplicate-set-field"] = "information",
-      ["global-in-non-module"] = "information",
       ["inject-field"] = "information",
       ["missing-fields"] = "information",
       ["param-type-mismatch"] = "information",
       ["type-not-found"] = "information",
       ["undefined-field"] = "information",
       ["unnecessary-assert"] = "information",
-      ["unresolved-require"] = "information",
     },
   }
 end
