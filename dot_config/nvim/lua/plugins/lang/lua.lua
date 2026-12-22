@@ -146,8 +146,8 @@ return {
           on_init = function(client)
             local workspace = client.workspace_folders and client.workspace_folders[1]
             if workspace then
-              local path = workspace.name
-              if path ~= U.path.CONFIG and path ~= vim.fn.stdpath("config") then
+              local path = vim.fs.normalize(vim.uv.fs_realpath(workspace.name) or workspace.name)
+              if path ~= U.path.config(true) and path ~= U.path.config() then
                 for _, file in ipairs({ ".emmyrc.json", ".emmyrc.lua", ".luarc.json" }) do
                   if vim.uv.fs_stat(path .. "/" .. file) then
                     client.config.settings = {}

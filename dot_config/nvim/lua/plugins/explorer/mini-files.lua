@@ -20,7 +20,7 @@ return {
       vim.api.nvim_create_autocmd("User", {
         pattern = "MiniFilesExplorerOpen",
         callback = function()
-          set_mark("c", U.path.CONFIG, "Config") -- path
+          set_mark("c", U.path.config(true), "Config") -- path
           set_mark("w", vim.fn.getcwd, "cwd") -- callable
           set_mark("h", "~", "Home")
           -- stylua: ignore

@@ -200,10 +200,11 @@ return {
             -- short url of lazy plugin
             if vim.bo.filetype == "lua" then
               local path = vim.fn.expand("%:p")
+              path = vim.fs.normalize(vim.uv.fs_realpath(path) or path)
               if
                 vim.fn.fnamemodify(path, ":t") == ".lazy.lua"
-                or path:match("^" .. vim.pesc(U.path.CONFIG) .. "/lua/plugins/")
-                or (U.path.CHEZMOI and path:match("^" .. vim.pesc(vim.fn.stdpath("config")) .. "/lua/plugins/"))
+                or path:match("^" .. vim.pesc(U.path.config(true)) .. "/lua/plugins/")
+                or path:match("^" .. vim.pesc(U.path.config()) .. "/lua/plugins/")
                 or path:match("^" .. vim.pesc(U.path.LAZYVIM) .. "/lua/lazyvim/plugins/")
               then
                 local lazy_plugin = vim.api.nvim_get_current_line():match("['\"]([%w%-%.]+/[%w%-%.]+)['\"]")

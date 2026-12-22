@@ -3,7 +3,7 @@ local H = {}
 local SCROLL_UP, SCROLL_DOWN = vim.keycode("<c-u>"), vim.keycode("<c-d>")
 
 function H.pick_search_lazy_specs()
-  local dirs = { U.path.CONFIG .. "/lua/plugins", U.path.LAZYVIM .. "/lua/lazyvim/plugins" }
+  local dirs = { U.path.config(true) .. "/lua/plugins", U.path.LAZYVIM .. "/lua/lazyvim/plugins" }
   if (LazyVim.pick.picker or {}).name == "telescope" then
     require("telescope.builtin").live_grep({
       default_text = "/",
@@ -58,7 +58,7 @@ function H.pick_search_plugin_codes()
 end
 
 function H.pick_find_lazy_files()
-  local dirs = { U.path.CONFIG .. "/lua", U.path.LAZYVIM .. "/lua" }
+  local dirs = { U.path.config(true) .. "/lua", U.path.LAZYVIM .. "/lua" }
   if (LazyVim.pick.picker or {}).name == "telescope" then
     require("telescope.builtin").find_files({ search_dirs = dirs })
   elseif (LazyVim.pick.picker or {}).name == "fzf" then
@@ -69,7 +69,7 @@ function H.pick_find_lazy_files()
 end
 
 function H.pick_search_lazy_codes()
-  local dirs = { U.path.CONFIG .. "/lua", U.path.LAZYVIM .. "/lua" }
+  local dirs = { U.path.config(true) .. "/lua", U.path.LAZYVIM .. "/lua" }
   if (LazyVim.pick.picker or {}).name == "telescope" then
     require("telescope.builtin").live_grep({ search_dirs = vim.tbl_values(dirs) })
   elseif (LazyVim.pick.picker or {}).name == "fzf" then

@@ -15,7 +15,7 @@ end
 
 -- vim.env.HOME -- https://github.com/LazyVim/LazyVim/commit/231e476
 -- vim.fs.normalize("~")
-M.HOME = assert(vim.uv.os_homedir())
+M.HOME = vim.fs.normalize(assert(vim.uv.os_homedir()))
 
 --- Chezmoi source path
 M.CHEZMOI = (function()
@@ -26,7 +26,22 @@ M.CHEZMOI = (function()
   return ok and path or nil
 end)()
 
-M.CONFIG = M.CHEZMOI and M.CHEZMOI .. "/dot_config/nvim" or vim.fn.stdpath("config") --[[@as string]]
+---@param chezmoi? boolean
+---@return string
+function M.config(chezmoi)
+  if chezmoi and M.CHEZMOI then
+    if not M._CONFIG_CHEZMOI then
+      M._CONFIG_CHEZMOI = vim.fs.normalize(M.CHEZMOI .. "/dot_config/nvim")
+    end
+    return M._CONFIG_CHEZMOI
+  end
+  if not M._CONFIG then
+    local dir = vim.fn.stdpath("config")
+    -- Resolve Windows junction (e.g. %LOCALAPPDATA%\nvim) and normalize separators.
+    M._CONFIG = vim.fs.normalize(vim.uv.fs_realpath(dir) or dir)
+  end
+  return M._CONFIG
+end
 
 M.LAZYVIM = LazyVim.get_plugin_path("LazyVim")
 
@@ -52,7 +67,7 @@ end)()
 function M.home_to_tilde(path)
   -- vim.fn.fnamemodify(path, ":~")
   M._HOME_PATTERN = M._HOME_PATTERN or ("^" .. vim.pesc(M.HOME))
-  return (path:gsub(M._HOME_PATTERN, "~"))
+  return (vim.fs.normalize(path, { expand_env = false }):gsub(M._HOME_PATTERN, "~"))
 end
 
 -- need to expand "~/" before calling this
@@ -84,22 +99,24 @@ function M.shorten(path, opts)
     java = true,
   }, opts or {}) --[[@as PathShortenOpts]]
 
+  path = vim.fs.normalize(path, { expand_env = false })
   local path_orig = path
   if opts.special then
     if not M._SHORTEN_PATTERNS then
       local patterns = {
-        { M.CONFIG, " " },
+        { M.config(), " " },
+        { vim.fn.stdpath("config"), " " }, -- Windows junction path (e.g. `Snacks.picker.lazy()`)
         { M.LAZYVIM, "󰒲 " },
         { require("lazy.core.config").options.root, "󰒲 " },
       }
       if M.CHEZMOI then
+        table.insert(patterns, { M.config(true), " " }) -- 
         table.insert(patterns, { M.CHEZMOI .. "/dot_config", "󱁿 " }) -- 󰒓 
         table.insert(patterns, { M.CHEZMOI, "󰠦 " })
-        table.insert(patterns, { vim.fn.stdpath("config"), " " }) -- 
       end
       table.insert(patterns, { vim.env.XDG_CONFIG_HOME or vim.env.HOME .. "/.config", "󱁿 " })
       M._SHORTEN_PATTERNS = vim.tbl_map(function(p)
-        return { "^" .. vim.pesc(p[1]) .. "/", p[2] }
+        return { "^" .. vim.pesc(vim.fs.normalize(p[1])) .. "/", p[2] }
       end, patterns)
     end
     for _, p in ipairs(M._SHORTEN_PATTERNS) do

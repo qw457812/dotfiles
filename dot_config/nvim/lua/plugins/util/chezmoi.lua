@@ -88,7 +88,7 @@ function H.pick_search_chezmoi_all()
 end
 
 function H.chezmoi_list_config_files()
-  return H.chezmoi_list_files({ targets = vim.fn.stdpath("config"), path_style_absolute = true })
+  return H.chezmoi_list_files({ targets = U.path.config(), path_style_absolute = true })
 end
 
 --- pick nvim config
@@ -100,7 +100,6 @@ function H.pick_find_config()
   end
 
   local chezmoi = require("chezmoi.commands")
-  local config_dir = vim.fn.stdpath("config")
 
   if (LazyVim.pick.picker or {}).name == "telescope" then
     local actions = require("telescope.actions")
@@ -110,14 +109,14 @@ function H.pick_find_config()
     -- https://github.com/nvim-telescope/telescope.nvim/wiki/Configuration-Recipes#performing-an-arbitrary-command-by-extending-existing-find_files-picker
     require("telescope.builtin").find_files({
       prompt_title = "Config Files",
-      cwd = config_dir,
+      cwd = U.path.config(),
       attach_mappings = function(prompt_bufnr, map)
         -- copied from: https://github.com/xvzc/chezmoi.nvim/blob/faf61465718424696269b2647077331b3e4605f1/lua/telescope/_extensions/find_files.lua#L34
         local edit_action = function()
           actions.close(prompt_bufnr)
           local selection = action_state.get_selected_entry()
           if selection then
-            chezmoi.edit({ targets = config_dir .. "/" .. selection.value, args = {} })
+            chezmoi.edit({ targets = U.path.config() .. "/" .. selection.value, args = {} })
           end
         end
 
@@ -129,14 +128,14 @@ function H.pick_find_config()
         -- pick them all and edit with or without chezmoi
         actions.select_default:replace_if(function()
           local selection = action_state.get_selected_entry()
-          return selection and vim.list_contains(managed_config_files, config_dir .. "/" .. selection.value)
+          return selection and vim.list_contains(managed_config_files, U.path.config() .. "/" .. selection.value)
         end, edit_action)
         return true
       end,
     })
   elseif (LazyVim.pick.picker or {}).name == "fzf" then
     require("fzf-lua").files({
-      cwd = config_dir,
+      cwd = U.path.config(),
       actions = {
         ["default"] = function(selected, opts)
           local entry = selected[1]
@@ -160,7 +159,7 @@ function H.pick_find_config()
     })
   elseif (LazyVim.pick.picker or {}).name == "snacks" then
     Snacks.picker.files({
-      cwd = config_dir,
+      cwd = U.path.config(),
       hidden = true,
       ignored = true,
       follow = true,
@@ -566,6 +565,7 @@ return {
               picker:close()
               if item then
                 local file = assert(Snacks.picker.util.path(item))
+                file = vim.fs.normalize(vim.uv.fs_realpath(file) or file)
                 if vim.list_contains(H.chezmoi_list_config_files(), file) then
                   require("chezmoi.commands").edit({ targets = file, args = {} })
                   -- copied from: https://github.com/folke/snacks.nvim/blob/adf93a32ae79b7279e48608fa0705545fc7a36ae/lua/snacks/picker/actions.lua#L105

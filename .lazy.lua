@@ -12,7 +12,7 @@ return {
     opts = {
       collect = {
         find_files = function()
-          return vim.fn.globpath(U.path.CONFIG .. "/tests", "**/test_*.lua", true, true)
+          return vim.fn.globpath(U.path.config(true) .. "/tests", "**/test_*.lua", true, true)
         end,
       },
     },
