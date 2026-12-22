@@ -1,12 +1,21 @@
 {{ if eq .chezmoi.os "windows" -}}
+{{ $kanataShortcut := joinPath (env "APPDATA") "Microsoft" "Windows" "Start Menu" "Programs" "Scoop Apps" "Kanata.lnk" -}}
 @echo off
+rem kanata-shortcut: {{ if stat $kanataShortcut }}present{{ else }}missing{{ end }}
 powershell.exe -NoProfile -NonInteractive -Command ^
     "$ErrorActionPreference = 'Stop';" ^
-    "$launcher = Join-Path $env:APPDATA 'kanata\launcher.ahk';" ^
     "$startup = [Environment]::GetFolderPath('Startup');" ^
+    "$launcher = Join-Path $env:APPDATA 'kanata\launcher.ahk';" ^
     "$shortcut = (New-Object -ComObject WScript.Shell).CreateShortcut((Join-Path $startup 'Kanata Launcher.lnk'));" ^
     "$shortcut.TargetPath = $launcher;" ^
     "$shortcut.Arguments = '';" ^
     "$shortcut.WorkingDirectory = Split-Path -Parent $launcher;" ^
-    "$shortcut.Save()"
+    "$shortcut.Save();" ^
+    "$source = Join-Path ([Environment]::GetFolderPath('Programs')) 'Scoop Apps\Kanata.lnk';" ^
+    "$target = Join-Path $startup 'Kanata.lnk';" ^
+    "if (Test-Path -LiteralPath $source -PathType Leaf) {" ^
+    "    Copy-Item -LiteralPath $source -Destination $target -Force;" ^
+    "} else {" ^
+    "    Remove-Item -LiteralPath $target -ErrorAction SilentlyContinue;" ^
+    "}"
 {{ end -}}

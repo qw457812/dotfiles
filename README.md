@@ -357,10 +357,13 @@ applying: chezmoi creates file symlinks for Neovim, mise, and Atuin. With
 A one-time script configures the checkout's Git diff driver for `.age` files;
 viewing plaintext diffs still requires the key.
 
-Applying also creates a Startup shortcut for the AutoHotkey v2 launcher,
-**not** for Kanata. Open that shortcut or sign in again, and start Kanata from
-its Scoop shortcut. Hold Right Alt and press Space for Bitwarden, J for Glide,
-or K for Herdr. Each shortcut focuses the app if open or launches it if installed.
+Applying creates Startup shortcuts for the AutoHotkey v2 launcher and the
+Scoop version of Kanata, and removes the Kanata shortcut when its Scoop
+shortcut is gone. If you installed Kanata after applying, run
+`chezmoi apply "$HOME/set-up-kanata-launcher.bat"` to update it. Sign
+out and back in to start both. Hold Right Alt and press Space for Bitwarden,
+J for Glide, or K for Herdr. Each shortcut focuses the app if open or launches
+it if installed.
 
 ### PowerShell and toolchains
 
