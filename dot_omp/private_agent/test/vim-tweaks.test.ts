@@ -49,10 +49,15 @@ describe("VimKeyRemapper", () => {
 
 	test('prefixes Normal/Visual register writes with "+ to mirror clipboard=unnamedplus', () => {
 		const r = new VimKeyRemapper();
-		for (const text of ["d", "c", "y", "x", "s", "X", "D", "C", "Y", "S"]) {
+		for (const text of ["d", "c", "y", "x", "s", "X", "D", "C", "S"]) {
 			expect(r.remap(key(text), vim("normal"))).toEqual({ text: `"+${text}` });
 		}
 		expect(r.remap(key("x"), vim("normal", "2"))).toEqual({ text: '"+x' });
+		expect(r.remap(key("Y", "shift+y"), vim("normal"))).toEqual({ text: '"+y$' });
+		expect(r.remap(key("Y", "shift+y"), vim("normal", "2"))).toEqual({ text: '"+y$' });
+		expect(r.remap(key("Y", "shift+y"), vim("normal", '"a'))).toBeUndefined();
+		expect(r.remap(key("Y", "shift+y"), vim("normal", "d"))).toBeUndefined();
+		expect(r.remap(key("Y", "shift+y"), vim("visual"))).toEqual({ text: '"+Y' });
 
 		for (const text of ["d", "c", "y", "x", "s", "X", "D", "C", "Y", "S", "R"]) {
 			expect(r.remap(key(text), vim("visual"))).toEqual({ text: `"+${text}` });
@@ -73,6 +78,16 @@ describe("VimKeyRemapper", () => {
 		expect(r.remap(key("", "delete"), vim("normal", '"a'))).toBeUndefined();
 		expect(r.remap(key("", "delete"), vim("normal", "d"))).toBeUndefined();
 		expect(r.remap(key("", "delete"), vim("insert"))).toBeUndefined();
+	});
+
+	test("maps Normal Y to clipboard y$, leaving Visual Y and pending commands alone", () => {
+		const r = new VimKeyRemapper();
+		expect(r.remap(key("Y", "shift+y"), vim("normal"))).toEqual({ text: '"+y$' });
+		expect(r.remap(key("Y", "shift+y"), vim("normal", "3"))).toEqual({ text: '"+y$' });
+		expect(r.remap(key("Y", "shift+y"), vim("visual"))).toEqual({ text: '"+Y' });
+		expect(r.remap(key("Y", "shift+y"), vim("normal", '"a'))).toBeUndefined();
+		expect(r.remap(key("Y", "shift+y"), vim("normal", "d"))).toBeUndefined();
+		expect(r.remap(key("Y", "shift+y"), vim("insert"))).toBeUndefined();
 	});
 
 	test("maps Normal U to ctrl+r, leaving Visual U and pending commands alone", () => {
