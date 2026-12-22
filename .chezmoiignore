@@ -147,6 +147,7 @@ Library/
 {{ end }}
 
 {{ if ne $host "omarchy" }}
+.agents/AGENTS.md
 .config/hypr/
 .config/omarchy/
 .config/uwsm/
