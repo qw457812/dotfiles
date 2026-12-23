@@ -2,9 +2,6 @@ import type { ModelRegistry } from "@earendil-works/pi-coding-agent";
 import type { TUI } from "@earendil-works/pi-tui";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-vi.mock("node:child_process", () => ({
-  execFile: vi.fn(),
-}));
 vi.mock("node:fs/promises", () => ({
   readFile: vi.fn(),
   mkdir: vi.fn(),
@@ -17,7 +14,6 @@ vi.mock("node:fs", async (importOriginal) => ({
   createReadStream: vi.fn(),
 }));
 
-import { execFile } from "node:child_process";
 import { createReadStream } from "node:fs";
 import { readFile, readdir, stat, writeFile } from "node:fs/promises";
 import { basename } from "node:path";
@@ -85,7 +81,6 @@ describe("custom footer quota validation", () => {
     ["zai", { data: { limits: {} } }],
     ["openai-codex", { quota: { rate_limit: {} }, reset: { credits: [null] } }],
     ["kiro", { usageBreakdownList: [null] }],
-    ["antigravity", { rows: [null] }],
     ["lyber", {}],
   ])("hides malformed %s cached quota without interrupting rendering", async (provider, value) => {
     const f = await fixture();
@@ -277,79 +272,6 @@ describe("custom footer quota authentication", () => {
     f.get("codebuddy");
     await vi.waitFor(() => expect(f.registry.getProviderAuth).toHaveBeenCalled());
     expect(f.fetchMock).not.toHaveBeenCalled();
-  });
-});
-
-describe("Antigravity quota", () => {
-  beforeEach(() => {
-    vi.resetModules();
-    vi.mocked(readFile).mockReset().mockRejectedValue(new Error("No cache"));
-    vi.mocked(writeFile).mockClear();
-    vi.mocked(execFile).mockReset();
-    vi.stubEnv("ANTIGRAVITY_ACP_BIN", process.execPath);
-    vi.stubEnv("NOAGY_ACP_BIN", "");
-  });
-  afterEach(() => {
-    vi.unstubAllGlobals();
-    vi.unstubAllEnvs();
-  });
-
-  function stubUsage(stdout: string) {
-    vi.mocked(execFile).mockImplementation(((
-      _file: string,
-      _args: readonly string[],
-      _options: Record<string, unknown>,
-      callback: (error: Error | null, stdout: string, stderr: string) => void,
-    ) => {
-      callback(null, stdout, "");
-      return undefined;
-    }) as unknown as typeof execFile);
-  }
-
-  it("shows used percentages and reset time from agy usage", async () => {
-    const f = await fixture();
-    const resetAt = new Date(Date.now() + 3 * 24 * 3600_000 + 5 * 3600_000 + 60_000).toISOString();
-    stubUsage(`Gemini Models\tWeekly Limit Remaining\t82%\t${resetAt}\n`);
-    f.get("antigravity");
-    await vi.waitFor(() => expect(f.requestRender).toHaveBeenCalled());
-    expect(vi.mocked(execFile).mock.calls[0]?.slice(0, 2)).toEqual([process.execPath, ["usage"]]);
-    expect(f.get("antigravity")).toBe("18%/3d5h");
-  });
-
-  it("labels quota pools only when more than one is present", async () => {
-    const f = await fixture();
-    const resetAt = new Date(Date.now() + 3 * 24 * 3600_000 + 5 * 3600_000 + 60_000).toISOString();
-    stubUsage(
-      [
-        `Gemini Models\tWeekly Limit Remaining\t99%\t${resetAt}`,
-        "Gemini Models\tFive Hour Limit Remaining\t50%\t",
-        "Claude and GPT models\tWeekly Limit Remaining\t100%\t",
-      ].join("\n"),
-    );
-    f.get("antigravity");
-    await vi.waitFor(() => expect(f.requestRender).toHaveBeenCalled());
-    expect(f.get("antigravity")).toBe("Gemini 1%/3d5h 50% Claude/GPT 0%");
-  });
-
-  it("ignores malformed agy usage output", async () => {
-    const f = await fixture();
-    stubUsage("Fetching usage...\n");
-    f.get("antigravity");
-    await vi.waitFor(() => expect(vi.mocked(execFile)).toHaveBeenCalled());
-    await new Promise((resolve) => setTimeout(resolve, 0));
-    expect(f.requestRender).not.toHaveBeenCalled();
-    expect(writeFile).not.toHaveBeenCalled();
-    expect(f.get("antigravity")).toBeNull();
-  });
-
-  it("skips agy usage when the binary is unavailable", async () => {
-    const f = await fixture();
-    vi.stubEnv("ANTIGRAVITY_ACP_BIN", "/definitely/missing/agy");
-    f.get("antigravity");
-    await vi.waitFor(() => expect(vi.mocked(readFile)).toHaveBeenCalled());
-    await new Promise((resolve) => setTimeout(resolve, 0));
-    expect(vi.mocked(execFile)).not.toHaveBeenCalled();
-    expect(f.get("antigravity")).toBeNull();
   });
 });
 
