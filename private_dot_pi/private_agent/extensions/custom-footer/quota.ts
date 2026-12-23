@@ -1,9 +1,10 @@
 import { getAgentDir, type ModelRegistry } from "@earendil-works/pi-coding-agent";
 import type { TUI } from "@earendil-works/pi-tui";
-import { createReadStream, type Dirent } from "node:fs";
+import { execFile } from "node:child_process";
+import { accessSync, constants, createReadStream, type Dirent, existsSync } from "node:fs";
 import { mkdir, readdir, readFile, stat, writeFile } from "node:fs/promises";
 import { homedir } from "node:os";
-import { join } from "node:path";
+import { delimiter, isAbsolute, join } from "node:path";
 import readline from "node:readline";
 import { formatDecimal, formatTokens } from "./utils.js";
 
@@ -198,6 +199,17 @@ interface KiroQuotaAuth {
   profileArn: string;
 }
 
+interface AntigravityQuotaRow {
+  pool: string;
+  label: string;
+  percentRemaining: number;
+  resetAt: string | null;
+}
+
+interface AntigravityQuota {
+  rows: AntigravityQuotaRow[];
+}
+
 // Fire Pass V2 is unlimited
 interface FirepassUsage {
   tokens: number;
@@ -329,6 +341,94 @@ function readNum(v: unknown): number | null {
     return Number.isFinite(n) ? n : null;
   }
   return null;
+}
+
+// Synced with pi-antigravity@0.17.0:
+// https://github.com/Rahularya01/pi-antigravity/blob/c888ef63f7027cffa2480c7380b2e81601ad4e7b/src/acp/transport.ts#L21-L79
+function isExecutableFile(candidate: string): boolean {
+  try {
+    if (!existsSync(candidate)) return false;
+    if (process.platform === "win32") return true;
+    accessSync(candidate, constants.X_OK);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+function executableNames(base: string): string[] {
+  if (process.platform !== "win32") return [base];
+  if (/\.(exe|cmd|bat)$/i.test(base)) return [base];
+  return [`${base}.exe`, `${base}.cmd`, `${base}.bat`, base];
+}
+
+function findInPath(command: string): string | undefined {
+  const dirs = (process.env.PATH || "").split(delimiter).filter(Boolean);
+  const names = executableNames(command);
+  for (const dir of dirs) {
+    for (const name of names) {
+      const full = join(dir, name);
+      if (isExecutableFile(full)) return full;
+    }
+  }
+  return undefined;
+}
+
+function resolveAgyBinary(): string | undefined {
+  const explicit = (process.env.ANTIGRAVITY_ACP_BIN || process.env.NOAGY_ACP_BIN)?.trim();
+  if (explicit) {
+    if (isAbsolute(explicit) || explicit.includes("/") || explicit.includes("\\")) {
+      return isExecutableFile(explicit) ? explicit : undefined;
+    }
+    return findInPath(explicit);
+  }
+
+  const fromPath = findInPath("agy");
+  if (fromPath) return fromPath;
+
+  const home = homedir();
+  const fallbackDirs =
+    process.platform === "win32"
+      ? [join(home, ".local", "bin"), join(home, "AppData", "Local", "Programs", "agy")]
+      : [join(home, ".local", "bin"), "/usr/local/bin", "/opt/homebrew/bin"];
+
+  for (const dir of fallbackDirs) {
+    for (const name of executableNames("agy")) {
+      const full = join(dir, name);
+      if (isExecutableFile(full)) return full;
+    }
+  }
+  return undefined;
+}
+
+function parseAgyUsage(stdout: string): AntigravityQuota | null {
+  const rows: AntigravityQuotaRow[] = [];
+  for (const rawLine of stdout.split(/\r?\n/)) {
+    const line = rawLine.trim();
+    if (!line) continue;
+    const [pool, label, pctText, reset] = line.split("\t").map((part) => part.trim());
+    if (!pool || !label || !pctText) continue;
+    const match = /^(\d+(?:\.\d+)?)%$/.exec(pctText);
+    if (!match) continue;
+    const percentRemaining = Number(match[1]);
+    if (!Number.isFinite(percentRemaining)) continue;
+    rows.push({
+      pool,
+      label,
+      percentRemaining,
+      resetAt: reset && Number.isFinite(Date.parse(reset)) ? reset : null,
+    });
+  }
+  return rows.length > 0 ? { rows } : null;
+}
+
+// TODO: use `agy usage --json` instead
+function runAgyUsage(binary: string): Promise<string | null> {
+  return new Promise((resolve) => {
+    execFile(binary, ["usage"], { encoding: "utf8", timeout: FETCH_TIMEOUT_MS }, (error, stdout) =>
+      resolve(error ? null : stdout),
+    );
+  });
 }
 
 // alternative: `firectl --api-key $FIREWORKS_API_KEY billing export-metrics --start-time "2026-05-16" --end-time "2026-05-17"`
@@ -935,6 +1035,48 @@ const sources: Record<string, Source> = {
       return available === null
         ? null
         : theme.fg("accent", `$${formatDecimal(available / 1_000_000, 2)}`);
+    },
+  }),
+  antigravity: createSource<AntigravityQuota, string>("antigravity", {
+    cacheTtlMs: MINUTE_MS,
+    async getAuth(): Promise<string | null> {
+      return resolveAgyBinary() ?? null;
+    },
+    async fetch(binary: string): Promise<AntigravityQuota | null> {
+      const stdout = await runAgyUsage(binary);
+      return stdout === null ? null : parseAgyUsage(stdout);
+    },
+    format(quota: AntigravityQuota, theme: Theme): string | null {
+      const pools = new Map<string, AntigravityQuotaRow[]>();
+      for (const row of quota.rows) {
+        const rows = pools.get(row.pool) ?? [];
+        rows.push(row);
+        pools.set(row.pool, rows);
+      }
+
+      const multiplePools = pools.size > 1;
+      const formatPoolName = (pool: string): string =>
+        pool
+          .replace(/\s+models?$/i, "")
+          .replace(/\s+and\s+/gi, "/")
+          .trim();
+      const formatRow = (row: AntigravityQuotaRow): string => {
+        // `agy usage` reports remaining percentages; show used percentages like other sources.
+        const used = Math.max(0, 100 - row.percentRemaining);
+        return (
+          theme.fg("accent", `${formatDecimal(used, 1)}%`) +
+          (row.resetAt ? theme.fg("dim", `/${formatRemaining(row.resetAt)}`) : "")
+        );
+      };
+
+      return joinParts(
+        Array.from(pools, ([pool, rows]) =>
+          joinParts([
+            ...(multiplePools ? [theme.fg("dim", formatPoolName(pool))] : []),
+            ...rows.map(formatRow),
+          ]),
+        ),
+      );
     },
   }),
   kiro: createSource<KiroQuota, KiroQuotaAuth>("kiro", {
