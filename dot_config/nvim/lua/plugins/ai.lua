@@ -110,6 +110,12 @@ return {
         config = function() end,
       },
       {
+        "Rahularya01/pi-antigravity",
+        build = "pi install git:github.com/Rahularya01/pi-antigravity",
+        lazy = true,
+        config = function() end,
+      },
+      {
         "patlux/pi-commandcode-provider",
         build = "pi uninstall git:github.com/patlux/pi-commandcode-provider && pi install git:github.com/patlux/pi-commandcode-provider@0137ace",
         commit = "0137ace",

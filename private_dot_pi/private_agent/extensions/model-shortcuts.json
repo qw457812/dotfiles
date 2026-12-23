@@ -19,5 +19,9 @@
     { "provider": "codebuddy", "id": "minimax-m4" },
     { "provider": "commandcode", "id": "minimax/minimax-m4" }
   ],
+  "agy": [
+    { "provider": "antigravity", "id": "gemini-helium" },
+    { "provider": "antigravity", "id": "gemini-4-hydrogen" }
+  ],
   "auto": { "provider": "jev", "id": "auto" }
 }
