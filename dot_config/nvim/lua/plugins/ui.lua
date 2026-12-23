@@ -265,6 +265,7 @@ return {
       if bubbles then
         opts.options.section_separators = { left = "", right = "" }
         opts.sections.lualine_a[1].separator = { left = "" }
+        ---@diagnostic disable-next-line: inject-field
         opts.sections.lualine_z[#opts.sections.lualine_z].separator = { right = "" }
       elseif is_narrow then
         opts.options.section_separators = { left = "", right = "" }

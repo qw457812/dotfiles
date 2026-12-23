@@ -129,8 +129,8 @@ H.sidekick = {
             win = w,
             buf = b,
             tool = assert(vim.w[w].sidekick_cli),
-            terminal = assert(Terminal.get(session_id)),
-            session = assert(Session.attached()[session_id]),
+            terminal = Terminal.get(session_id),
+            session = Session.attached()[session_id],
           })
         end
       end
@@ -221,6 +221,7 @@ M.sidekick = {
             mux.create = "terminal"
             Util.warn('The psmux backend only supports `cli.mux.create = "terminal"`; using that instead.')
           end
+          ---@diagnostic disable-next-line: undefined-field
           if Tmux._psmux_patched then
             return
           end
@@ -233,6 +234,7 @@ M.sidekick = {
             return (sid(session):gsub(" ", "-"))
           end
 
+          ---@diagnostic disable-next-line: duplicate-set-field
           function Tmux:attach()
             local cmd = attach(self)
             if cmd then
@@ -243,6 +245,7 @@ M.sidekick = {
             return cmd
           end
 
+          ---@diagnostic disable-next-line: duplicate-set-field
           function Tmux:start()
             local cmd = assert(start(self)).cmd
             table.insert(cmd, 3, "-d")
@@ -258,6 +261,7 @@ M.sidekick = {
             end
           end
 
+          ---@diagnostic disable-next-line: duplicate-set-field
           function Tmux.sessions()
             -- Sidekick's process discovery uses ps, so read metadata from live psmux sessions instead.
             local format =
@@ -286,6 +290,7 @@ M.sidekick = {
             return sessions
           end
 
+          ---@diagnostic disable-next-line: inject-field
           Tmux._psmux_patched = true
         end,
       },

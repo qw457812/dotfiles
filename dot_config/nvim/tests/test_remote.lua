@@ -14,7 +14,7 @@ local function load_remote(appname, startreason)
     },
   }
   local globals = {}
-  local chunk = assert(loadfile(path)) ---@type function
+  local chunk = loadfile(path) --[[@as function]]
   setfenv(
     chunk,
     setmetatable({

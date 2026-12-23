@@ -104,6 +104,7 @@ function M.commit_url(opts)
     return
   end
 
+  ---@diagnostic disable-next-line: access-invisible
   local repo = Snacks.gitbrowse.get_repo(remote.url)
   local url = Snacks.gitbrowse.get_url(repo, { commit = commit }, { what = "commit" })
   -- `get_url` returns the bare repo when the host is not in its `url_patterns`

@@ -202,10 +202,10 @@ return {
         local manager = require("py-requirements.manager")
         local buf = vim.api.nvim_get_current_buf()
         if manager.active(buf) then
-          ---@diagnostic disable-next-line: invisible
+          ---@diagnostic disable-next-line: access-invisible
           manager.update(buf)
         else
-          ---@diagnostic disable-next-line: invisible
+          ---@diagnostic disable-next-line: access-invisible
           manager.attach(buf)
         end
       end
@@ -249,7 +249,7 @@ return {
         callback = function(ev)
           local manager = require("py-requirements.manager")
           if manager.active(ev.buf) then
-            ---@diagnostic disable-next-line: invisible
+            ---@diagnostic disable-next-line: access-invisible
             manager.update(ev.buf)
           end
         end,

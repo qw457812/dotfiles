@@ -710,6 +710,7 @@ return {
 
       -- HACK: `calm_down` lens only, keep the hlsearch
       -- copied from: https://github.com/kevinhwang91/nvim-hlslens/blob/07afd4dd14405ad14b142a501a3abea6ae44b21b/lua/hlslens/render/init.lua#L53
+      ---@diagnostic disable-next-line: duplicate-set-field
       function Render:doNohAndStop(defer)
         local function f()
           -- vim.cmd("noh") -- commented out this line

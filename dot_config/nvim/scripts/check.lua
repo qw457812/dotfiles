@@ -64,16 +64,13 @@ local overlay = {
 if not audit then
   -- Keep the verification gate green during cleanup without downgrading editor or audit diagnostics.
   overlay.diagnostics = {
+    -- TODO: Remove each rule override once its backlog reaches zero.
     severity = {
-      ["access-invisible"] = "information",
       ["assign-type-mismatch"] = "information",
-      ["duplicate-set-field"] = "information",
-      ["inject-field"] = "information",
       ["missing-fields"] = "information",
       ["param-type-mismatch"] = "information",
       ["type-not-found"] = "information",
       ["undefined-field"] = "information",
-      ["unnecessary-assert"] = "information",
     },
   }
 end

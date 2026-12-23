@@ -913,6 +913,7 @@ return {
       -- see: https://github.com/folke/sidekick.nvim/pull/203
       -- https://github.com/folke/sidekick.nvim/blob/83b6815c0ed738576f101aad31c79b885c892e0f/lua/sidekick/cli/terminal.lua#L340-L378
       ---@param self sidekick.cli.Terminal
+      ---@diagnostic disable-next-line: duplicate-set-field
       Terminal.open_win = U.patch_func(Terminal.open_win, function(orig, self)
         local ret = orig(self)
         if self.opts.layout ~= "float" then
@@ -992,7 +993,7 @@ return {
           end
           local tool = assert(vim.w[win].sidekick_cli)
           local session_id = assert(vim.w[win].sidekick_session_id)
-          local terminal = assert(Terminal.get(session_id))
+          local terminal = Terminal.get(session_id)
           -- TODO: claude code without mux enabled also needs keymaps created here
           if not tool.name:find("^opencode") then
             return
@@ -1100,7 +1101,7 @@ return {
           end
 
           local indicator = Snacks.win({ show = false, style = "sidekick_indicator" })
-          ---@diagnostic disable-next-line: invisible
+          ---@diagnostic disable-next-line: access-invisible
           indicator:open_buf()
           local lines = vim.api.nvim_buf_get_lines(indicator.buf, 0, -1, false)
           indicator.opts.width = vim.api.nvim_strwidth(lines[1] or "")

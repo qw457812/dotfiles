@@ -71,9 +71,9 @@ function M.exists(mode, lhs, opts)
 end
 
 -- copied from: https://github.com/nvim-mini/mini.nvim/blob/ad46fda7862153107124f95d4ea0e510eafc1dd8/lua/mini/basics.lua#L558
-local cache_empty_line
+local cache_empty_line ---@type { put_above: boolean }?
 ---Add empty lines before and after cursor line supporting dot-repeat
----@param put_above boolean
+---@param put_above? boolean
 ---@return string
 function M.put_empty_line(put_above)
   -- This has a typical workflow for enabling dot-repeat:
@@ -359,9 +359,9 @@ function M.clear_ui_or_unfocus_esc(opts)
   end
 
   local wins = vim.api.nvim_tabpage_list_wins(0)
-  local current_idx = assert(vim.iter(wins):enumerate():find(function(_, win)
+  local current_idx = vim.iter(wins):enumerate():find(function(_, win)
     return win == current_win
-  end))
+  end)
   ---@cast current_idx integer
   for offset = 1, #wins - 1 do
     local win = wins[(current_idx + offset - 1) % #wins + 1]
