@@ -88,7 +88,6 @@ vim.g.user_hijack_netrw = (
 )
     and "snacks.nvim"
   or "oil.nvim"
-vim.g.user_lua_lsp = "emmylua_ls" ---@type "lua_ls" | "emmylua_ls"
 
 -- https://github.com/monoira/.dotfiles/blob/bd69b59d228f4b23a3e190cbd3c67a79e6a396e2/nvim/.config/nvim/lua/config/options.lua#L36
 -- https://github.com/ahmedkhalf/project.nvim/blob/8c6bad7d22eef1b71144b401c9f74ed01526a4fb/lua/project_nvim/config.lua#L17
@@ -100,6 +99,7 @@ vim.g.trouble_lualine = false
 vim.g.lazyvim_blink_main = true
 vim.g.ai_cmp = vim.loader.find("vim.lsp.inline_completion")[1] == nil -- for extras.ai.copilot-native
 -- vim.g.lazyvim_python_lsp = not vim.g.user_is_termux and "basedpyright" or vim.g.lazyvim_python_lsp -- failed to install basedpyright on termux via mason
+vim.g.lazyvim_lua_lsp = "emmylua_ls"
 vim.g.lazyvim_python_lsp = "ty"
 vim.g.lazyvim_ts_lsp = not vim.g.user_is_termux and "tsc" or vim.g.lazyvim_ts_lsp
 -- vim.env.FZF_DEFAULT_OPTS = "" -- better coop with fzf-lua

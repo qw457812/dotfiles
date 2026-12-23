@@ -1,5 +1,5 @@
 {
-  "LazyVim": { "branch": "main", "commit": "e2208579f588bc8070114e7d283e91217a6b8524" },
+  "LazyVim": { "branch": "main", "commit": "3160cd5e6ad979e7da9130e5b96e32e25ace771b" },
   "LazyVim-starter": { "branch": "main", "commit": "803bc181d7c0d6d5eeba9274d9be49b287294d99" },
   "SchemaStore.nvim": { "branch": "main", "commit": "e9f1142c36e2e609ddbd20fbd657d7bc1eb96735" },
   "Trans.nvim": { "branch": "v2", "commit": "eb2a28dedcf7e12317858baeba0c505e77e2a7d6" },
@@ -58,7 +58,7 @@
   "kitty-scrollback.nvim": { "branch": "main", "commit": "4994c85e0f291598d0748488653c83cb698fd281" },
   "layers.nvim": { "branch": "main", "commit": "ebbb386d7aea84a04bf7eab0873975b2e9d695a5" },
   "lazy.nvim": { "branch": "main", "commit": "306a05526ada86a7b30af95c5cc81ffba93fef97" },
-  "lazydev.nvim": { "branch": "main", "commit": "ff2cbcba459b637ec3fd165a2be59b7bbaeedf0d" },
+  "lazydev.nvim": { "branch": "main", "commit": "0583847fc59842925555f133113fe920dbce07c8" },
   "live-rename.nvim": { "branch": "main", "commit": "205bddec4bf1276c81a03777f8335d4ad034ae03" },
   "log-highlight.nvim": { "branch": "main", "commit": "b2e00cfd41ca94338265a595f3f3f423d9f9322e" },
   "lua-console.nvim": { "branch": "main", "commit": "9ce346626ef13b7123617587544fdf0f9f672002" },

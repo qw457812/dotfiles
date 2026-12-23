@@ -49,6 +49,40 @@ return {
             },
           },
         },
+        emmylua_ls = {
+          mason = not vim.g.user_is_termux and nil, -- run `pkg install emmylua-ls` on termux
+          root_dir = function(bufnr, on_dir)
+            local home = vim.uv.os_homedir()
+            local root = vim.fs.root(bufnr, assert(vim.lsp.config.emmylua_ls).root_markers)
+            -- ~/stylua.toml should not make $HOME an EmmyLua workspace.
+            if root ~= home then
+              on_dir(root)
+              return
+            end
+
+            local dir = vim.fs.dirname(vim.api.nvim_buf_get_name(bufnr))
+            if dir == home then
+              return
+            end
+            local lua_root = vim.fs.root(bufnr, "lua")
+            on_dir(lua_root ~= home and lua_root or dir)
+          end,
+          -- If the workspace has its own emmylua_ls/lua_ls config file, defer to it.
+          on_init = function(client)
+            local workspace = client.workspace_folders and client.workspace_folders[1]
+            if workspace then
+              local path = vim.fs.normalize(vim.uv.fs_realpath(workspace.name) or workspace.name)
+              if path ~= U.path.config(true) and path ~= U.path.config() then
+                for _, file in ipairs({ ".emmyrc.json", ".emmyrc.lua", ".luarc.json" }) do
+                  if vim.uv.fs_stat(path .. "/" .. file) then
+                    client.config.settings = {}
+                    return
+                  end
+                end
+              end
+            end
+          end,
+        },
       },
     },
   },
@@ -109,73 +143,5 @@ return {
         end
       end
     end,
-  },
-
-  -- https://github.com/neovim/nvim-lspconfig/pull/4185
-  -- https://github.com/neovim/nvim-lspconfig/commit/cab9d27
-  {
-    "neovim/nvim-lspconfig",
-    ---@type PluginLspOpts
-    ---@diagnostic disable-next-line: missing-fields
-    opts = {
-      ---@type table<string, lazyvim.lsp.Config|boolean>
-      servers = {
-        lua_ls = {
-          enabled = vim.g.user_lua_lsp == "lua_ls",
-        },
-        emmylua_ls = {
-          enabled = vim.g.user_lua_lsp == "emmylua_ls",
-          mason = not vim.g.user_is_termux and nil, -- run `pkg install emmylua-ls` on termux
-          root_dir = function(bufnr, on_dir)
-            local home = vim.uv.os_homedir()
-            local root = vim.fs.root(bufnr, assert(vim.lsp.config.emmylua_ls).root_markers)
-            -- ~/stylua.toml should not make $HOME an EmmyLua workspace.
-            if root ~= home then
-              on_dir(root)
-              return
-            end
-
-            local dir = vim.fs.dirname(vim.api.nvim_buf_get_name(bufnr))
-            if dir == home then
-              return
-            end
-            local lua_root = vim.fs.root(bufnr, "lua")
-            on_dir(lua_root ~= home and lua_root or dir)
-          end,
-          -- If the workspace has its own emmylua_ls/lua_ls config file, defer to it.
-          on_init = function(client)
-            local workspace = client.workspace_folders and client.workspace_folders[1]
-            if workspace then
-              local path = vim.fs.normalize(vim.uv.fs_realpath(workspace.name) or workspace.name)
-              if path ~= U.path.config(true) and path ~= U.path.config() then
-                for _, file in ipairs({ ".emmyrc.json", ".emmyrc.lua", ".luarc.json" }) do
-                  if vim.uv.fs_stat(path .. "/" .. file) then
-                    client.config.settings = {}
-                    return
-                  end
-                end
-              end
-            end
-
-            U.emmylua.attach(client) -- fix lazydev.nvim for emmylua_ls
-          end,
-          ---@type lspconfig.settings.emmylua_ls
-          settings = {
-            emmylua = {
-              completion = {
-                callSnippet = true,
-              },
-              doc = {
-                privateName = { "_*" },
-              },
-              hint = {
-                localHint = false,
-                indexHint = false,
-              },
-            },
-          },
-        },
-      },
-    },
   },
 }

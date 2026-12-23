@@ -55,7 +55,6 @@ end
 
 local audit = arg[1] == "audit"
 local overlay = {
-  runtime = { requirePattern = { "lua/?.lua", "lua/?/init.lua", "?.lua", "?/init.lua" } },
   workspace = {
     library = workspace_library(),
     ignoreGlobs = { "**/plugins/example.lua" },
