@@ -1,12 +1,15 @@
 import { getAgentDir, type ModelRegistry } from "@earendil-works/pi-coding-agent";
 import type { TUI } from "@earendil-works/pi-tui";
+import { execFile } from "node:child_process";
 import { createReadStream, type Dirent } from "node:fs";
 import { mkdir, readdir, readFile, stat, writeFile } from "node:fs/promises";
 import { homedir } from "node:os";
 import { join } from "node:path";
 import readline from "node:readline";
+import { promisify } from "node:util";
 import { formatDecimal, formatTokens } from "./utils.js";
 
+const execFileAsync = promisify(execFile);
 const CACHE_DIR = join(homedir(), ".cache", "pi-agent-footer");
 const PI_AGENT_AUTH_PATH = join(getAgentDir(), "auth.json");
 const PI_AGENT_SESSIONS_DIR = join(getAgentDir(), "sessions");
@@ -197,6 +200,11 @@ interface KiroQuotaAuth {
   region: string;
   profileArn: string;
 }
+
+type AntigravityQuota = Array<{
+  name: string;
+  buckets: Array<{ remaining_fraction: number; reset_time?: string | null }>;
+}>;
 
 // Fire Pass V2 is unlimited
 interface FirepassUsage {
@@ -935,6 +943,52 @@ const sources: Record<string, Source> = {
       return available === null
         ? null
         : theme.fg("accent", `$${formatDecimal(available / 1_000_000, 2)}`);
+    },
+  }),
+  antigravity: createSource<AntigravityQuota>("antigravity", {
+    cacheTtlMs: MINUTE_MS,
+    async getAuth() {
+      return process.env.ANTIGRAVITY_ACP_BIN?.trim() || process.env.NOAGY_ACP_BIN?.trim() || "agy";
+    },
+    async fetch(binary) {
+      const { stdout } = await execFileAsync(binary, ["usage", "--json"], {
+        encoding: "utf8",
+        timeout: FETCH_TIMEOUT_MS,
+      });
+      const usage = JSON.parse(stdout) as {
+        status: string;
+        command?: { data?: { groups?: AntigravityQuota } };
+      } | null;
+      const groups = usage?.command?.data?.groups;
+      if (usage?.status !== "SUCCESS" || !Array.isArray(groups)) return null;
+
+      const quota = groups.flatMap((group) => {
+        if (typeof group?.name !== "string" || !Array.isArray(group.buckets)) return [];
+        const buckets = group.buckets.filter((bucket) => {
+          const remaining = bucket?.remaining_fraction;
+          return Number.isFinite(remaining) && remaining >= 0 && remaining <= 1;
+        });
+        return buckets.length ? [{ name: group.name, buckets }] : [];
+      });
+      return quota.length ? quota : null;
+    },
+    format(groups, theme) {
+      return joinParts(
+        groups.map(({ name, buckets }) =>
+          joinParts([
+            groups.length > 1 &&
+              theme.fg("dim", name.replace(/\s+models?$/i, "").replace(/\s+and\s+/gi, "/")),
+            ...buckets.map(({ remaining_fraction, reset_time }) => {
+              const used = formatDecimal((1 - remaining_fraction) * 100, 1);
+              const resetAt = typeof reset_time === "string" ? Date.parse(reset_time) : NaN;
+              return (
+                theme.fg("accent", `${used}%`) +
+                (Number.isFinite(resetAt) ? theme.fg("dim", `/${formatRemaining(resetAt)}`) : "")
+              );
+            }),
+          ]),
+        ),
+      );
     },
   }),
   kiro: createSource<KiroQuota, KiroQuotaAuth>("kiro", {
