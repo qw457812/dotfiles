@@ -15,6 +15,7 @@ import {
   handleVisualLineRemap,
 } from "./navigation.ts";
 import { handleVisualPaste } from "./visual-paste.ts";
+import { installPiVimLayoutCompat } from "./pi-vim-compat.ts";
 import {
   applyPromptHistory,
   hydratePromptHistory,
@@ -116,6 +117,8 @@ export default async function (pi: ExtensionAPI) {
     resolveModeColors,
     resolveSurfaceSyncMaps,
   } = await import("./pi-vim.generated.ts");
+
+  installPiVimLayoutCompat(ModalEditor.prototype);
 
   type Mode = "insert" | "normal" | "visual" | "visual-line";
   type ModalEditorConstructorArgs = ConstructorParameters<typeof ModalEditor>;

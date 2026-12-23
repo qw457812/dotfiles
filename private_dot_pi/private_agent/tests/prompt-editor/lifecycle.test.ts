@@ -29,6 +29,9 @@ const mocks = vi.hoisted(() => {
     getText() {
       return this.text;
     }
+    getVisualLayout(_width: number) {
+      return { rows: [] };
+    }
     setText(text: string) {
       this.text = text;
     }

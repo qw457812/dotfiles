@@ -33,11 +33,11 @@ function fixture(lines = ["abc", "def"]) {
     takeTotalCount: vi.fn(() => 1),
     updateAutocomplete: vi.fn(),
     refreshPendingDispatchRestore: vi.fn(),
-    buildVisualLineMap: vi.fn((_width: number) =>
-      lines.map((line, logicalLine) => ({ logicalLine, startCol: 0, length: line.length })),
-    ),
-    findCurrentVisualLine: vi.fn((_lines: unknown[]) => 0),
-    moveToVisualLine: vi.fn((_lines: unknown[], _current: number, _target: number) => {}),
+    getVisualLayout: vi.fn((_width: number) => ({
+      rows: lines.map((line, logicalLine) => ({ logicalLine, startCol: 0, length: line.length })),
+    })),
+    findCurrentVisualLine: vi.fn((_layout: unknown) => 0),
+    moveToVisualLine: vi.fn((_layout: unknown, _current: number, _target: number) => {}),
   };
 }
 
@@ -150,7 +150,7 @@ describe("prompt-editor display-line remaps", () => {
       Object.assign(editor, pending);
       for (const key of ["j", "k", "H", "L"])
         expect(handleVisualLineRemap(editor, key)).toBe(false);
-      expect(editor.buildVisualLineMap).not.toHaveBeenCalled();
+      expect(editor.getVisualLayout).not.toHaveBeenCalled();
       expect(editor.refreshPendingDispatchRestore).not.toHaveBeenCalled();
     },
   );
@@ -167,10 +167,12 @@ describe("prompt-editor display-line remaps", () => {
   it.each(["normal", "visual", "visual-line"])("handles H and final-segment L in %s", (mode) => {
     const editor = fixture(["prefix  中e\u0301"]);
     editor.getMode.mockReturnValue(mode);
-    editor.buildVisualLineMap.mockReturnValue([
-      { logicalLine: 0, startCol: 0, length: 6 },
-      { logicalLine: 0, startCol: 6, length: 5 },
-    ]);
+    editor.getVisualLayout.mockReturnValue({
+      rows: [
+        { logicalLine: 0, startCol: 0, length: 6 },
+        { logicalLine: 0, startCol: 6, length: 5 },
+      ],
+    });
     editor.findCurrentVisualLine.mockReturnValue(1);
     handleVisualLineRemap(editor, "H");
     expect(editor.state.cursorCol).toBe(8);
@@ -186,10 +188,12 @@ describe("prompt-editor display-line remaps", () => {
     (mode) => {
       const editor = fixture(["a👩‍💻bc"]);
       editor.getMode.mockReturnValue(mode);
-      editor.buildVisualLineMap.mockReturnValue([
-        { logicalLine: 0, startCol: 0, length: "a👩‍💻".length },
-        { logicalLine: 0, startCol: "a👩‍💻".length, length: 2 },
-      ]);
+      editor.getVisualLayout.mockReturnValue({
+        rows: [
+          { logicalLine: 0, startCol: 0, length: "a👩‍💻".length },
+          { logicalLine: 0, startCol: "a👩‍💻".length, length: 2 },
+        ],
+      });
       handleVisualLineRemap(editor, "L");
       expect(editor.state.cursorCol).toBe(1);
     },
@@ -210,15 +214,33 @@ describe("prompt-editor display-line remaps", () => {
 
   it("keeps H at the segment start when it contains only whitespace", () => {
     const editor = fixture(["abc   "]);
-    editor.buildVisualLineMap.mockReturnValue([{ logicalLine: 0, startCol: 3, length: 3 }]);
+    editor.getVisualLayout.mockReturnValue({
+      rows: [{ logicalLine: 0, startCol: 3, length: 3 }],
+    });
     handleVisualLineRemap(editor, "H");
     expect(editor.state.cursorCol).toBe(3);
+  });
+
+  it("passes the layout to findCurrentVisualLine", () => {
+    const editor = fixture(["prefix  中e\u0301"]);
+    const layout = {
+      rows: [
+        { logicalLine: 0, startCol: 0, length: 6 },
+        { logicalLine: 0, startCol: 6, length: 5 },
+      ],
+    };
+    editor.getVisualLayout.mockReturnValue(layout);
+    editor.findCurrentVisualLine.mockImplementation((value) => (value === layout ? 1 : -1));
+    handleVisualLineRemap(editor, "H");
+    expect(editor.getVisualLayout).toHaveBeenCalledWith(editor.lastWidth);
+    expect(editor.state.cursorCol).toBe(8);
+    expect(editor.findCurrentVisualLine).toHaveBeenCalledWith(layout);
   });
 
   it.each([
     "state",
     "lastWidth",
-    "buildVisualLineMap",
+    "getVisualLayout",
     "findCurrentVisualLine",
     "segment",
     "refreshPendingDispatchRestore",
@@ -233,6 +255,14 @@ describe("prompt-editor display-line remaps", () => {
     editor.findCurrentVisualLine.mockReturnValue(-1);
     expect(() => handleVisualLineRemap(editor, "H")).toThrow(
       "current Pi Editor visual line is unavailable",
+    );
+  });
+
+  it("fails loudly when the host returns no layout", () => {
+    const editor = fixture();
+    editor.getVisualLayout.mockReturnValue(undefined as never);
+    expect(() => handleVisualLineRemap(editor, "H")).toThrow(
+      "display-line remap runtime is incompatible",
     );
   });
 });
@@ -285,15 +315,16 @@ describe("navigation against the installed Pi Editor", () => {
     const { editor, runtime } = host(text);
     runtime.state.cursorLine = 0;
     runtime.state.cursorCol = 0;
-    const map = runtime.buildVisualLineMap(runtime.lastWidth);
+    const layout = runtime.getVisualLayout(runtime.lastWidth);
+    const map = layout.rows;
     expect(map.length).toBeGreaterThan(2);
-    runtime.moveToVisualLine(map, 0, 1);
+    runtime.moveToVisualLine(layout, 0, 1);
     handleVisualLineRemap(editor, "H");
     expect(editor.getCursor()).toEqual({ line: 0, col: map[1]!.startCol });
     handleVisualLineRemap(editor, "L");
     expect(editor.getCursor().col).toBe(map[1]!.startCol + map[1]!.length - 1);
-    runtime.moveToVisualLine(map, 1, 0);
-    expect(runtime.findCurrentVisualLine(map)).toBe(0);
+    runtime.moveToVisualLine(layout, 1, 0);
+    expect(runtime.findCurrentVisualLine(layout)).toBe(0);
     expect(editor.getText()).toBe(text);
   });
 });

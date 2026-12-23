@@ -1,8 +1,8 @@
-// Pi keeps cursor/layout navigation private. Mirror only the runtime
+// Pi keeps cursor/layout navigation private. Mirror only the Pi 1.11 runtime
 // surface needed by the horizontal and display-line remaps below:
-// https://github.com/earendil-works/pi/blob/845d6ff1f6643aba440341cce877ce1c43ebbc39/packages/tui/src/components/editor.ts#L1371-L1455
-// https://github.com/earendil-works/pi/blob/845d6ff1f6643aba440341cce877ce1c43ebbc39/packages/tui/src/components/editor.ts#L1725-L1801
+// https://github.com/earendil-works/pi/blob/968e93846beaa5c881d32ed95dd8b7be072e323f/packages/tui/src/components/editor.ts
 type VisualLine = { logicalLine: number; startCol: number; length: number };
+type VisualLayout = { rows: VisualLine[] };
 type NavigationEditorRuntime = {
   getMode: () => string;
   pendingOperator: string | null;
@@ -21,8 +21,8 @@ type NavigationEditorRuntime = {
   pendingReplace?: boolean;
   pendingTextObject?: string | null;
   discardingBracketedPasteInNormalMode?: boolean;
-  buildVisualLineMap?: (width: number) => VisualLine[];
-  findCurrentVisualLine?: (visualLines: VisualLine[]) => number;
+  getVisualLayout?: (width: number) => VisualLayout;
+  findCurrentVisualLine?: (layout: VisualLayout) => number;
   segment?: (text: string, granularity: "grapheme") => Iterable<{ index: number; segment: string }>;
   setCursorCol?: (col: number) => void;
   takeTotalCount?: (defaultValue?: number) => number;
@@ -116,7 +116,7 @@ export function handleVisualLineRemap(runtime: unknown, data: string): boolean {
     typeof state.cursorLine !== "number" ||
     typeof state.cursorCol !== "number" ||
     typeof width !== "number" ||
-    !editor.buildVisualLineMap ||
+    !editor.getVisualLayout ||
     !editor.findCurrentVisualLine ||
     !editor.segment ||
     !editor.refreshPendingDispatchRestore
@@ -124,8 +124,12 @@ export function handleVisualLineRemap(runtime: unknown, data: string): boolean {
     throw new Error("prompt-editor: display-line remap runtime is incompatible");
   }
 
-  const visualLines = editor.buildVisualLineMap(width);
-  const currentVisualLine = editor.findCurrentVisualLine(visualLines);
+  const layout = editor.getVisualLayout(width);
+  const visualLines = layout?.rows;
+  if (!Array.isArray(visualLines)) {
+    throw new Error("prompt-editor: display-line remap runtime is incompatible");
+  }
+  const currentVisualLine = editor.findCurrentVisualLine(layout);
   const current = visualLines[currentVisualLine];
   if (!current) {
     throw new Error("prompt-editor: current Pi Editor visual line is unavailable");
