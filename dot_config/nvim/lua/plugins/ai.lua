@@ -4,21 +4,16 @@ local copilot_available = not vim.g.user_is_termux or vim.fn.executable("copilot
 
 ---@type LazySpec
 return {
-  -- https://github.com/disler/pi-vs-claude-code
   -- https://github.com/w-winter/dot314
   -- https://github.com/default-anton/dotfiles/tree/master/pi
-  -- https://github.com/richardgill/nix/tree/main/out-of-store-config/ai-agents/pi/extensions
-  -- https://github.com/kaofelix/dotfiles/tree/main/pi/.pi/agent
+  -- https://github.com/kaofelix/dotfiles/tree/main/home/dot_pi/agent
   -- https://github.com/aliou/pi-harness
   --
   -- https://github.com/tmustier/pi-extensions
   -- https://github.com/knoopx/pi
   -- https://github.com/rytswd/pi-agent-extensions
   -- https://github.com/audibleblink/pi-harness
-  --
   -- https://github.com/HerbertGao/pi-extensions
-  --
-  -- https://github.com/IgorWarzocha/howaboua-pi-stuff/tree/main/packages/pi-explore-subagents
   --
   -- https://github.com/QwenLM/Qwen-MM-Plugins
   -- https://github.com/cathrynlavery/diagram-design
@@ -26,23 +21,8 @@ return {
   -- https://github.com/blader/humanizer
   --
   -- https://github.com/NVlabs/SoL-Pi
-  --
   -- https://github.com/badlogic/pi-skills/blob/90bb51cae36515a648515b633a81c0c6efc8c74d/browser-tools/SKILL.md
-  -- https://github.com/badlogic/pi-termux-mobile
-  --
-  -- https://github.com/earendil-works/pi-durable-cloudflare
   -- https://github.com/earendil-works/pi-claude-code
-  -- https://github.com/earendil-works/pi-chat
-  --
-  -- https://github.com/morluto/rea
-  --
-  -- https://github.com/google/artemis
-  --
-  -- https://github.com/unclebob/ub-mode
-  --
-  -- https://github.com/NVIDIA/auto-ontology
-  --
-  -- https://github.com/vercel-labs/durable-harness
   {
     "earendil-works/pi",
     version = "*",
@@ -83,6 +63,7 @@ return {
         lazy = true,
         config = function() end,
       },
+      { "cursor/plugins", name = "cursor-plugins", lazy = true, config = function() end },
       { "vercel-labs/skills", name = "vercel-labs-skills", version = "*", lazy = true, config = function() end },
       { "obsidianmd/obsidian-skills", lazy = true, config = function() end },
       -- TODO: https://github.com/getsentry/skills/blob/main/skills/agents-md/SKILL.md
@@ -197,6 +178,7 @@ return {
         config = function() end,
       },
       { "dannote/dot-pi", pin = true, name = "dannote-dot-pi", lazy = true, config = function() end },
+      { "IgorWarzocha/howaboua-agent-stuff", lazy = true, config = function() end },
       {
         "vercel-labs/just-bash",
         pin = true,
@@ -222,7 +204,6 @@ return {
       },
     },
   },
-  { "qw457812/claude-code-sourcemap", pin = true, lazy = true, config = function() end },
 
   -- omp plugin install 'github:patlux/pi-commandcode-provider#0137ace'
   -- omp plugin link "$HOME/.local/share/nvim/lazy/pi-commandcode-provider"

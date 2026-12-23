@@ -56,7 +56,9 @@
     "~/.local/share/nvim/lazy/vercel-labs-skills/skills/find-skills/SKILL.md",
     "~/.local/share/nvim/lazy/typesafe-ai-skills/skills/typesafe-ai/SKILL.md",
     "~/.local/share/nvim/lazy/humanlayer-skills/plugins/show-me/skills/show-me/SKILL.md",
-    "~/.local/share/nvim/lazy/answer-me-with-html/skills/answer-me-with-html/SKILL.md"
+    "~/.local/share/nvim/lazy/answer-me-with-html/skills/answer-me-with-html/SKILL.md",
+    "~/.local/share/nvim/lazy/cursor-plugins/pstack/skills/in-your-own-words/SKILL.md",
+    "~/.local/share/nvim/lazy/cursor-plugins/pstack/skills/why/SKILL.md"
   ],
   "prompts": [
     "~/.local/share/nvim/lazy/pi/.pi/prompts/deslop.md"

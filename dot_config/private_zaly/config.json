@@ -1,8 +1,14 @@
 {
-  "ui": {
-    "mode": "scrollback"
-  },
+  "$schema": "https://zaly.dev/schemas/config.schema.json",
   "permissions": {
     "preset": "yolo"
+  },
+  "resources": {
+    "~/.local/share/chezmoi/.zaly": {
+      "enabled": true
+    }
+  },
+  "ui": {
+    "renderer": "scrollback"
   }
 }

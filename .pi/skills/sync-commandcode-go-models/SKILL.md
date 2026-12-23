@@ -8,7 +8,7 @@ description: Sync local Command Code Go model overrides with the Go table and up
 
 Sync the local Command Code Go model overrides with the official Go model list and upstream catalog, then refresh the Pareto frontier. Reconcile `providers.commandcode.modelOverrides` directly, then apply and validate using the steps below. If nothing changed, report that the overrides are up to date.
 
-Pin: `0137ace` (repo `patlux/pi-commandcode-provider`). Upstream reviewed through `origin/main` at `4904029` (provider `0.8.10`, `command-code@1.96.2`, 2026-12-15; live Go table re-checked 2026-12-18, 68 models); re-audit past it with `git -C ~/.local/share/nvim/lazy/pi-commandcode-provider log --oneline 4904029..origin/main` before trusting the audit below.
+Pin: `0137ace` (repo `patlux/pi-commandcode-provider`). Upstream reviewed through `origin/main` at `1879b24` (provider `0.8.12`, `command-code@1.100.1`, 2026-12-22; live Go table re-checked 2026-12-23, 69 models); re-audit past it with `git -C ~/.local/share/nvim/lazy/pi-commandcode-provider log --oneline 1879b24..origin/main` before trusting the audit below.
 
 ## Why the pin holds
 
@@ -20,7 +20,7 @@ Scope is Go-only, so a model outside the Go table gets called out rather than sh
 
 `src/core.ts` stamps every generate request with `x-command-code-version` from `src/commandcode-catalog.ts`, frozen at `1.88.3`. Command Code now refuses Go plan generate requests below `1.96.0`, and that 403 carries `upgrade_required` too — but `src/transport.ts` inspects only the Provider API response, so a generate-side 403 surfaces as the terminal `Command Code API error 403: This version of Command Code is no longer supported`.
 
-`private_dot_pi/private_agent/extensions/commandcode/cli-version.ts` overrides that header for the `commandcode` provider through pi's `before_provider_headers` hook, and `src/core.ts` spreads caller headers last, so the override wins. It defaults to `1.96.2`; `COMMANDCODE_CLI_VERSION` overrides that without touching the pin. When a Go turn fails with the version message, raise `DEFAULT_VERSION` there rather than editing the pin's catalog.
+`private_dot_pi/private_agent/extensions/commandcode/cli-version.ts` overrides that header for the `commandcode` provider through pi's `before_provider_headers` hook, and `src/core.ts` spreads caller headers last, so the override wins. It defaults to `1.96.2`; `COMMANDCODE_CLI_VERSION` overrides that without touching the pin. The upstream snapshot version (`1.100.1` at `1879b24`) is not the required header value — the default stays at `1.96.2` while the ≥`1.96.0` gate passes, verified live on 2026-12-23 (`1.88.3` reproduces the 403). When a Go turn fails with the version message, raise `DEFAULT_VERSION` there rather than editing the pin's catalog.
 
 Confirmed when a small request on a Go model answers with `/commandcode-status` reporting a `generate` route, and the same request under `COMMANDCODE_CLI_VERSION=1.88.3` reproduces the 403.
 
@@ -28,7 +28,7 @@ Confirmed when a small request on a Go model answers with `/commandcode-status` 
 
 `private_dot_pi/private_agent/extensions/commandcode/index.ts` installs the fetch wrapper before the pinned provider captures `fetch`. The wrapper rewrites only `https://api.commandcode.ai/alpha/generate` to `/v1/generate`, the production endpoint used by `command-code@1.96.2`. It preserves the query and request body.
 
-Verify the migration with a small live Go request after restarting Pi; source inspection and unit tests establish the URL rewrite, not wire compatibility.
+Verify the migration with a small live Go request after restarting Pi; source inspection and unit tests establish the URL rewrite, not wire compatibility. Verified live on 2026-12-23: a Mistral 5 Flash request reported `transport: generate` and `endpoint: /alpha/generate` (the pre-rewrite path recorded by diagnostics) with status 200.
 
 ## Two catalogs, one of them live
 
@@ -38,17 +38,17 @@ Verify the migration with a small live Go request after restarting Pi; source in
 
 ## Which models are in scope
 
-The overrides cover Go models whose capabilities or prices are missing or incomplete in the pinned 1.88.3 snapshot. Transcribed from upstream `command-code@1.96.2` (`4904029`, 2026-12-15) and the Go table read 2026-12-18:
+The overrides cover Go models whose capabilities or prices are missing or incomplete in the pinned 1.88.3 snapshot. Transcribed from upstream `command-code@1.100.1` (`1879b24`, 2026-12-22) and the Go table read 2026-12-23:
 
-- Capabilities and price: `meta/muse-ember`, `meta/muse-ember-1.1`, `Qwen/Qwen4-Max`, `tencent/hy4`, `tencent/hy4-flash`, `thinkingmachines/inkling-2-mini`, `recursive/flint-v1.1:free`, `amazon/ergo-1.0`, `minimax/minimax-m4`, `thinkingmachines/inkling-2-small`, `subquadratic/subq-savant-1.4`, `stealth/crux-alpha:free`, `reflection/beam-contributor:free`.
+- Capabilities and price: `meta/muse-ember`, `meta/muse-ember-1.1`, `Qwen/Qwen4-Max`, `tencent/hy4`, `tencent/hy4-flash`, `thinkingmachines/inkling-2-mini`, `recursive/flint-v1.1:free`, `amazon/ergo-1.0`, `minimax/minimax-m4`, `thinkingmachines/inkling-2-small`, `subquadratic/subq-savant-1.4`, `stealth/crux-alpha:free`, `reflection/beam-contributor:free`, `mistral/mistral-5-flash`, `mistral/mistral-5-nano` (capabilities added from 1.100.1; they were price-only until upstream listed them).
 - Capabilities only: `xiaomi/mimo-v2.6-pro`, `xiaomi/mimo-v2.6-flash`; the pinned pricing snapshot already has their rates.
-- Price only: `mistral/mistral-5-flash`, `mistral/mistral-5-nano`; launched 2026-12-17 and not yet in the upstream snapshot, so only their Go rates are overridden and capabilities stay conservative until upstream lists them.
+- Price only: `subquadratic/subq-savant-1.5`; on Go and in upstream `src/pricing.ts` (same rates) but absent from the upstream capability snapshot, so only its Go rates are overridden and capabilities stay conservative until upstream lists them.
 
 `amazon/ergo-1.0` takes `reasoning` and `thinkingLevelMap` from 1.96.1. Leave `input` unset because that snapshot does not list image support.
 
-`recursive/flint-v1.0:free` is no longer on Go or in the live catalog; `recursive/flint-v1.1:free` replaces it. `meta/muse-ember-1.1:free` expired on 2026-12-15 and left the live catalog, so its override is removed; paid `meta/muse-ember-1.1` replaced it and now takes its capabilities from 1.96.2. `subquadratic/subq-savant-1.4:free` expired at 2026-12-17 08:00 UTC and left the live catalog, so its override is removed; re-check its promotion term on every sync rather than assuming a `:free` variant stays gone. `stealth/crux-alpha:free` is free until 2026-12-22 00:00 UTC; re-check and remove its override after expiry.
+`recursive/flint-v1.0:free` is no longer on Go or in the live catalog; `recursive/flint-v1.1:free` replaces it. `meta/muse-ember-1.1:free` expired on 2026-12-15 and left the live catalog, so its override is removed; paid `meta/muse-ember-1.1` replaced it and now takes its capabilities from 1.96.2. `subquadratic/subq-savant-1.4:free` expired at 2026-12-17 08:00 UTC and left the live catalog, so its override is removed; re-check its promotion term on every sync rather than assuming a `:free` variant stays gone. `stealth/crux-alpha:free` was extended on Go to 2027-01-05 00:00 UTC (upstream `0.8.12` removed its Provider API pricing after the original 2026-12-22 cutoff, but the Go deal and live catalog still list it); re-check and remove its override after expiry.
 
-Leave non-Go models unoverridden even when upstream lists their capabilities.
+Leave non-Go models unoverridden even when upstream lists their capabilities. Called out, not shipped: `google/gemini-helium` (GOAT), `gpt-6.2-sol`/`gpt-6.2-astra`/`gpt-6.3-astra` (Pro/Max), `claude-sonnet-5-6`/`claude-opus-5-6`/`claude-fable-5-2` (GOAT/Max), `deepseek/deepseek-v4.1-flash-ultrafast` (GOAT), `stepfun/Step-5` (GOAT), `zai-org/GLM-5.4` (GOAT), `xiaomi/mimo-v2.6-pro-ultraspeed` (GOAT) — all absent from the pinned snapshot and present upstream/live, but none on Go.
 
 ## Pareto frontier
 
@@ -96,6 +96,6 @@ An override fixes pi's model metadata, not the extension's own diagnostics: `/co
 
 ## Guardrails
 
-- The pin lives in more than two places: `dot_config/nvim/lua/plugins/ai.lua` (`commit` and the `build` string), `symlinks/pi/agent/settings.json` (the `packages` entry and the `extensionChangelogVersions` key), and every `symlinks/nvim/*/lazy-lock.json` that contains the plugin (currently macos, termux, fedora-asahi, windows, and wsl-arch). All five lockfiles currently point at `0137ace`; check the host you are on before assuming anything above.
+- The pin lives in more than two places: `dot_config/nvim/lua/plugins/ai.lua` (`commit` and the `build` string), `symlinks/pi/agent/settings.json` (the `packages` entry and the `extensionChangelogVersions` key), and every `symlinks/nvim/*/lazy-lock.json` that contains the plugin (currently macos, termux, fedora-asahi, windows, wsl-arch, and omarchy). All six lockfiles currently point at `0137ace`; check the host you are on before assuming anything above.
 - The pin is dead once `src/transport.ts` loses `upgrade_required`/`generate`, whatever the version string claims.
 - Keys live in the agent's credential store. `models.json` holds `$ENV` templates for other providers, and for commandcode not even those.
