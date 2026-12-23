@@ -1,2 +1,3 @@
 *.age diff=age
 symlinks/pi/agent/settings.json filter=pi-settings
+symlinks/gemini/antigravity-cli/settings.json filter=antigravity-settings

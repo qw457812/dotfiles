@@ -1,0 +1,15 @@
+{
+  "editorMode": "vim",
+  "model": "Gemini Helium (High)",
+  "statusLine": {
+    "type": "",
+    "command": "",
+    "enabled": true
+  },
+  "usageIndicators": [
+    "context",
+    "quota",
+    "reset"
+  ],
+  "vimInsertFirst": true
+}
