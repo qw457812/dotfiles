@@ -42,7 +42,7 @@ checksum = "sha256:b5d6bc2e13caf14e57c89661e89efd073ff16165b41bfe43882616410609c
 url = "https://github.com/oven-sh/bun/releases/download/bun-v1.4.5/bun-darwin-aarch64.zip"
 
 [[tools."github:can1357/oh-my-pi"]]
-version = "19.6.1"
+version = "19.8.14"
 backend = "github:can1357/oh-my-pi"
 specifiers = ["latest"]
 
@@ -50,9 +50,9 @@ specifiers = ["latest"]
 asset_pattern = "omp-linux-arm64"
 
 [tools."github:can1357/oh-my-pi"."platforms.android-arm64"]
-checksum = "sha256:c0c5c4c24bbfb9134e600f4514e52ed91bd5e86d2f45cb225aeac5272dc544a7"
-url = "https://github.com/can1357/oh-my-pi/releases/download/v19.6.1/omp-linux-arm64"
-url_api = "https://api.github.com/repos/can1357/oh-my-pi/releases/assets/878345816"
+checksum = "sha256:443d295404a20375635343310c8d74aa1edb95f807e10b70ff26416da48a2432"
+url = "https://github.com/can1357/oh-my-pi/releases/download/v19.8.14/omp-linux-arm64"
+url_api = "https://api.github.com/repos/can1357/oh-my-pi/releases/assets/932431030"
 
 [[tools."github:pre-commit/pre-commit"]]
 version = "4.7.0"
@@ -112,32 +112,6 @@ url = "https://cdn.azul.com/zulu/bin/zulu25.38.201-ca-jdk25.0.5.1-linux_x64.tar.
 [tools.java."platforms.macos-arm64"]
 checksum = "sha256:249d560d50703f71ae7c4f90c872a6e9c691e6207845786d5b18fd28d30b8fa3"
 url = "https://cdn.azul.com/zulu/bin/zulu25.38.201-ca-jdk25.0.5.1-macosx_aarch64.tar.gz"
-
-[[tools.node]]
-version = "22.19.0"
-backend = "core:node"
-specifiers = ["22.19.0"]
-
-[tools.node."platforms.android-arm64"]
-checksum = "sha256:4cea680423f98abc6a2a5ca127fb34c5f6586c24217f57749be6ea886c9be9a6"
-url = "https://nodejs.org/dist/v22.19.0/node-v22.19.0.tar.gz"
-install = "source"
-
-[tools.node."platforms.linux-arm64"]
-checksum = "sha256:d32817b937219b8f131a28546035183d79e7fd17a86e38ccb8772901a7cd9009"
-url = "https://nodejs.org/dist/v22.19.0/node-v22.19.0-linux-arm64.tar.gz"
-
-[tools.node."platforms.linux-x64"]
-checksum = "sha256:d36e56998220085782c0ca965f9d51b7726335aed2f5fc7321c6c0ad233aa96d"
-url = "https://nodejs.org/dist/v22.19.0/node-v22.19.0-linux-x64.tar.gz"
-
-[tools.node."platforms.macos-arm64"]
-checksum = "sha256:c59006db713c770d6ec63ae16cb3edc11f49ee093b5c415d667bb4f436c6526d"
-url = "https://nodejs.org/dist/v22.19.0/node-v22.19.0-darwin-arm64.tar.gz"
-
-[tools.node."platforms.windows-x64"]
-checksum = "sha256:ea3fad0e67a991d8477d8c01344b56e69c676ccb733f065b22436994b1253f86"
-url = "https://nodejs.org/dist/v22.19.0/node-v22.19.0-win-x64.zip"
 
 [[tools.node]]
 version = "26.15.1"
