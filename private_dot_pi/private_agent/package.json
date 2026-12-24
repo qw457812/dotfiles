@@ -25,7 +25,6 @@
     "vitest": "^4.1.9"
   },
   "dependencies": {
-    "@steipete/sweet-cookie": "0.6.0",
     "tree-sitter-bash": "0.25.0",
     "web-tree-sitter": "0.25.10"
   }
