@@ -1,0 +1,11 @@
+{
+  "pi-codemode-context": {
+    "SessionStart": [
+      {
+        "type": "command",
+        "command": "node ~/.gemini/config/hooks/pi-codemode-context.mjs",
+        "timeout": 5
+      }
+    ]
+  }
+}
