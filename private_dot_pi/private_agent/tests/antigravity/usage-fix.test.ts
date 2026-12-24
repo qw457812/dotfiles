@@ -3,7 +3,7 @@ import type { ExtensionAPI } from "@earendil-works/pi-coding-agent";
 import { expect, it } from "vitest";
 import antigravityUsageFix, {
   correctAntigravityUsage,
-} from "../extensions/antigravity-usage-fix.ts";
+} from "../../extensions/antigravity/usage-fix.ts";
 
 function usage(overrides: Partial<Usage> = {}): Usage {
   return {

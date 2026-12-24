@@ -4,11 +4,11 @@ import { existsSync, mkdtempSync, readFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { afterEach, expect, it } from "vitest";
-import antigravityCodemodeContext from "../extensions/antigravity-codemode-context.ts";
+import antigravityCodemodeContext from "../../extensions/antigravity/codemode-context.ts";
 
 const HOOK_SCRIPT = resolve(
   import.meta.dirname,
-  "../../../dot_gemini/config/hooks/pi-codemode-context.mjs",
+  "../../../../dot_gemini/config/hooks/pi-codemode-context.mjs",
 );
 
 const ENV_KEY = "PI_AGY_CODEMODE_FILE";

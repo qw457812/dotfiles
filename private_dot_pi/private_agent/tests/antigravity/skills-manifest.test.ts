@@ -3,7 +3,7 @@ import { existsSync, mkdtempSync, mkdirSync, readFileSync, rmSync, writeFileSync
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, expect, it } from "vitest";
-import antigravitySkillsManifest from "../extensions/antigravity-skills-manifest.ts";
+import antigravitySkillsManifest from "../../extensions/antigravity/skills-manifest.ts";
 
 const directories: string[] = [];
 afterEach(() => {
