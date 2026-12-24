@@ -87,7 +87,7 @@ describe("custom footer quota validation", () => {
     ["zai", { data: { limits: {} } }],
     ["openai-codex", { quota: { rate_limit: {} }, reset: { credits: [null] } }],
     ["kiro", { usageBreakdownList: [null] }],
-    ["antigravity", [null]],
+    ["antigravity", { command: { data: { groups: [null] } } }],
     ["lyber", {}],
   ])("hides malformed %s cached quota without interrupting rendering", async (provider, value) => {
     const f = await fixture();
@@ -315,6 +315,8 @@ describe("Antigravity quota", () => {
     await vi.waitFor(() => expect(f.requestRender).toHaveBeenCalled());
     expect(runCommand).toHaveBeenCalledWith("agy", ["usage", "--json"], expect.any(Object));
     expect(f.get("antigravity")).toBe("23.2%/3d5h");
+    const cached = JSON.parse(String(vi.mocked(writeFile).mock.calls[0][1])).value;
+    expect(cached).toEqual(JSON.parse(stdout));
   });
 
   it("labels each group when several have quota", async () => {
@@ -332,7 +334,6 @@ describe("Antigravity quota", () => {
 
   it.each([
     ["invalid JSON", "Fetching usage..."],
-    ["invalid quota", usageJson([{ name: "Gemini Models", buckets: [null, {}] }])],
     ["missing agy", new Error("spawn agy ENOENT")],
   ])("does not display or cache %s", async (_label, result) => {
     const f = await fixture();
@@ -342,6 +343,19 @@ describe("Antigravity quota", () => {
     await vi.waitFor(() => expect(runCommand).toHaveBeenCalled());
     expect(f.requestRender).not.toHaveBeenCalled();
     expect(writeFile).not.toHaveBeenCalled();
+    expect(f.get("antigravity")).toBeNull();
+  });
+
+  it("caches a SUCCESS response but hides invalid quota buckets", async () => {
+    const f = await fixture();
+    const stdout = usageJson([{ name: "Gemini Models", buckets: [null, {}] }]);
+    runCommand.mockResolvedValueOnce({ stdout });
+    f.get("antigravity");
+    await vi.waitFor(() => expect(f.requestRender).toHaveBeenCalled());
+    expect(writeFile).toHaveBeenCalledTimes(1);
+    expect(JSON.parse(String(vi.mocked(writeFile).mock.calls[0][1])).value).toEqual(
+      JSON.parse(stdout),
+    );
     expect(f.get("antigravity")).toBeNull();
   });
 });
