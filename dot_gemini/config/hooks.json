@@ -1,9 +1,9 @@
 {
-  "pi-codemode-context": {
+  "pi-context": {
     "PreInvocation": [
       {
         "type": "command",
-        "command": "node ~/.gemini/config/hooks/pi-codemode-context.mjs",
+        "command": "node ~/.gemini/config/hooks/pi-context.mjs",
         "timeout": 5
       }
     ]

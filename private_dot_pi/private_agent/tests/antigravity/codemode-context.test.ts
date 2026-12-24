@@ -8,7 +8,7 @@ import antigravityCodemodeContext from "../../extensions/antigravity/codemode-co
 
 const HOOK_SCRIPT = resolve(
   import.meta.dirname,
-  "../../../../dot_gemini/config/hooks/pi-codemode-context.mjs",
+  "../../../../dot_gemini/config/hooks/pi-context.mjs",
 );
 
 const ENV_KEY = "PI_AGY_CODEMODE_FILE";
