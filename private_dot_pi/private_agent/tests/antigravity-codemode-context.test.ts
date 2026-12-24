@@ -1,7 +1,8 @@
 import type { ExtensionAPI } from "@earendil-works/pi-coding-agent";
 import { execFileSync } from "node:child_process";
-import { existsSync, readFileSync, rmSync } from "node:fs";
-import { resolve } from "node:path";
+import { existsSync, mkdtempSync, readFileSync, rmSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join, resolve } from "node:path";
 import { afterEach, expect, it } from "vitest";
 import antigravityCodemodeContext from "../extensions/antigravity-codemode-context.ts";
 
@@ -31,49 +32,71 @@ function setup() {
   };
 }
 
+function runHook(
+  payload: Record<string, unknown>,
+  env: NodeJS.ProcessEnv = process.env,
+): Record<string, unknown> {
+  const raw = execFileSync(process.execPath, [HOOK_SCRIPT], {
+    env,
+    input: JSON.stringify(payload),
+    encoding: "utf8",
+  });
+  return JSON.parse(raw) as Record<string, unknown>;
+}
+
 let activeShutdown: (() => void) | undefined;
+const tempDirs: string[] = [];
 
 afterEach(() => {
   activeShutdown?.();
   activeShutdown = undefined;
   delete process.env[ENV_KEY];
+  for (const dir of tempDirs.splice(0)) rmSync(dir, { recursive: true, force: true });
 });
 
-it("extracts only the <codemode> block", () => {
+it("extracts only the <codemode> block and dedupes PreInvocation by hash", () => {
   const { agentStart, shutdown, contextFile } = setup();
   activeShutdown = shutdown;
   expect(contextFile).toBeTruthy();
 
-  const codemode = [
+  const artifactDir = mkdtempSync(join(tmpdir(), "pi-agy-hook-test-"));
+  tempDirs.push(artifactDir);
+
+  const codemodeV1 = [
     "<codemode>",
     'Namespaces of tools scripts can call; a namespace is not a tool, api("<namespace>") shows its tools:',
     "- mcp__atuin: Atuin records terminal commands.",
-    "- mcp__codesearch",
     "</codemode>",
   ].join("\n");
 
   agentStart(
-    `<rules>\n- Use read\n</rules>\n\n<model>DeepSeek</model>\n\n<cwd>/tmp</cwd>\n\n${codemode}`,
+    `<rules>\n- Use read\n</rules>\n\n<model>DeepSeek</model>\n\n<cwd>/tmp</cwd>\n\n${codemodeV1}`,
   );
+  expect(readFileSync(contextFile!, "utf8")).toBe(`${codemodeV1}\n`);
 
-  const written = readFileSync(contextFile!, "utf8");
-  expect(written).toBe(`${codemode}\n`);
+  const payload = {
+    conversationId: "conv-1",
+    invocationNum: 0,
+    artifactDirectoryPath: artifactDir,
+  };
+  const env = { ...process.env, [ENV_KEY]: contextFile };
 
-  const hookOutput = JSON.parse(
-    execFileSync(process.execPath, [HOOK_SCRIPT], {
-      env: { ...process.env, [ENV_KEY]: contextFile },
-      encoding: "utf8",
-    }),
-  ) as { injectSteps: Array<{ systemMessage: { systemMessage: string } }> };
+  // First invocation injects <codemode>.
+  expect(runHook(payload, env)).toEqual({
+    injectSteps: [{ systemMessage: { systemMessage: codemodeV1 } }],
+  });
 
-  expect(hookOutput).toEqual({
-    injectSteps: [
-      {
-        systemMessage: {
-          systemMessage: written.trim(),
-        },
-      },
-    ],
+  // Same content on next turn is skipped.
+  expect(runHook(payload, env)).toEqual({});
+
+  // Follow-up invocation within a turn is skipped even when content changes.
+  const updated = codemodeV1.replace("</codemode>", "- mcp__codesearch\n</codemode>");
+  agentStart(updated);
+  expect(runHook({ ...payload, invocationNum: 1 }, env)).toEqual({});
+
+  // Next user turn injects the updated <codemode>.
+  expect(runHook(payload, env)).toEqual({
+    injectSteps: [{ systemMessage: { systemMessage: updated } }],
   });
 });
 
@@ -91,11 +114,7 @@ it("removes the context file when <codemode> disappears", () => {
 it("returns an empty object when PI_AGY_CODEMODE_FILE is unset", () => {
   const env = { ...process.env };
   delete env[ENV_KEY];
-  const output = execFileSync(process.execPath, [HOOK_SCRIPT], {
-    env,
-    encoding: "utf8",
-  });
-  expect(output).toBe("{}");
+  expect(runHook({ conversationId: "conv-1", invocationNum: 0 }, env)).toEqual({});
 });
 
 it("cleans up the file and env var on session_shutdown", () => {
@@ -107,5 +126,4 @@ it("cleans up the file and env var on session_shutdown", () => {
   shutdown();
   expect(existsSync(contextFile!)).toBe(false);
   expect(process.env[ENV_KEY]).toBeUndefined();
-  rmSync(contextFile!, { force: true });
 });

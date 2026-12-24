@@ -1,6 +1,6 @@
 {
   "pi-codemode-context": {
-    "SessionStart": [
+    "PreInvocation": [
       {
         "type": "command",
         "command": "node ~/.gemini/config/hooks/pi-codemode-context.mjs",

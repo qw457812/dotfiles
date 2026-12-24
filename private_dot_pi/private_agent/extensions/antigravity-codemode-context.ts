@@ -1,6 +1,6 @@
 /**
  * Export Pi's rendered `<codemode>` namespace summary for Antigravity's
- * `SessionStart` hook (`~/.gemini/config/hooks/pi-codemode-context.mjs`).
+ * `PreInvocation` hook (`~/.gemini/config/hooks/pi-codemode-context.mjs`).
  *
  * `pi-antigravity` bridges Pi's tools without forwarding Pi's system prompt,
  * and `pi.getMcpServers()` omits servers from `mcp.json`. Passing the file
