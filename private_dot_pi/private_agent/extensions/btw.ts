@@ -35,6 +35,7 @@ import { fileURLToPath } from "node:url";
 
 const BTW_ENTRY_TYPE = "btw-thread-entry";
 const BTW_RESET_TYPE = "btw-thread-reset";
+const BTW_OVERLAY_MARGIN = { top: 1, bottom: 1, left: 2, right: 2 };
 
 const BTW_SYSTEM_PROMPT = [
 	"You are BTW, a side-channel assistant embedded in the user's coding agent.",
@@ -342,12 +343,11 @@ class BtwOverlay extends Container implements Focusable {
 	}
 
 	override render(width: number): string[] {
-		const dialogWidth = Math.max(56, Math.min(width, Math.floor(width * 0.9)));
-		const innerWidth = Math.max(40, dialogWidth - 2);
-		const terminalRows = process.stdout.rows ?? 30;
-		const dialogHeight = Math.max(16, Math.min(48, Math.floor(terminalRows * 0.75)));
+		const innerWidth = width - 2;
+		const dialogHeight = this.tui.terminal.rows - BTW_OVERLAY_MARGIN.top - BTW_OVERLAY_MARGIN.bottom;
+		if (innerWidth < 1 || dialogHeight < 3) return [];
 		const chromeHeight = 9;
-		const transcriptHeight = Math.max(6, dialogHeight - chromeHeight);
+		const transcriptHeight = Math.max(0, dialogHeight - chromeHeight);
 
 		// Markdown renders to innerWidth already — no manual wrapping needed
 		const transcript = this.getTranscript(innerWidth, this.theme);
@@ -386,7 +386,8 @@ class BtwOverlay extends Container implements Focusable {
 		lines.push(this.frameLine(this.theme.fg("dim", "Enter submit · Esc close · ↑/↓ scroll"), innerWidth));
 		lines.push(this.borderLine(innerWidth, "bottom"));
 
-		return lines;
+		// On very short terminals, drop the header before clipping the input.
+		return lines.slice(-dialogHeight);
 	}
 }
 
@@ -788,11 +789,9 @@ export default function (pi: ExtensionAPI) {
 				{
 					overlay: true,
 					overlayOptions: {
-						width: "80%",
-						minWidth: 72,
-						maxHeight: "78%",
+						width: "100%",
 						anchor: "top-center",
-						margin: { top: 1, left: 2, right: 2 },
+						margin: BTW_OVERLAY_MARGIN,
 					},
 					onHandle: (handle) => {
 						runtime.handle = handle;
