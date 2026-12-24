@@ -210,7 +210,7 @@ wallpapers/{beach-bar.jpg,wall.png,wall2.png,wall3.png}
 .pi/agent/skills/*
 !.pi/agent/skills/{librarian,tmux}
 .pi/agent/extensions/*
-!.pi/agent/extensions/{custom-footer,permission-gate,prompt-editor,codebuddy-provider,codex-reset,commandcode}
+!.pi/agent/extensions/{antigravity,custom-footer,permission-gate,prompt-editor,codebuddy-provider,codex-reset,commandcode}
 !.pi/agent/extensions/{answer,answer-grilling,btw,files,handoff,last-message,session-breakdown}.ts
 !.pi/agent/extensions/{goal,prompt-inspect,review,tools}.ts
 !.pi/agent/extensions/{agents-local-md,at-paths,chezmoi,dirty-repo-guard,input-guard}.ts

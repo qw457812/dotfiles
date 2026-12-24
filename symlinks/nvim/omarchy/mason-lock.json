@@ -4,7 +4,7 @@
   "ansible-lint": "26.11.1",
   "bash-language-server": "5.8.1",
   "biome": "2.6.11",
-  "copilot-language-server": "1.580.5",
+  "copilot-language-server": "1.582.0",
   "debugpy": "1.8.23",
   "docker-compose-language-service": "1.0.0",
   "dockerfile-language-server": "0.15.0",
