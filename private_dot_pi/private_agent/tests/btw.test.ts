@@ -3,17 +3,19 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { InMemoryCredentialStore, InMemoryModelsStore, type Model } from "@earendil-works/pi-ai";
 import {
+  AgentSession,
   createAgentSession,
   createSyntheticSourceInfo,
   ModelRuntime,
   SessionManager,
   SettingsManager,
   type BuildSystemPromptOptions,
+  type ExtensionAPI,
   type ExtensionCommandContext,
   type ResourceLoader,
 } from "@earendil-works/pi-coding-agent";
-import { beforeAll, describe, expect, it, vi } from "vitest";
-import { createBtwResourceLoader } from "../extensions/btw.ts";
+import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from "vitest";
+import btw, { createBtwResourceLoader } from "../extensions/btw.ts";
 
 const basePrompt: BuildSystemPromptOptions = {
   cwd: tmpdir(),
@@ -56,15 +58,22 @@ const model: Model<"openai-completions"> = {
   contextWindow: 100_000,
   maxTokens: 100,
 };
-let modelRuntime: ModelRuntime;
-beforeAll(async () => {
-  modelRuntime = await ModelRuntime.create({
+function createOfflineModelRuntime() {
+  return ModelRuntime.create({
     credentials: new InMemoryCredentialStore(),
     modelsPath: null,
     modelsStore: new InMemoryModelsStore(),
     refreshOnCreate: false,
     allowModelNetwork: false,
   });
+}
+
+let modelRuntime: ModelRuntime;
+beforeAll(async () => {
+  modelRuntime = await createOfflineModelRuntime();
+});
+afterAll(async () => {
+  await modelRuntime.dispose();
 });
 
 async function createSession(resourceLoader: ResourceLoader, tools: string[]) {
@@ -198,5 +207,67 @@ describe("BTW resources", () => {
     } finally {
       session.dispose();
     }
+  });
+});
+
+function setupBtw() {
+  const registerCommand = vi.fn<ExtensionAPI["registerCommand"]>();
+  const on = vi.fn<(event: string, handler: () => Promise<void>) => void>();
+  btw({ registerCommand, on, getThinkingLevel: () => "off" } as unknown as ExtensionAPI);
+  const handler = registerCommand.mock.calls[0][1].handler;
+  const shutdown = on.mock.calls.find(([event]) => event === "session_shutdown")![1];
+  const commandContext = {
+    ...ctx,
+    mode: "rpc",
+    hasUI: false,
+    model,
+    sessionManager: SessionManager.inMemory(ctx.cwd),
+    modelRegistry: {
+      getApiKeyAndHeaders: async () => ({ ok: true }),
+      getRegisteredProviderIds: () => [],
+    },
+  } as unknown as ExtensionCommandContext;
+  return { handler, shutdown, commandContext };
+}
+
+describe("BTW runtime lifecycle", () => {
+  afterEach(() => vi.restoreAllMocks());
+
+  it("reuses the side runtime until shutdown and disposes it once after the session", async () => {
+    const runtime = await createOfflineModelRuntime();
+    const disposeRuntime = vi.spyOn(runtime, "dispose");
+    const createRuntime = vi.spyOn(ModelRuntime, "create").mockResolvedValue(runtime);
+    const disposeSession = vi.spyOn(AgentSession.prototype, "dispose");
+    vi.spyOn(AgentSession.prototype, "prompt").mockRejectedValue(new Error("Offline test"));
+    const { handler, shutdown, commandContext } = setupBtw();
+
+    try {
+      await handler("First question", commandContext);
+      await handler("Second question", commandContext);
+      expect(createRuntime).toHaveBeenCalledTimes(1);
+      expect(disposeRuntime).not.toHaveBeenCalled();
+    } finally {
+      await shutdown();
+    }
+    await shutdown();
+    expect(disposeSession).toHaveBeenCalledTimes(1);
+    expect(disposeRuntime).toHaveBeenCalledTimes(1);
+    expect(disposeSession).toHaveBeenCalledBefore(disposeRuntime);
+  });
+
+  it("disposes both the side session and runtime if extension binding fails", async () => {
+    const runtime = await createOfflineModelRuntime();
+    const disposeRuntime = vi.spyOn(runtime, "dispose");
+    vi.spyOn(ModelRuntime, "create").mockResolvedValue(runtime);
+    vi.spyOn(AgentSession.prototype, "bindExtensions").mockRejectedValue(
+      new Error("Binding failed"),
+    );
+    const disposeSession = vi.spyOn(AgentSession.prototype, "dispose");
+    const { handler, commandContext } = setupBtw();
+
+    await expect(handler("Question", commandContext)).rejects.toThrow("Binding failed");
+    expect(disposeSession).toHaveBeenCalledTimes(1);
+    expect(disposeRuntime).toHaveBeenCalledTimes(1);
+    expect(disposeSession).toHaveBeenCalledBefore(disposeRuntime);
   });
 });

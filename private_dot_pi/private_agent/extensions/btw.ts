@@ -73,6 +73,7 @@ type OverlayRuntime = {
 
 type SideSessionRuntime = {
 	session: AgentSession;
+	modelRuntime: ModelRuntime;
 	modelKey: string;
 	unsubscribe: () => void;
 };
@@ -127,13 +128,33 @@ export async function createBtwResourceLoader(
 
 async function createBtwModelRuntime(ctx: ExtensionContext): Promise<ModelRuntime> {
 	const modelRuntime = await ModelRuntime.create();
-	for (const providerId of ctx.modelRegistry.getRegisteredProviderIds()) {
-		const provider = ctx.modelRegistry.getProvider(providerId);
-		if (provider) {
-			modelRuntime.registerNativeProvider(provider);
+	try {
+		for (const providerId of ctx.modelRegistry.getRegisteredProviderIds()) {
+			const provider = ctx.modelRegistry.getProvider(providerId);
+			if (provider) {
+				modelRuntime.registerNativeProvider(provider);
+			}
 		}
+		return modelRuntime;
+	} catch (error) {
+		await modelRuntime.dispose();
+		throw error;
 	}
-	return modelRuntime;
+}
+
+async function disposeBtwSession(modelRuntime: ModelRuntime, session?: AgentSession): Promise<void> {
+	try {
+		if (session) {
+			try {
+				await session.abort();
+			} catch {
+				// Continue disposal even if abort fails.
+			}
+			session.dispose();
+		}
+	} finally {
+		await modelRuntime.dispose();
+	}
 }
 
 function extractText(parts: AssistantMessage["content"]): string {
@@ -545,15 +566,12 @@ export default function (pi: ExtensionAPI) {
 		}
 
 		try {
-			await current.session.abort();
-		} catch {
-			// Ignore abort errors during cleanup.
-		}
-		current.session.dispose();
-
-		if (overlayRefreshTimer) {
-			clearTimeout(overlayRefreshTimer);
-			overlayRefreshTimer = null;
+			await disposeBtwSession(current.modelRuntime, current.session);
+		} finally {
+			if (overlayRefreshTimer) {
+				clearTimeout(overlayRefreshTimer);
+				overlayRefreshTimer = null;
+			}
 		}
 	}
 
@@ -617,17 +635,7 @@ export default function (pi: ExtensionAPI) {
 			sessionManager.appendMessage(message);
 		}
 
-		const { session } = await createAgentSession({
-			sessionManager,
-			model: ctx.model,
-			modelRuntime: await createBtwModelRuntime(ctx),
-			thinkingLevel: pi.getThinkingLevel() as SessionThinkingLevel,
-			tools: ["read", "bash", "edit", "write", "websearch", "webfetch"],
-			resourceLoader: await createBtwResourceLoader(ctx),
-		});
-		await session.bindExtensions({});
-
-		const unsubscribe = session.subscribe((event: AgentSessionEvent) => {
+		const onEvent = (event: AgentSessionEvent) => {
 			if (!sideBusy || !pendingQuestion) {
 				return;
 			}
@@ -677,13 +685,25 @@ export default function (pi: ExtensionAPI) {
 				default:
 					return;
 			}
-		});
-
-		return {
-			session,
-			modelKey: getModelKey(ctx),
-			unsubscribe,
 		};
+
+		const modelRuntime = await createBtwModelRuntime(ctx);
+		let session: AgentSession | undefined;
+		try {
+			({ session } = await createAgentSession({
+				sessionManager,
+				model: ctx.model,
+				modelRuntime,
+				thinkingLevel: pi.getThinkingLevel() as SessionThinkingLevel,
+				tools: ["read", "bash", "edit", "write", "websearch", "webfetch"],
+				resourceLoader: await createBtwResourceLoader(ctx),
+			}));
+			await session.bindExtensions({});
+			return { session, modelRuntime, modelKey: getModelKey(ctx), unsubscribe: session.subscribe(onEvent) };
+		} catch (error) {
+			await disposeBtwSession(modelRuntime, session);
+			throw error;
+		}
 	}
 
 	async function ensureSideSession(ctx: ExtensionCommandContext): Promise<SideSessionRuntime | null> {
@@ -802,16 +822,17 @@ export default function (pi: ExtensionAPI) {
 			throw new Error(auth.error);
 		}
 
-		const { session } = await createAgentSession({
-			sessionManager: SessionManager.inMemory(),
-			model,
-			modelRuntime: await createBtwModelRuntime(ctx),
-			thinkingLevel: "off",
-			tools: [],
-			resourceLoader: await createBtwResourceLoader(ctx, [BTW_SUMMARY_PROMPT], false),
-		});
-
+		const modelRuntime = await createBtwModelRuntime(ctx);
+		let session: AgentSession | undefined;
 		try {
+			({ session } = await createAgentSession({
+				sessionManager: SessionManager.inMemory(),
+				model,
+				modelRuntime,
+				thinkingLevel: "off",
+				tools: [],
+				resourceLoader: await createBtwResourceLoader(ctx, [BTW_SUMMARY_PROMPT], false),
+			}));
 			await session.prompt(formatThread(items), { source: "extension" });
 			const response = getLastAssistantMessage(session);
 			if (!response) {
@@ -826,12 +847,7 @@ export default function (pi: ExtensionAPI) {
 
 			return extractText(response.content) || "(No summary generated)";
 		} finally {
-			try {
-				await session.abort();
-			} catch {
-				// Ignore abort errors during temporary session teardown.
-			}
-			session.dispose();
+			await disposeBtwSession(modelRuntime, session);
 		}
 	}
 
@@ -1015,7 +1031,10 @@ export default function (pi: ExtensionAPI) {
 	});
 
 	pi.on("session_shutdown", async () => {
-		await disposeSideSession();
-		dismissOverlay();
+		try {
+			await disposeSideSession();
+		} finally {
+			dismissOverlay();
+		}
 	});
 }
