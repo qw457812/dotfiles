@@ -1,5 +1,6 @@
 import { getAgentDir, type ModelRegistry } from "@earendil-works/pi-coding-agent";
 import type { TUI } from "@earendil-works/pi-tui";
+import { getCookies, toCookieHeader } from "@steipete/sweet-cookie";
 import { execFile } from "node:child_process";
 import { createReadStream, type Dirent } from "node:fs";
 import { mkdir, readdir, readFile, stat, writeFile } from "node:fs/promises";
@@ -217,6 +218,13 @@ interface AntigravityQuota {
   };
 }
 
+interface GoogleDeveloperQuota {
+  remaining: number;
+  granted: number;
+  currency: string;
+  expiresAt?: number;
+}
+
 // Fire Pass V2 is unlimited
 interface FirepassUsage {
   tokens: number;
@@ -347,6 +355,197 @@ function readNum(v: unknown): number | null {
     const n = Number(trimmed);
     return Number.isFinite(n) ? n : null;
   }
+  return null;
+}
+
+function formatMoney(amount: number, currency: string): string {
+  const symbol =
+    currency === "USD"
+      ? "$"
+      : currency === "EUR"
+        ? "€"
+        : currency === "JPY" || currency === "CNY"
+          ? "¥"
+          : `${currency} `;
+  const formatted = currency === "JPY" ? Math.round(amount).toString() : formatDecimal(amount, 2);
+  return `${symbol}${formatted}`;
+}
+
+function parseGoogleMoney(value: unknown): { currency: string; amount: number } | null {
+  if (!Array.isArray(value) || value.length < 2) return null;
+  const currency = value[0];
+  if (typeof currency !== "string" || !/^[A-Z]{3}$/.test(currency)) return null;
+  const units = value[1] == null ? 0 : readNum(value[1]);
+  const nanos = value.length > 2 && value[2] != null ? readNum(value[2]) : 0;
+  if (units === null || nanos === null) return null;
+  return { currency, amount: units + nanos / 1e9 };
+}
+
+function parseGoogleDate(value: unknown): number | undefined {
+  const seconds = Array.isArray(value) ? value[0] : undefined;
+  return typeof seconds === "number" && Number.isFinite(seconds) && seconds > 0
+    ? seconds * 1000
+    : undefined;
+}
+
+function googlePageValue(html: string, key: string): string | undefined {
+  const literal = html.match(new RegExp(`"${key}":("(?:[^"\\\\]|\\\\.)*")`))?.[1];
+  if (!literal) return undefined;
+  try {
+    const value = JSON.parse(literal);
+    return typeof value === "string" ? value : undefined;
+  } catch {
+    return undefined;
+  }
+}
+
+function findGoogledeveloperResult(text: string, rpcId: string): unknown {
+  for (const line of text.split("\n")) {
+    if (!line.startsWith("[")) continue;
+    let parsed: unknown;
+    try {
+      parsed = JSON.parse(line);
+    } catch {
+      continue;
+    }
+    if (!Array.isArray(parsed)) continue;
+    for (const entry of parsed) {
+      if (!Array.isArray(entry) || entry[0] !== "wrb.fr" || entry[1] !== rpcId) continue;
+      if (typeof entry[2] !== "string") return null;
+      try {
+        return JSON.parse(entry[2]);
+      } catch {
+        return null;
+      }
+    }
+  }
+  return null;
+}
+
+async function fetchGoogleDeveloper(
+  url: string,
+  cookie: string,
+  init: { method?: string; headers?: Record<string, string>; body?: string } = {},
+): Promise<Response | null> {
+  try {
+    const resp = await fetch(url, {
+      method: init.method,
+      body: init.body,
+      signal: AbortSignal.timeout(FETCH_TIMEOUT_MS),
+      headers: {
+        "User-Agent":
+          "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/143.0.0.0 Safari/537.36",
+        "Accept-Language": "en-US,en;q=0.9",
+        ...init.headers,
+        Cookie: cookie,
+      },
+    });
+    return resp.ok ? resp : null;
+  } catch {
+    return null;
+  }
+}
+
+async function getGoogleDeveloperCookie(): Promise<string | null> {
+  const manual = process.env.GOOGLE_DEVELOPER_COOKIE?.trim();
+  if (manual) return manual.replace(/^Cookie:\s*/i, "");
+  try {
+    const { cookies } = await getCookies({
+      url: "https://me.developers.google.com/benefits",
+      origins: ["https://google.com/", "https://www.google.com/"],
+      timeoutMs: 10_000,
+    });
+    return toCookieHeader(cookies, { dedupeByName: true }) || null;
+  } catch {
+    return null;
+  }
+}
+
+async function fetchGoogleDeveloperQuota(cookie: string): Promise<GoogleDeveloperQuota | null> {
+  const origin = "https://me.developers.google.com";
+  const emails: string[] = [];
+
+  for (let account = 0; account < 8; account += 1) {
+    const page = await fetchGoogleDeveloper(`${origin}/benefits?authuser=${account}`, cookie, {
+      headers: { Accept: "text/html" },
+    });
+    if (!page) break;
+
+    const html = await page.text();
+    const token = googlePageValue(html, "SNlM0e");
+    const email = googlePageValue(html, "oPEP7c");
+    if (!token || !email || emails.includes(email)) break;
+    emails.push(email);
+
+    const response = await fetchGoogleDeveloper(
+      `${origin}/_/GoogleDeveloperProfile/data/batchexecute?rpcids=Ro0AYc&source-path=%2Fbenefits&hl=en&authuser=${account}&rt=c`,
+      cookie,
+      {
+        method: "POST",
+        headers: {
+          Accept: "*/*",
+          "Content-Type": "application/x-www-form-urlencoded;charset=UTF-8",
+          Origin: origin,
+          Referer: `${origin}/benefits`,
+        },
+        body: new URLSearchParams({
+          "f.req": JSON.stringify([[["Ro0AYc", "[]", null, "generic"]]]),
+          at: token,
+        }).toString(),
+      },
+    );
+    if (!response) break;
+
+    const result = findGoogledeveloperResult(await response.text(), "Ro0AYc");
+    const list = Array.isArray(result) ? result[0] : null;
+    if (!Array.isArray(list)) continue;
+
+    let currency: string | undefined;
+    let granted = 0;
+    let remaining = 0;
+    let expiresAt: number | undefined;
+    const now = Date.now();
+
+    for (const rawBenefit of list) {
+      if (!Array.isArray(rawBenefit) || rawBenefit[0] !== 19) continue;
+      const offer = Array.isArray(rawBenefit[9]) ? rawBenefit[9] : [];
+      const billing = Array.isArray(offer[6]) ? offer[6] : [];
+      if (billing[1] === null || billing[1] === undefined) continue;
+
+      const expiry = parseGoogleDate(offer[1]);
+      if (expiry !== undefined && expiry <= now) continue;
+
+      const grantedMoney = parseGoogleMoney(billing[0]);
+      const remainingMoney = parseGoogleMoney(billing[1]);
+      if (
+        !grantedMoney ||
+        !remainingMoney ||
+        grantedMoney.amount <= 0 ||
+        remainingMoney.currency !== grantedMoney.currency
+      ) {
+        continue;
+      }
+      if (currency && currency !== grantedMoney.currency) return null;
+
+      currency = grantedMoney.currency;
+      granted += grantedMoney.amount;
+      const balance = Math.max(0, remainingMoney.amount);
+      remaining += balance;
+      if (balance > 0 && expiry !== undefined && (expiresAt === undefined || expiry < expiresAt)) {
+        expiresAt = expiry;
+      }
+    }
+
+    if (currency) {
+      return {
+        currency,
+        granted,
+        remaining,
+        ...(expiresAt !== undefined ? { expiresAt } : {}),
+      };
+    }
+  }
+
   return null;
 }
 
@@ -956,6 +1155,21 @@ const sources: Record<string, Source> = {
         : theme.fg("accent", `$${formatDecimal(available / 1_000_000, 2)}`);
     },
   }),
+  googledeveloper: createSource<GoogleDeveloperQuota>("googledeveloper", {
+    cacheTtlMs: 5 * MINUTE_MS,
+    async getAuth() {
+      return await getGoogleDeveloperCookie();
+    },
+    async fetch(cookie) {
+      return await fetchGoogleDeveloperQuota(cookie);
+    },
+    format(quota, theme) {
+      return `${theme.fg("accent", formatMoney(quota.remaining, quota.currency))}${theme.fg(
+        "dim",
+        `/${formatMoney(quota.granted, quota.currency)}${quota.expiresAt !== undefined ? `/${formatRemaining(quota.expiresAt, { coarse: true })}` : ""}`,
+      )}`;
+    },
+  }),
   antigravity: createSource<AntigravityQuota>("antigravity", {
     cacheTtlMs: MINUTE_MS,
     async getAuth() {
@@ -1065,7 +1279,13 @@ export function getQuota(
   theme: Theme,
   modelRegistry: ModelRegistry,
 ): string | null {
-  const source = provider ? sources[provider === "openai" ? "openai-codex" : provider] : null;
+  const sourceKey =
+    provider === "openai"
+      ? "openai-codex"
+      : provider === "google" || provider === "google-vertex"
+        ? "googledeveloper"
+        : provider;
+  const source = sourceKey ? sources[sourceKey] : null;
   if (!source) {
     return null;
   }
