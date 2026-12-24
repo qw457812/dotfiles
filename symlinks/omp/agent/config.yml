@@ -19,6 +19,7 @@ composer:
   tokenRate: true
 display:
   cacheMissMarker: true
+  toolActivity: concise
 tui:
   vimMode: true
   vimYankToClipboard: true

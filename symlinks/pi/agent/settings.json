@@ -32,6 +32,9 @@
     "neuralwatt/deepseek-v4.1-flash",
     "codebuddy/minimax-m4",
     "antigravity/gemini-helium",
+    "antigravity/gemini-4-neon",
+    "antigravity/claude-opus-5-5",
+    "antigravity/claude-sonnet-5-5",
     "jev/auto"
   ],
   "modelThinkingLevels": {
@@ -42,7 +45,12 @@
     "openai/gpt-6.3-astra": "medium",
     "openai/gpt-6.2-sol": "medium",
     "openai/gpt-6.1-terra": "medium",
-    "openai/gpt-6-luna": "max"
+    "openai/gpt-6-luna": "max",
+    "antigravity/gemini-helium": "high",
+    "antigravity/gemini-4-neon": "medium",
+    "antigravity/gemini-4-hydrogen": "low",
+    "antigravity/claude-opus-5-5": "medium",
+    "antigravity/claude-sonnet-5-5": "high"
   },
   "defaultTools": [
     "+codemode"

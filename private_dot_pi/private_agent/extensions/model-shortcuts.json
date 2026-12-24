@@ -19,9 +19,14 @@
     { "provider": "codebuddy", "id": "minimax-m4" },
     { "provider": "commandcode", "id": "minimax/minimax-m4" }
   ],
-  "agy": [
+  "gemini": [
     { "provider": "antigravity", "id": "gemini-helium" },
+    { "provider": "antigravity", "id": "gemini-4-neon" },
     { "provider": "antigravity", "id": "gemini-4-hydrogen" }
+  ],
+  "claude": [
+    { "provider": "antigravity", "id": "claude-opus-5-5" },
+    { "provider": "antigravity", "id": "claude-sonnet-5-5" }
   ],
   "auto": { "provider": "jev", "id": "auto" }
 }
