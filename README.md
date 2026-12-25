@@ -37,7 +37,7 @@ Before a full `chezmoi apply`:
 
 - Check [.chezmoiignore](.chezmoiignore) for what this host receives, and review
   personal settings such as the identity in the [Git config](dot_gitconfig).
-- Inspect the `run_*` scripts at the repository root. A full apply can install
+- Inspect the [`run_*` scripts](.chezmoiscripts/). A full apply can install
   Fish plugins, compile the Fcitx5 TigerCode table on Fedora (requires
   `libime_tabledict`), or sync Trime to Android storage.
 - To diff or apply Mihomo, keep the matching age identity at
@@ -125,7 +125,7 @@ host keeps Omarchy's `.bashrc` and uses its own [Neovim profile](symlinks/nvim/o
 Without the Mihomo age key, bootstrap Fish, mise, Neovim and Yazi separately:
 
 ```sh
-chezmoi apply ~/.config/fish ~/.config/mise ~/.config/nvim ~/.config/yazi ~/install-fisher-plugins.sh
+chezmoi apply ~/.config/fish ~/.config/mise ~/.config/nvim ~/.config/yazi ~/.chezmoiscripts/install-fisher-plugins.sh
 ```
 
 After applying Fish and mise, run `chsh -s /usr/bin/fish`, log out and back in,
@@ -168,7 +168,7 @@ command replaces the Default group’s input methods; if you have customized
 that group, add Rime alongside your existing methods instead.
 
 ```sh
-chezmoi apply ~/.local/share/fcitx5/rime ~/.config/fcitx5 ~/configure-omarchy-fcitx5.sh
+chezmoi apply ~/.local/share/fcitx5/rime ~/.config/fcitx5 ~/.chezmoiscripts/configure-omarchy-fcitx5.sh
 systemctl --user restart omarchy-fcitx5.service
 busctl --user call org.fcitx.Fcitx5 /controller org.fcitx.Fcitx.Controller1 SetInputMethodGroupInfo 'ssa(ss)' Default us 2 keyboard-us '' rime ''
 ```
@@ -360,7 +360,7 @@ viewing plaintext diffs still requires the key.
 Applying creates Startup shortcuts for the AutoHotkey v2 launcher and the
 Scoop version of Kanata, and removes the Kanata shortcut when its Scoop
 shortcut is gone. If you installed Kanata after applying, run
-`chezmoi apply "$HOME/set-up-kanata-launcher.bat"` to update it. Sign
+`chezmoi apply "$HOME/.chezmoiscripts/set-up-kanata-launcher.bat"` to update it. Sign
 out and back in to start both. Hold Right Alt and press Space for Bitwarden,
 J for Glide, or K for Herdr. Each shortcut focuses the app if open or launches
 it if installed.

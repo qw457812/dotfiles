@@ -123,10 +123,10 @@ AGENTS.local.md
 .pi/agent/extensions/voice.ts
 
 wallpapers/{beach-bar.jpg,wall.png,wall2.png,wall3.png}
-install-fisher-plugins.sh
-set-up-age-diff.sh
-set-up-pi-settings-filter.sh
-sync-trime-config.sh
+.chezmoiscripts/install-fisher-plugins.sh
+.chezmoiscripts/set-up-age-diff.sh
+.chezmoiscripts/set-up-pi-settings-filter.sh
+.chezmoiscripts/sync-trime-config.sh
 {{ else }}
 AppData/
 .psmux.conf
@@ -151,7 +151,7 @@ Library/
 .config/hypr/
 .config/omarchy/
 .config/uwsm/
-configure-omarchy-fcitx5.sh
+.chezmoiscripts/configure-omarchy-fcitx5.sh
 {{ else }}
 TODO.md
 stylua.toml
@@ -239,9 +239,9 @@ wallpapers/{beach-bar.jpg,wall.png,wall2.png,wall3.png}
 .local/bin/glide
 .local/bin/glide-install
 .local/share/applications/glide-glide.desktop
-compile-tiger-table.sh
-fix-kde-launcher-shortcut.sh
-refresh-kanata-shortcuts.sh
+.chezmoiscripts/compile-tiger-table.sh
+.chezmoiscripts/fix-kde-launcher-shortcut.sh
+.chezmoiscripts/refresh-kanata-shortcuts.sh
 {{ end }}
 
 {{ if not (and (eq .chezmoi.os "linux") (eq .chezmoi.osRelease.id "arch")) }}
