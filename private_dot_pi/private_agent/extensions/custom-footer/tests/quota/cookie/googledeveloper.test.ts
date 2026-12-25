@@ -53,6 +53,7 @@ describe("googledeveloper", () => {
     getCookies.mockReset();
     toCookieHeader.mockReset();
     vi.mocked(readFile).mockReset().mockRejectedValue(new Error("ENOENT"));
+    vi.stubEnv("TERMUX_VERSION", "");
     vi.stubGlobal("fetch", fetchMock);
   });
 
@@ -356,6 +357,50 @@ describe("googledeveloper", () => {
       await fetchGoogleDeveloperQuota({ browser: true }, AbortSignal.timeout(15_000)),
     ).toBeNull();
     expect(getCookies).toHaveBeenCalledTimes(1);
+  });
+
+  it("reads Chromium cookies via sweet-cookie's linux backend on Termux", async () => {
+    vi.stubEnv("TERMUX_VERSION", "0.118.3");
+    const originalPlatform = process.platform;
+    let platformDuringCall: string | undefined;
+    let platformAfterMicrotask: string | undefined;
+    let safeStorageResult: unknown;
+    getCookies.mockImplementationOnce(
+      (opts: { safeStoragePassword?: (target: unknown, lookup: unknown) => unknown }) => {
+        platformDuringCall = process.platform;
+        return Promise.resolve().then(async () => {
+          platformAfterMicrotask = process.platform;
+          safeStorageResult = await opts.safeStoragePassword?.({}, () => "should-not-run");
+          return { cookies: [{ name: "SID", value: "termux-sid" }], warnings: [] };
+        });
+      },
+    );
+    toCookieHeader.mockReturnValueOnce("SID=termux-sid");
+
+    const expected = [[creditBenefit(["USD", 10], ["USD", 8])]];
+    fetchMock
+      .mockResolvedValueOnce(httpResponse(200, benefitsPage("user@example.com", "token")))
+      .mockResolvedValueOnce(httpResponse(200, benefitsEnvelope(...expected[0])));
+
+    expect(await fetchGoogleDeveloperQuota({ browser: true }, AbortSignal.timeout(15_000))).toEqual(
+      expected,
+    );
+    expect(platformDuringCall).toBe("linux");
+    expect(platformAfterMicrotask).toBe(originalPlatform);
+    expect(process.platform).toBe(originalPlatform);
+    expect(safeStorageResult).toBe("");
+    expect(getCookies).toHaveBeenCalledWith({
+      url: "https://me.developers.google.com/benefits",
+      origins: ["https://google.com/"],
+      mode: "first",
+      timeoutMs: 10_000,
+      browsers: ["chrome"],
+      chromiumBrowser: "chromium",
+      safeStoragePassword: expect.any(Function),
+    });
+    expect(fetchMock.mock.calls[0]?.[1]).toMatchObject({
+      headers: { Cookie: "SID=termux-sid" },
+    });
   });
 
   it("respects SWEET_COOKIE_BROWSERS without overriding browsers", async () => {

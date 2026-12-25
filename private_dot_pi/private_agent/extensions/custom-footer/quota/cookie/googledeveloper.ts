@@ -1,5 +1,10 @@
 import type { Theme } from "@earendil-works/pi-coding-agent";
-import { getCookies, toCookieHeader, type BrowserName } from "@steipete/sweet-cookie";
+import {
+  getCookies,
+  toCookieHeader,
+  type BrowserName,
+  type GetCookiesOptions,
+} from "@steipete/sweet-cookie";
 import { readFile } from "node:fs/promises";
 import { homedir } from "node:os";
 import { join } from "node:path";
@@ -311,16 +316,34 @@ async function resolveGlideProfile(): Promise<string | null> {
 async function readBrowserCookie(
   browser?: BrowserName,
   firefoxProfile?: string,
+  extraOptions?: Pick<GetCookiesOptions, "chromiumBrowser" | "safeStoragePassword">,
 ): Promise<string | null> {
   try {
-    const { cookies } = await getCookies({
+    const options: GetCookiesOptions = {
       url: BENEFITS_URL,
       origins: ["https://google.com/"],
       mode: "first",
       timeoutMs: COOKIE_TIMEOUT_MS,
       ...(browser ? { browsers: [browser] } : {}),
       ...(firefoxProfile ? { firefoxProfile } : {}),
-    });
+      ...extraOptions,
+    };
+    const descriptor = process.env.TERMUX_VERSION
+      ? Object.getOwnPropertyDescriptor(process, "platform")
+      : undefined;
+    let pending: ReturnType<typeof getCookies>;
+    // @steipete/sweet-cookie skips android in chrome.js and dispatches synchronously before the first await.
+    if (descriptor?.configurable) {
+      Object.defineProperty(process, "platform", { ...descriptor, value: "linux" });
+      try {
+        pending = getCookies(options);
+      } finally {
+        Object.defineProperty(process, "platform", descriptor);
+      }
+    } else {
+      pending = getCookies(options);
+    }
+    const { cookies } = await pending;
     return toCookieHeader(cookies, { dedupeByName: true }) || null;
   } catch {
     return null;
@@ -344,6 +367,16 @@ export async function fetchGoogleDeveloperQuota(
 
     if (process.env.SWEET_COOKIE_BROWSERS?.trim() || process.env.SWEET_COOKIE_SOURCES?.trim()) {
       const cookie = await readBrowserCookie();
+      if (!cookie) return null;
+      const result = await fetchSessionQuota(cookie, signal);
+      return result === "rejected" ? null : result;
+    }
+
+    if (process.env.TERMUX_VERSION) {
+      const cookie = await readBrowserCookie("chrome", undefined, {
+        chromiumBrowser: "chromium",
+        safeStoragePassword: () => "",
+      });
       if (!cookie) return null;
       const result = await fetchSessionQuota(cookie, signal);
       return result === "rejected" ? null : result;
