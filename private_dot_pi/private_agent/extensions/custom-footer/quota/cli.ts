@@ -4,8 +4,6 @@ import { formatDecimal, formatRemaining } from "../utils.js";
 import { createSource, joinParts, type Source } from "./index.js";
 
 const execFileAsync = promisify(execFile);
-const MINUTE_MS = 60_000;
-const FETCH_TIMEOUT_MS = 15_000;
 
 interface AntigravityQuota {
   status?: string;
@@ -25,7 +23,6 @@ interface AntigravityQuota {
 export function createCliSources(): Record<string, Source> {
   return {
     antigravity: createSource<AntigravityQuota>("antigravity", {
-      cacheTtlMs: MINUTE_MS,
       async getAuth() {
         // Mirrors pi-antigravity's ACP_BIN env lookup:
         // https://github.com/Rahularya01/pi-antigravity/blob/c888ef63f7027cffa2480c7380b2e81601ad4e7b/src/acp/transport.ts#L56
@@ -34,10 +31,10 @@ export function createCliSources(): Record<string, Source> {
           process.env.ANTIGRAVITY_ACP_BIN?.trim() || process.env.NOAGY_ACP_BIN?.trim() || "agy"
         );
       },
-      async fetch(binary) {
+      async fetch(binary, signal) {
         const { stdout } = await execFileAsync(binary, ["usage", "--json"], {
           encoding: "utf8",
-          timeout: FETCH_TIMEOUT_MS,
+          signal,
         });
         const usage = JSON.parse(stdout) as AntigravityQuota | null;
         return usage?.status === "SUCCESS" ? usage : null;

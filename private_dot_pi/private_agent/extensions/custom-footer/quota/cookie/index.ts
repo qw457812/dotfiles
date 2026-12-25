@@ -8,9 +8,6 @@ import {
   type GoogleDeveloperQuotaAuth,
 } from "./googledeveloper.js";
 
-const MINUTE_MS = 60_000;
-const FETCH_TIMEOUT_MS = 15_000;
-
 // Xiaomi MiMo pay-as-you-go
 interface XiaomiQuota {
   code: number;
@@ -38,7 +35,6 @@ interface FreemodelQuota {
 export function createCookieSources(): Record<string, Source> {
   return {
     xiaomi: createSource<XiaomiQuota, string>("xiaomi", {
-      cacheTtlMs: MINUTE_MS,
       // TODO: get cookie from browser, see https://github.com/steipete/CodexBar
       async getAuth(): Promise<string | null> {
         // Manual cookie import
@@ -46,11 +42,11 @@ export function createCookieSources(): Record<string, Source> {
         // 2. Copy a `Cookie:` header from your browser’s Network tab
         return process.env.XIAOMI_MIMO_COOKIE || null;
       },
-      async fetch(cookie: string): Promise<XiaomiQuota | null> {
+      async fetch(cookie: string, signal: AbortSignal): Promise<XiaomiQuota | null> {
         // Ref: https://github.com/steipete/CodexBar/blob/ad33b32773bd6087cbb932ff60ae493008063cc4/Sources/CodexBarCore/Providers/MiMo/MiMoUsageFetcher.swift
         try {
           const resp = await fetch("https://platform.xiaomimimo.com/api/v1/balance", {
-            signal: AbortSignal.timeout(FETCH_TIMEOUT_MS),
+            signal,
             headers: {
               Accept: "application/json, text/plain, */*",
               "Accept-Language": "en-US,en;q=0.9",
@@ -77,16 +73,15 @@ export function createCookieSources(): Record<string, Source> {
       },
     }),
     freemodel: createSource<FreemodelQuota, string>("freemodel", {
-      cacheTtlMs: MINUTE_MS,
       async getAuth(): Promise<string | null> {
         return process.env.FREEMODEL_COOKIE || null;
       },
-      async fetch(cookie: string): Promise<FreemodelQuota | null> {
+      async fetch(cookie: string, signal: AbortSignal): Promise<FreemodelQuota | null> {
         // Ref: https://github.com/zhezzma/freemodel-proxy/blob/30e40671127b6fd8538fac220246f7a309a8e0cc/src/usage.js#L64-L73
         try {
           const resp = await fetch("https://freemodel.dev/api/usage", {
             method: "GET",
-            signal: AbortSignal.timeout(FETCH_TIMEOUT_MS),
+            signal,
             headers: {
               accept: "*/*",
               "cache-control": "no-cache",
@@ -120,12 +115,14 @@ export function createCookieSources(): Record<string, Source> {
     googledeveloper: createSource<GoogleDeveloperQuota, GoogleDeveloperQuotaAuth>(
       "googledeveloper",
       {
-        cacheTtlMs: 5 * MINUTE_MS,
+        cacheTtlMs: 5 * 60_000,
+        // Match CodexBar's 60s budget across multi-account serial page+RPC fetches.
+        fetchTimeoutMs: 60_000,
         async getAuth() {
           return getGoogleDeveloperQuotaAuth();
         },
-        async fetch(auth) {
-          return fetchGoogleDeveloperQuota(auth, FETCH_TIMEOUT_MS);
+        async fetch(auth, signal) {
+          return fetchGoogleDeveloperQuota(auth, signal);
         },
         format: formatGoogleDeveloperQuota,
       },

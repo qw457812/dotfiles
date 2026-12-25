@@ -2,8 +2,6 @@ import type { ModelRegistry } from "@earendil-works/pi-coding-agent";
 import { formatDecimal, formatRemaining } from "../utils.js";
 import { createSource, fetchJson, joinParts, readNum, type Source, type Theme } from "./index.js";
 
-const MINUTE_MS = 60_000;
-
 interface SyntheticQuota {
   rollingFiveHourLimit: {
     max: number;
@@ -76,10 +74,13 @@ function apiKeyAuth(provider: string) {
 export function createApiKeySources(): Record<string, Source> {
   return {
     synthetic: createSource("synthetic", {
-      cacheTtlMs: MINUTE_MS,
       getAuth: apiKeyAuth("synthetic"),
-      async fetch(apiKey: string): Promise<SyntheticQuota | null> {
-        const data = await fetchJson<SyntheticQuota>("https://api.synthetic.new/v2/quotas", apiKey);
+      async fetch(apiKey: string, signal: AbortSignal): Promise<SyntheticQuota | null> {
+        const data = await fetchJson<SyntheticQuota>(
+          "https://api.synthetic.new/v2/quotas",
+          apiKey,
+          signal,
+        );
         return data?.rollingFiveHourLimit ? data : null;
       },
       format(quota: SyntheticQuota, theme: Theme): string | null {
@@ -92,10 +93,9 @@ export function createApiKeySources(): Record<string, Source> {
       },
     }),
     neuralwatt: createSource("neuralwatt", {
-      cacheTtlMs: MINUTE_MS,
       getAuth: apiKeyAuth("neuralwatt"),
-      async fetch(apiKey: string): Promise<NeuralwattQuota | null> {
-        return fetchJson<NeuralwattQuota>("https://api.neuralwatt.com/v1/quota", apiKey);
+      async fetch(apiKey: string, signal: AbortSignal): Promise<NeuralwattQuota | null> {
+        return fetchJson<NeuralwattQuota>("https://api.neuralwatt.com/v1/quota", apiKey, signal);
       },
       format(quota: NeuralwattQuota, theme: Theme): string | null {
         const { balance, daily_free_energy: free } = quota;
@@ -111,12 +111,12 @@ export function createApiKeySources(): Record<string, Source> {
       },
     }),
     zai: createSource("zai", {
-      cacheTtlMs: MINUTE_MS,
       getAuth: apiKeyAuth("zai"),
-      async fetch(apiKey: string): Promise<ZaiQuota | null> {
+      async fetch(apiKey: string, signal: AbortSignal): Promise<ZaiQuota | null> {
         const data = await fetchJson<ZaiQuota>(
           "https://api.z.ai/api/monitor/usage/quota/limit",
           apiKey,
+          signal,
         );
         return data?.data?.limits ? data : null;
       },
@@ -138,10 +138,9 @@ export function createApiKeySources(): Record<string, Source> {
       },
     }),
     deepseek: createSource("deepseek", {
-      cacheTtlMs: MINUTE_MS,
       getAuth: apiKeyAuth("deepseek"),
-      async fetch(apiKey: string): Promise<DeepSeekQuota | null> {
-        return fetchJson<DeepSeekQuota>("https://api.deepseek.com/user/balance", apiKey);
+      async fetch(apiKey: string, signal: AbortSignal): Promise<DeepSeekQuota | null> {
+        return fetchJson<DeepSeekQuota>("https://api.deepseek.com/user/balance", apiKey, signal);
       },
       format(quota: DeepSeekQuota, theme: Theme): string | null {
         return joinParts(
@@ -155,23 +154,21 @@ export function createApiKeySources(): Record<string, Source> {
       },
     }),
     crofai: createSource("crofai", {
-      cacheTtlMs: MINUTE_MS,
       getAuth: apiKeyAuth("crofai"),
-      async fetch(apiKey: string): Promise<CrofQuota | null> {
-        return fetchJson<CrofQuota>("https://crof.ai/usage_api/", apiKey);
+      async fetch(apiKey: string, signal: AbortSignal): Promise<CrofQuota | null> {
+        return fetchJson<CrofQuota>("https://crof.ai/usage_api/", apiKey, signal);
       },
       format(quota: CrofQuota, theme: Theme): string | null {
         return theme.fg("accent", `$${formatDecimal(quota.credits, 2)}`);
       },
     }),
     smartaipi: createSource("smartaipi", {
-      cacheTtlMs: MINUTE_MS,
       async getAuth(): Promise<string | null> {
         return process.env.SMART_AIPI_TOKEN || null;
       },
-      async fetch(token: string): Promise<SmartaipiQuota | null> {
+      async fetch(token: string, signal: AbortSignal): Promise<SmartaipiQuota | null> {
         // https://www.npmjs.com/package/@smart-aipi/mcp
-        return fetchJson<SmartaipiQuota>("https://smartaipi.com/api/usage", token);
+        return fetchJson<SmartaipiQuota>("https://smartaipi.com/api/usage", token, signal);
       },
       format(quota: SmartaipiQuota, theme: Theme): string | null {
         return theme.fg(
@@ -181,11 +178,10 @@ export function createApiKeySources(): Record<string, Source> {
       },
     }),
     hyper: createSource("hyper", {
-      cacheTtlMs: MINUTE_MS,
       getAuth: apiKeyAuth("hyper"),
       // https://github.com/charmbracelet/pi-hyper-provider/blob/e9c2a25d33539a3d935a596ee68284223938faa1/src/credits.ts
-      async fetch(apiKey: string): Promise<HyperQuota | null> {
-        return fetchJson<HyperQuota>("https://hyper.charm.land/v1/credits", apiKey);
+      async fetch(apiKey: string, signal: AbortSignal): Promise<HyperQuota | null> {
+        return fetchJson<HyperQuota>("https://hyper.charm.land/v1/credits", apiKey, signal);
       },
       format(quota: HyperQuota, theme: Theme): string | null {
         if (typeof quota.balance !== "number") return null;
@@ -193,10 +189,13 @@ export function createApiKeySources(): Record<string, Source> {
       },
     }),
     coralbricks: createSource("coralbricks", {
-      cacheTtlMs: MINUTE_MS,
       getAuth: apiKeyAuth("coralbricks"),
-      async fetch(apiKey: string): Promise<CoralbricksQuota | null> {
-        return fetchJson<CoralbricksQuota>("https://inference.coralbricks.ai/v1/quota", apiKey);
+      async fetch(apiKey: string, signal: AbortSignal): Promise<CoralbricksQuota | null> {
+        return fetchJson<CoralbricksQuota>(
+          "https://inference.coralbricks.ai/v1/quota",
+          apiKey,
+          signal,
+        );
       },
       format(quota: CoralbricksQuota, theme: Theme): string | null {
         if (typeof quota.balance !== "number") return null;
@@ -204,10 +203,9 @@ export function createApiKeySources(): Record<string, Source> {
       },
     }),
     lyber: createSource("lyber", {
-      cacheTtlMs: MINUTE_MS,
       getAuth: apiKeyAuth("lyber"),
-      async fetch(apiKey: string): Promise<LyberQuota | null> {
-        return fetchJson<LyberQuota>("https://api.lyber.ai/v1/credits", apiKey);
+      async fetch(apiKey: string, signal: AbortSignal): Promise<LyberQuota | null> {
+        return fetchJson<LyberQuota>("https://api.lyber.ai/v1/credits", apiKey, signal);
       },
       format(quota: LyberQuota, theme: Theme): string | null {
         const available = readNum(quota.available_micro_usdc);

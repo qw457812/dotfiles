@@ -30,9 +30,10 @@ interface CachedValue<T> {
 }
 
 export interface SourceConfig<T, A = string> {
-  cacheTtlMs: number;
+  cacheTtlMs?: number;
+  fetchTimeoutMs?: number;
   getAuth: (modelRegistry: ModelRegistry) => Promise<A | null>;
-  fetch: (auth: A) => Promise<T | null>;
+  fetch: (auth: A, signal: AbortSignal) => Promise<T | null>;
   format: (quota: T, theme: Theme) => string | null;
 }
 
@@ -58,10 +59,14 @@ export async function readJson<T>(path: string): Promise<T | null> {
   }
 }
 
-export async function fetchJson<T>(url: string, token: string): Promise<T | null> {
+export async function fetchJson<T>(
+  url: string,
+  token: string,
+  signal: AbortSignal,
+): Promise<T | null> {
   try {
     const resp = await fetch(url, {
-      signal: AbortSignal.timeout(FETCH_TIMEOUT_MS),
+      signal,
       headers: { Authorization: `Bearer ${token}` },
     });
     if (!resp.ok) return null;
@@ -110,14 +115,15 @@ export function readNum(v: unknown): number | null {
 }
 
 export function createSource<T, A = string>(provider: string, config: SourceConfig<T, A>): Source {
+  const cacheTtlMs = config.cacheTtlMs ?? MINUTE_MS;
+  const fetchTimeoutMs = config.fetchTimeoutMs ?? FETCH_TIMEOUT_MS;
   let cache: CachedValue<T> | null = null;
   let fetching = false;
   let nextRetryAt = 0;
   let retryDelayMs = BASE_RETRY_DELAY_MS;
 
   async function load(modelRegistry: ModelRegistry): Promise<CachedValue<T> | null> {
-    const cached =
-      fresh(cache, config.cacheTtlMs) ?? (await readCache<T>(provider, config.cacheTtlMs));
+    const cached = fresh(cache, cacheTtlMs) ?? (await readCache<T>(provider, cacheTtlMs));
     if (cached) {
       nextRetryAt = 0;
       retryDelayMs = BASE_RETRY_DELAY_MS;
@@ -131,7 +137,7 @@ export function createSource<T, A = string>(provider: string, config: SourceConf
       return null;
     }
 
-    const quota = await config.fetch(auth);
+    const quota = await config.fetch(auth, AbortSignal.timeout(fetchTimeoutMs));
     if (!quota) {
       nextRetryAt = Date.now() + retryDelayMs;
       retryDelayMs = Math.min(retryDelayMs * 2, MAX_RETRY_DELAY_MS);
@@ -152,7 +158,7 @@ export function createSource<T, A = string>(provider: string, config: SourceConf
 
   return {
     get(theme: Theme): string | null {
-      const cached = fresh(cache, config.cacheTtlMs);
+      const cached = fresh(cache, cacheTtlMs);
       if (!cached) return null;
       try {
         return config.format(cached.value, theme);
@@ -162,7 +168,7 @@ export function createSource<T, A = string>(provider: string, config: SourceConf
       }
     },
     async refresh(tui: TUI, modelRegistry: ModelRegistry): Promise<void> {
-      if (fetching || fresh(cache, config.cacheTtlMs)) {
+      if (fetching || fresh(cache, cacheTtlMs)) {
         return;
       }
       if (Date.now() < nextRetryAt) {

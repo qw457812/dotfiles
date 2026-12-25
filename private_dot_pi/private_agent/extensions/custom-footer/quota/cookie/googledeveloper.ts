@@ -185,14 +185,14 @@ export function parseCredits(payload: unknown, now = Date.now()): GoogleDevelope
 async function requestText(
   url: string,
   cookie: string,
-  timeoutMs: number,
+  signal: AbortSignal,
   init: { method?: string; headers?: Record<string, string>; body?: string } = {},
 ): Promise<string | null> {
   const resp = await fetch(url, {
     method: init.method,
     body: init.body,
     redirect: "manual",
-    signal: AbortSignal.timeout(timeoutMs),
+    signal,
     headers: {
       "User-Agent": USER_AGENT,
       "Accept-Language": "en-US,en;q=0.9",
@@ -210,13 +210,13 @@ async function requestText(
 // Ref: https://github.com/steipete/CodexBar/blob/27646758e744a8002b567ec13bbfb94835a7cdc4/Sources/CodexBarCore/Resources/Plugins/googledeveloper.ts
 async function fetchSessionQuota(
   cookie: string,
-  timeoutMs: number,
+  signal: AbortSignal,
 ): Promise<GoogleDeveloperQuota | "rejected" | null> {
   const seenEmails = new Set<string>();
   let signedIn = false;
 
   for (let account = 0; account < MAX_ACCOUNTS; account += 1) {
-    const page = await requestText(`${BENEFITS_URL}?authuser=${account}`, cookie, timeoutMs, {
+    const page = await requestText(`${BENEFITS_URL}?authuser=${account}`, cookie, signal, {
       headers: { Accept: "text/html" },
     });
     if (page === null) return signedIn ? null : "rejected";
@@ -230,7 +230,7 @@ async function fetchSessionQuota(
     const rpc = await requestText(
       `${ORIGIN}/_/GoogleDeveloperProfile/data/batchexecute?rpcids=${RPC_ID}&source-path=%2Fbenefits&hl=en&authuser=${account}&rt=c`,
       cookie,
-      timeoutMs,
+      signal,
       {
         method: "POST",
         headers: {
@@ -334,22 +334,23 @@ export function getGoogleDeveloperQuotaAuth(): GoogleDeveloperQuotaAuth {
 
 export async function fetchGoogleDeveloperQuota(
   auth: GoogleDeveloperQuotaAuth,
-  timeoutMs: number,
+  signal: AbortSignal,
 ): Promise<GoogleDeveloperQuota | null> {
   try {
     if ("cookie" in auth) {
-      const result = await fetchSessionQuota(auth.cookie, timeoutMs);
+      const result = await fetchSessionQuota(auth.cookie, signal);
       return result === "rejected" ? null : result;
     }
 
     if (process.env.SWEET_COOKIE_BROWSERS?.trim() || process.env.SWEET_COOKIE_SOURCES?.trim()) {
       const cookie = await readBrowserCookie();
       if (!cookie) return null;
-      const result = await fetchSessionQuota(cookie, timeoutMs);
+      const result = await fetchSessionQuota(cookie, signal);
       return result === "rejected" ? null : result;
     }
 
     for (const browser of DEFAULT_BROWSERS) {
+      if (signal.aborted) return null;
       let cookie: string | null;
       if (browser === "glide") {
         const profile = await resolveGlideProfile();
@@ -359,7 +360,7 @@ export async function fetchGoogleDeveloperQuota(
         cookie = await readBrowserCookie(browser);
       }
       if (!cookie) continue;
-      const result = await fetchSessionQuota(cookie, timeoutMs);
+      const result = await fetchSessionQuota(cookie, signal);
       if (result !== "rejected") return result;
     }
 

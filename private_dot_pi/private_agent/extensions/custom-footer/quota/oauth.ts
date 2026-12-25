@@ -4,8 +4,6 @@ import { formatDecimal, formatRemaining } from "../utils.js";
 import { createSource, fetchJson, joinParts, readJson, type Source, type Theme } from "./index.js";
 
 const PI_AGENT_AUTH_PATH = join(getAgentDir(), "auth.json");
-const MINUTE_MS = 60_000;
-const FETCH_TIMEOUT_MS = 15_000;
 
 interface CopilotQuota {
   quota_snapshots: {
@@ -101,13 +99,16 @@ async function readAuth<T = Record<string, unknown>>(provider: string): Promise<
 export function createOAuthSources(): Record<string, Source> {
   return {
     "github-copilot": createSource("github-copilot", {
-      cacheTtlMs: MINUTE_MS,
       async getAuth(): Promise<string | null> {
         // curl -s "https://api.github.com/copilot_internal/user" -H "Authorization: Bearer $(jq -r '.[] | select(.oauth_token) | .oauth_token' ~/.config/github-copilot/apps.json | head -1)"
         return (await readAuth<{ refresh?: string }>("github-copilot"))?.refresh ?? null;
       },
-      async fetch(token: string): Promise<CopilotQuota | null> {
-        return fetchJson<CopilotQuota>("https://api.github.com/copilot_internal/user", token);
+      async fetch(token: string, signal: AbortSignal): Promise<CopilotQuota | null> {
+        return fetchJson<CopilotQuota>(
+          "https://api.github.com/copilot_internal/user",
+          token,
+          signal,
+        );
       },
       format(quota: CopilotQuota, theme: Theme): string | null {
         const premium = quota.quota_snapshots.premium_interactions;
@@ -115,15 +116,15 @@ export function createOAuthSources(): Record<string, Source> {
       },
     }),
     "openai-codex": createSource("openai-codex", {
-      cacheTtlMs: MINUTE_MS,
       async getAuth(modelRegistry): Promise<string | null> {
         // curl -s -H "Authorization: Bearer $(cat ~/.codex/auth.json | jq -r '.tokens.access_token')" "https://chatgpt.com/backend-api/wham/usage" | jq .
         return (await modelRegistry.getApiKeyForProvider("openai-codex")) ?? null;
       },
-      async fetch(token: string): Promise<CodexQuota | null> {
+      async fetch(token: string, signal: AbortSignal): Promise<CodexQuota | null> {
         const quota = await fetchJson<CodexQuota["quota"]>(
           "https://chatgpt.com/backend-api/wham/usage",
           token,
+          signal,
         );
         if (!quota) {
           return null;
@@ -133,6 +134,7 @@ export function createOAuthSources(): Record<string, Source> {
             ? await fetchJson<CodexQuota["reset"]>(
                 "https://chatgpt.com/backend-api/wham/rate-limit-reset-credits",
                 token,
+                signal,
               )
             : null;
         return { quota, reset };
@@ -172,19 +174,20 @@ export function createOAuthSources(): Record<string, Source> {
     }),
     // Ref: https://github.com/patlux/pi-commandcode-provider/blob/96356698fa046f0e14cd9bdf622454aa8ff4750a/src/quota.ts
     commandcode: createSource("commandcode", {
-      cacheTtlMs: MINUTE_MS,
       async getAuth(modelRegistry): Promise<string | null> {
         return (await modelRegistry.getApiKeyForProvider("commandcode")) ?? null;
       },
-      async fetch(token: string): Promise<CommandCodeQuota | null> {
+      async fetch(token: string, signal: AbortSignal): Promise<CommandCodeQuota | null> {
         const [quota, sub] = await Promise.all([
           fetchJson<CommandCodeQuota["quota"]>(
             "https://api.commandcode.ai/v1/billing/credits",
             token,
+            signal,
           ),
           fetchJson<{ data?: CommandCodeQuota["sub"] }>(
             "https://api.commandcode.ai/v1/billing/subscriptions",
             token,
+            signal,
           ),
         ]);
         return quota ? { quota, sub: sub?.data ?? null } : null;
@@ -220,7 +223,6 @@ export function createOAuthSources(): Record<string, Source> {
       },
     }),
     codebuddy: createSource<CodebuddyQuota, CodebuddyQuotaAuth>("codebuddy", {
-      cacheTtlMs: MINUTE_MS,
       async getAuth(modelRegistry): Promise<CodebuddyQuotaAuth | null> {
         try {
           const authResult = await modelRegistry.getProviderAuth("codebuddy");
@@ -235,7 +237,7 @@ export function createOAuthSources(): Record<string, Source> {
           return null;
         }
       },
-      async fetch(auth): Promise<CodebuddyQuota | null> {
+      async fetch(auth, signal): Promise<CodebuddyQuota | null> {
         try {
           // https://www.codebuddy.cn/profile/usage
           // Opaque `ck_` keys need the /v2 prefix; the unprefixed route 401s them at the
@@ -244,7 +246,7 @@ export function createOAuthSources(): Record<string, Source> {
             "https://www.codebuddy.cn/v2/billing/meter/get-enterprise-user-usage",
             {
               method: "POST",
-              signal: AbortSignal.timeout(FETCH_TIMEOUT_MS),
+              signal,
               headers: {
                 Authorization: `Bearer ${auth.access}`,
                 ...(auth.enterpriseId ? { "X-Enterprise-Id": auth.enterpriseId } : {}),
@@ -269,7 +271,6 @@ export function createOAuthSources(): Record<string, Source> {
       },
     }),
     kiro: createSource<KiroQuota, KiroQuotaAuth>("kiro", {
-      cacheTtlMs: MINUTE_MS,
       async getAuth(modelRegistry): Promise<KiroQuotaAuth | null> {
         const access = await modelRegistry.getApiKeyForProvider("kiro");
         if (!access) return null;
@@ -280,7 +281,7 @@ export function createOAuthSources(): Record<string, Source> {
         return { access, region, profileArn: stored.profileArn };
       },
       // https://github.com/mikeyobrien/pi-provider-kiro/blob/0899ed9c823e3bea592f642472f134f4439e4fee/src/management.ts#L340-L366
-      async fetch(auth): Promise<KiroQuota | null> {
+      async fetch(auth, signal): Promise<KiroQuota | null> {
         try {
           const url = new URL(`https://management.${auth.region}.kiro.dev/Get-Usage-Limits`);
           url.search = new URLSearchParams({
@@ -291,7 +292,7 @@ export function createOAuthSources(): Record<string, Source> {
           }).toString();
           const resp = await fetch(url, {
             method: "GET",
-            signal: AbortSignal.timeout(FETCH_TIMEOUT_MS),
+            signal,
             headers: {
               Accept: "application/json",
               Authorization: `Bearer ${auth.access}`,

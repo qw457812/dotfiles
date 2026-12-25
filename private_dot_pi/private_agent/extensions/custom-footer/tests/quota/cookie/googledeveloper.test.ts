@@ -76,7 +76,10 @@ describe("googledeveloper", () => {
       .mockResolvedValueOnce(httpResponse(200, benefitsPage("user@example.com", "page-token")))
       .mockResolvedValueOnce(httpResponse(200, benefitsEnvelope(...expected[0])));
 
-    const response = await fetchGoogleDeveloperQuota({ cookie: "SID=abc" }, 15_000);
+    const response = await fetchGoogleDeveloperQuota(
+      { cookie: "SID=abc" },
+      AbortSignal.timeout(15_000),
+    );
 
     expect(response).toEqual(expected);
     expect(parseCredits(response)).toEqual({
@@ -119,7 +122,10 @@ describe("googledeveloper", () => {
       .mockResolvedValueOnce(httpResponse(200, benefitsPage("user@example.com", "token")))
       .mockResolvedValueOnce(httpResponse(200, benefitsEnvelope(...expected[0])));
 
-    const response = await fetchGoogleDeveloperQuota({ cookie: "SID=abc" }, 15_000);
+    const response = await fetchGoogleDeveloperQuota(
+      { cookie: "SID=abc" },
+      AbortSignal.timeout(15_000),
+    );
     expect(response).toEqual(expected);
     expect(parseCredits(response)).toEqual({
       currency: "EUR",
@@ -135,7 +141,10 @@ describe("googledeveloper", () => {
       .mockResolvedValueOnce(httpResponse(200, benefitsPage("user@example.com", "token")))
       .mockResolvedValueOnce(httpResponse(200, benefitsEnvelope(...expected[0])));
 
-    const response = await fetchGoogleDeveloperQuota({ cookie: "SID=abc" }, 15_000);
+    const response = await fetchGoogleDeveloperQuota(
+      { cookie: "SID=abc" },
+      AbortSignal.timeout(15_000),
+    );
     expect(response).toEqual(expected);
     expect(parseCredits(response)).toEqual({
       currency: "TRY",
@@ -160,7 +169,10 @@ describe("googledeveloper", () => {
       .mockResolvedValueOnce(httpResponse(200, benefitsPage("user@example.com", "token")))
       .mockResolvedValueOnce(httpResponse(200, benefitsEnvelope(...expected[0])));
 
-    const response = await fetchGoogleDeveloperQuota({ cookie: "SID=abc" }, 15_000);
+    const response = await fetchGoogleDeveloperQuota(
+      { cookie: "SID=abc" },
+      AbortSignal.timeout(15_000),
+    );
     expect(response).toEqual(expected);
     expect(parseCredits(response)).toEqual({
       currency: "USD",
@@ -184,7 +196,9 @@ describe("googledeveloper", () => {
       .mockResolvedValueOnce(httpResponse(200, benefitsPage("c@example.com", "t2")))
       .mockResolvedValueOnce(httpResponse(200, benefitsEnvelope(...expected[0])));
 
-    expect(await fetchGoogleDeveloperQuota({ cookie: "SID=abc" }, 15_000)).toEqual(expected);
+    expect(
+      await fetchGoogleDeveloperQuota({ cookie: "SID=abc" }, AbortSignal.timeout(15_000)),
+    ).toEqual(expected);
     expect(fetchMock).toHaveBeenCalledTimes(6);
 
     fetchMock.mockReset();
@@ -193,7 +207,9 @@ describe("googledeveloper", () => {
         .mockResolvedValueOnce(httpResponse(200, benefitsPage(`user${i}@example.com`, `t${i}`)))
         .mockResolvedValueOnce(httpResponse(200, benefitsEnvelope()));
     }
-    expect(await fetchGoogleDeveloperQuota({ cookie: "SID=abc" }, 15_000)).toBeNull();
+    expect(
+      await fetchGoogleDeveloperQuota({ cookie: "SID=abc" }, AbortSignal.timeout(15_000)),
+    ).toBeNull();
     expect(fetchMock).toHaveBeenCalledTimes(16);
 
     fetchMock.mockReset();
@@ -201,7 +217,9 @@ describe("googledeveloper", () => {
       .mockResolvedValueOnce(httpResponse(200, benefitsPage("dup@example.com", "t0")))
       .mockResolvedValueOnce(httpResponse(200, benefitsEnvelope()))
       .mockResolvedValueOnce(httpResponse(200, benefitsPage("dup@example.com", "t1")));
-    expect(await fetchGoogleDeveloperQuota({ cookie: "SID=abc" }, 15_000)).toBeNull();
+    expect(
+      await fetchGoogleDeveloperQuota({ cookie: "SID=abc" }, AbortSignal.timeout(15_000)),
+    ).toBeNull();
     expect(fetchMock).toHaveBeenCalledTimes(3);
   });
 
@@ -232,7 +250,9 @@ describe("googledeveloper", () => {
       .mockResolvedValueOnce(httpResponse(200, benefitsPage("user@example.com", "token")))
       .mockResolvedValueOnce(httpResponse(200, benefitsEnvelope(...expected[0])));
 
-    expect(await fetchGoogleDeveloperQuota({ browser: true }, 15_000)).toEqual(expected);
+    expect(await fetchGoogleDeveloperQuota({ browser: true }, AbortSignal.timeout(15_000))).toEqual(
+      expected,
+    );
     expect(getCookies).toHaveBeenNthCalledWith(1, {
       url: "https://me.developers.google.com/benefits",
       origins: ["https://google.com/"],
@@ -265,7 +285,9 @@ describe("googledeveloper", () => {
       .mockResolvedValueOnce(httpResponse(200, benefitsPage("user@example.com", "token")))
       .mockResolvedValueOnce(httpResponse(200, benefitsEnvelope(...expected[0])));
 
-    expect(await fetchGoogleDeveloperQuota({ browser: true }, 15_000)).toEqual(expected);
+    expect(await fetchGoogleDeveloperQuota({ browser: true }, AbortSignal.timeout(15_000))).toEqual(
+      expected,
+    );
     expect(getCookies).toHaveBeenCalledTimes(1);
     expect(getCookies).toHaveBeenCalledWith({
       url: "https://me.developers.google.com/benefits",
@@ -289,7 +311,9 @@ describe("googledeveloper", () => {
       .mockResolvedValueOnce(httpResponse(200, benefitsPage("user@example.com", "token")))
       .mockResolvedValueOnce(httpResponse(200, benefitsEnvelope(...expected[0])));
 
-    expect(await fetchGoogleDeveloperQuota({ browser: true }, 15_000)).toEqual(expected);
+    expect(await fetchGoogleDeveloperQuota({ browser: true }, AbortSignal.timeout(15_000))).toEqual(
+      expected,
+    );
     expect(getCookies).toHaveBeenNthCalledWith(1, {
       url: "https://me.developers.google.com/benefits",
       origins: ["https://google.com/"],
@@ -317,7 +341,9 @@ describe("googledeveloper", () => {
       .mockResolvedValueOnce(httpResponse(200, benefitsEnvelope()))
       .mockResolvedValueOnce(httpResponse(302, ""));
 
-    expect(await fetchGoogleDeveloperQuota({ browser: true }, 15_000)).toBeNull();
+    expect(
+      await fetchGoogleDeveloperQuota({ browser: true }, AbortSignal.timeout(15_000)),
+    ).toBeNull();
     expect(getCookies).toHaveBeenCalledTimes(1);
   });
 
@@ -326,7 +352,9 @@ describe("googledeveloper", () => {
     toCookieHeader.mockReturnValue("SID=chrome");
     fetchMock.mockResolvedValueOnce(httpResponse(status, ""));
 
-    expect(await fetchGoogleDeveloperQuota({ browser: true }, 15_000)).toBeNull();
+    expect(
+      await fetchGoogleDeveloperQuota({ browser: true }, AbortSignal.timeout(15_000)),
+    ).toBeNull();
     expect(getCookies).toHaveBeenCalledTimes(1);
   });
 
@@ -339,7 +367,9 @@ describe("googledeveloper", () => {
       .mockResolvedValueOnce(httpResponse(200, benefitsPage("user@example.com", "token")))
       .mockResolvedValueOnce(httpResponse(200, benefitsEnvelope(...expected[0])));
 
-    expect(await fetchGoogleDeveloperQuota({ browser: true }, 15_000)).toEqual(expected);
+    expect(await fetchGoogleDeveloperQuota({ browser: true }, AbortSignal.timeout(15_000))).toEqual(
+      expected,
+    );
     expect(readFile).not.toHaveBeenCalled();
     expect(getCookies).toHaveBeenCalledTimes(1);
     expect(getCookies).toHaveBeenCalledWith({
@@ -368,7 +398,9 @@ describe("googledeveloper", () => {
       .mockResolvedValueOnce(httpResponse(200, benefitsPage("user@example.com", "token")))
       .mockResolvedValueOnce(httpResponse(200, body));
 
-    expect(await fetchGoogleDeveloperQuota({ cookie: "SID=abc" }, 15_000)).toBeNull();
+    expect(
+      await fetchGoogleDeveloperQuota({ cookie: "SID=abc" }, AbortSignal.timeout(15_000)),
+    ).toBeNull();
   });
 
   it("formats quota payloads with optional expiry and hides invalid ones", () => {

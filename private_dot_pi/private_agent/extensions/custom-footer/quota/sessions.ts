@@ -8,7 +8,6 @@ import { createSource, joinParts, readNum, type Source, type Theme } from "./ind
 
 const PI_AGENT_SESSIONS_DIR = join(getAgentDir(), "sessions");
 const IS_TERMUX = Boolean(process.env.TERMUX_VERSION);
-const MINUTE_MS = 60_000;
 
 // Fire Pass V2 is unlimited
 interface FirepassUsage {
@@ -123,7 +122,7 @@ async function getDailyFirepassUsage(): Promise<FirepassUsage> {
 export function createSessionSources(): Record<string, Source> {
   return {
     firepass: createSource("firepass", {
-      cacheTtlMs: IS_TERMUX ? 5 * MINUTE_MS : MINUTE_MS,
+      ...(IS_TERMUX ? { cacheTtlMs: 5 * 60_000 } : {}),
       async getAuth(): Promise<string | null> {
         return "-";
       },
