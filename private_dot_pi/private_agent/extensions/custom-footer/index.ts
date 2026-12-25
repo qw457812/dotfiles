@@ -27,6 +27,7 @@ import type {
   ExtensionAPI,
   ExtensionContext,
   ReadonlyFooterDataProvider,
+  Theme,
 } from "@earendil-works/pi-coding-agent";
 import { VERSION } from "@earendil-works/pi-coding-agent";
 import { type TUI, truncateToWidth, visibleWidth } from "@earendil-works/pi-tui";
@@ -70,11 +71,7 @@ export default function (pi: ExtensionAPI) {
   }
 
   function createFooterFactory(ctx: ExtensionContext) {
-    return (
-      tui: TUI,
-      theme: { fg(color: string, text: string): string },
-      footerData: ReadonlyFooterDataProvider,
-    ) => {
+    return (tui: TUI, theme: Theme, footerData: ReadonlyFooterDataProvider) => {
       const unsub = footerData.onBranchChange(() => tui.requestRender());
       const timer = setInterval(() => tui.requestRender(), 30000);
       const getSessionStats = createSessionStatsGetter(ctx);

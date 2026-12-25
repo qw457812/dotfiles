@@ -1,4 +1,8 @@
-import { getAgentDir, type ModelRegistry } from "@earendil-works/pi-coding-agent";
+import {
+  getAgentDir,
+  type ModelRegistry,
+  type Theme as PiTheme,
+} from "@earendil-works/pi-coding-agent";
 import type { TUI } from "@earendil-works/pi-tui";
 import { execFile } from "node:child_process";
 import { createReadStream, type Dirent } from "node:fs";
@@ -9,12 +13,12 @@ import readline from "node:readline";
 import { promisify } from "node:util";
 import {
   fetchGoogleDeveloperQuota,
-  formatMoney,
-  getGoogleDeveloperAuth,
-  type GoogleDeveloperAuth,
+  formatGoogleDeveloperQuota,
+  getGoogleDeveloperQuotaAuth,
   type GoogleDeveloperQuota,
+  type GoogleDeveloperQuotaAuth,
 } from "./googledeveloper.js";
-import { formatDecimal, formatTokens } from "./utils.js";
+import { formatDecimal, formatRemaining, formatTokens } from "./utils.js";
 
 const execFileAsync = promisify(execFile);
 
@@ -25,8 +29,6 @@ const IS_TERMUX = Boolean(process.env.TERMUX_VERSION);
 
 const SECOND_MS = 1000;
 const MINUTE_MS = 60 * SECOND_MS;
-const HOUR_MS = 60 * MINUTE_MS;
-const DAY_MS = 24 * HOUR_MS;
 const FETCH_TIMEOUT_MS = 15 * SECOND_MS;
 const BASE_RETRY_DELAY_MS = 30 * SECOND_MS;
 const MAX_RETRY_DELAY_MS = 4 * MINUTE_MS;
@@ -36,9 +38,7 @@ const PROVIDER_ALIASES: Record<string, string> = {
   google: "googledeveloper",
 };
 
-interface Theme {
-  fg(color: string, text: string): string;
-}
+type Theme = Pick<PiTheme, "fg">;
 
 interface SyntheticQuota {
   rollingFiveHourLimit: {
@@ -304,36 +304,6 @@ async function writeCache<T>(provider: string, value: T): Promise<void> {
 async function readAuth<T = Record<string, unknown>>(provider: string): Promise<T | null> {
   const auth = await readJson<Record<string, T>>(PI_AGENT_AUTH_PATH);
   return auth?.[provider] ?? null;
-}
-
-function formatRemaining(
-  date: string | number,
-  { coarse = false }: { coarse?: boolean } = {},
-): string {
-  const time = typeof date === "number" ? date : new Date(date).getTime();
-  if (!Number.isFinite(time)) return "?";
-
-  const diff = time - Date.now();
-
-  if (diff < SECOND_MS) {
-    return diff <= 0 ? "0s" : "<1s";
-  }
-
-  const days = Math.floor(diff / DAY_MS);
-  const hours = Math.floor((diff % DAY_MS) / HOUR_MS);
-  const minutes = Math.floor((diff % HOUR_MS) / MINUTE_MS);
-  const seconds = Math.floor((diff % MINUTE_MS) / SECOND_MS);
-
-  if (days > 0) {
-    return hours > 0 && !coarse ? `${days}d${hours}h` : `${days}d`;
-  }
-  if (hours > 0) {
-    return minutes > 0 && !coarse ? `${hours}h${minutes}m` : `${hours}h`;
-  }
-  if (minutes > 0) {
-    return `${minutes}m`;
-  }
-  return `${seconds}s`;
 }
 
 function joinParts(
@@ -699,10 +669,7 @@ const sources: Record<string, Source> = {
   }),
   xiaomi: createSource<XiaomiQuota, string>("xiaomi", {
     cacheTtlMs: MINUTE_MS,
-    // TODO: get cookie from browser
-    // https://github.com/steipete/CodexBar
-    // https://github.com/steipete/sweet-cookie
-    // https://github.com/glide-browser/glide
+    // TODO: get cookie from browser, see https://github.com/steipete/CodexBar
     async getAuth(): Promise<string | null> {
       // Manual cookie import
       // 1. Open `https://platform.xiaomimimo.com/#/console/balance`
@@ -968,34 +935,15 @@ const sources: Record<string, Source> = {
         : theme.fg("accent", `$${formatDecimal(available / 1_000_000, 2)}`);
     },
   }),
-  googledeveloper: createSource<GoogleDeveloperQuota, GoogleDeveloperAuth>("googledeveloper", {
+  googledeveloper: createSource<GoogleDeveloperQuota, GoogleDeveloperQuotaAuth>("googledeveloper", {
     cacheTtlMs: 5 * MINUTE_MS,
     async getAuth() {
-      return getGoogleDeveloperAuth();
+      return getGoogleDeveloperQuotaAuth();
     },
     async fetch(auth) {
       return fetchGoogleDeveloperQuota(auth, FETCH_TIMEOUT_MS);
     },
-    format(quota, theme) {
-      if (
-        typeof quota.currency !== "string" ||
-        !/^[A-Z]{3}$/.test(quota.currency) ||
-        typeof quota.remaining !== "number" ||
-        !Number.isFinite(quota.remaining) ||
-        typeof quota.granted !== "number" ||
-        !Number.isFinite(quota.granted)
-      ) {
-        return null;
-      }
-      const expiry =
-        typeof quota.expiresAt === "number" && Number.isFinite(quota.expiresAt)
-          ? `/${formatRemaining(quota.expiresAt, { coarse: true })}`
-          : "";
-      return `${theme.fg("accent", formatMoney(quota.remaining, quota.currency))}${theme.fg(
-        "dim",
-        `/${formatMoney(quota.granted, quota.currency)}${expiry}`,
-      )}`;
-    },
+    format: formatGoogleDeveloperQuota,
   }),
   antigravity: createSource<AntigravityQuota>("antigravity", {
     cacheTtlMs: MINUTE_MS,

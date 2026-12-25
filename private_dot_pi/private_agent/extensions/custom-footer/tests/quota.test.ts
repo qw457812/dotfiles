@@ -88,8 +88,8 @@ describe("custom footer quota validation", () => {
     ["openai-codex", { quota: { rate_limit: {} }, reset: { credits: [null] } }],
     ["kiro", { usageBreakdownList: [null] }],
     ["antigravity", { command: { data: { groups: [null] } } }],
-    ["googledeveloper", { currency: "usd", remaining: 1, granted: 2 }],
-    ["googledeveloper", { currency: "USD", remaining: "bad", granted: 2 }],
+    ["googledeveloper", { currency: "USD", remaining: 1, granted: 2 }],
+    ["googledeveloper", [[null]]],
     ["lyber", {}],
   ])("hides malformed %s cached quota without interrupting rendering", async (provider, value) => {
     const f = await fixture();
@@ -575,9 +575,12 @@ describe("Google Developer Program footer routing", () => {
     async (provider) => {
       const f = await fixture();
       const expiresAt = Date.now() + 10 * 86_400_000 + 3_600_000;
+      const offer: unknown[] = [];
+      offer[1] = [Math.floor(expiresAt / 1000), 0];
+      offer[6] = [["USD", 10], ["USD", 9, 500_000_000], "billingAccounts/123"];
       vi.mocked(readFile).mockResolvedValue(
         JSON.stringify({
-          value: { currency: "USD", granted: 10, remaining: 9.5, expiresAt },
+          value: [[[19, 2, null, null, null, null, null, null, [1], offer]]],
           updatedAt: Date.now(),
         }),
       );

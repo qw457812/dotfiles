@@ -1,3 +1,6 @@
+import { readFile } from "node:fs/promises";
+import { homedir } from "node:os";
+import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 const { getCookies, toCookieHeader } = vi.hoisted(() => ({
@@ -6,15 +9,19 @@ const { getCookies, toCookieHeader } = vi.hoisted(() => ({
 }));
 
 vi.mock("@steipete/sweet-cookie", () => ({ getCookies, toCookieHeader }));
+vi.mock("node:fs/promises", () => ({ readFile: vi.fn() }));
 
 import {
   fetchGoogleDeveloperQuota,
+  formatGoogleDeveloperQuota,
   formatMoney,
-  getGoogleDeveloperAuth,
+  getGoogleDeveloperQuotaAuth,
+  parseCredits,
+  type GoogleDeveloperQuota,
 } from "../googledeveloper.js";
 
 function creditBenefit(granted: unknown, remaining: unknown, expiresAt?: number | null): unknown[] {
-  const offer: unknown[] = [];
+  const offer: unknown[] = [null, null, null, null, null, null, null];
   if (expiresAt !== undefined) {
     offer[1] = expiresAt === null ? null : [Math.floor(expiresAt / 1000), 0];
   }
@@ -45,6 +52,7 @@ describe("googledeveloper", () => {
     fetchMock.mockReset();
     getCookies.mockReset();
     toCookieHeader.mockReset();
+    vi.mocked(readFile).mockReset().mockRejectedValue(new Error("ENOENT"));
     vi.stubGlobal("fetch", fetchMock);
   });
 
@@ -55,26 +63,23 @@ describe("googledeveloper", () => {
 
   it("strips the Cookie prefix for manual cookie auth", () => {
     vi.stubEnv("GOOGLE_DEVELOPER_COOKIE", "  Cookie: SID=abc; SAPISID=secret  ");
-    expect(getGoogleDeveloperAuth()).toEqual({ cookie: "SID=abc; SAPISID=secret" });
+    expect(getGoogleDeveloperQuotaAuth()).toEqual({ cookie: "SID=abc; SAPISID=secret" });
 
     vi.stubEnv("GOOGLE_DEVELOPER_COOKIE", "Cookie:   ");
-    expect(getGoogleDeveloperAuth()).toEqual({ browser: true });
+    expect(getGoogleDeveloperQuotaAuth()).toEqual({ browser: true });
   });
 
   it("sends manual cookies with manual redirect and form-encoded RPC headers", async () => {
     const expiresAt = new Date("2027-11-07T12:00:00Z").getTime();
+    const expected = [[creditBenefit(["USD", 100], ["USD", 87, 500_000_000], expiresAt)]];
     fetchMock
       .mockResolvedValueOnce(httpResponse(200, benefitsPage("user@example.com", "page-token")))
-      .mockResolvedValueOnce(
-        httpResponse(
-          200,
-          benefitsEnvelope(creditBenefit(["USD", 100], ["USD", 87, 500_000_000], expiresAt)),
-        ),
-      );
+      .mockResolvedValueOnce(httpResponse(200, benefitsEnvelope(...expected[0])));
 
-    const quota = await fetchGoogleDeveloperQuota({ cookie: "SID=abc" }, 15_000);
+    const response = await fetchGoogleDeveloperQuota({ cookie: "SID=abc" }, 15_000);
 
-    expect(quota).toEqual({
+    expect(response).toEqual(expected);
+    expect(parseCredits(response)).toEqual({
       currency: "USD",
       granted: 100,
       remaining: 87.5,
@@ -104,19 +109,19 @@ describe("googledeveloper", () => {
   it("sums exhausted length-1 money arrays and ignores their expiry", async () => {
     const earlier = Date.now() + 10 * 86_400_000;
     const later = Math.floor((Date.now() + 40 * 86_400_000) / 1000) * 1000;
+    const expected = [
+      [
+        creditBenefit(["EUR", 89, 810_000_000], ["EUR"], earlier),
+        creditBenefit(["EUR", 91], ["EUR", 57], later),
+      ],
+    ];
     fetchMock
       .mockResolvedValueOnce(httpResponse(200, benefitsPage("user@example.com", "token")))
-      .mockResolvedValueOnce(
-        httpResponse(
-          200,
-          benefitsEnvelope(
-            creditBenefit(["EUR", 89, 810_000_000], ["EUR"], earlier),
-            creditBenefit(["EUR", 91], ["EUR", 57], later),
-          ),
-        ),
-      );
+      .mockResolvedValueOnce(httpResponse(200, benefitsEnvelope(...expected[0])));
 
-    expect(await fetchGoogleDeveloperQuota({ cookie: "SID=abc" }, 15_000)).toEqual({
+    const response = await fetchGoogleDeveloperQuota({ cookie: "SID=abc" }, 15_000);
+    expect(response).toEqual(expected);
+    expect(parseCredits(response)).toEqual({
       currency: "EUR",
       granted: 180.81,
       remaining: 57,
@@ -125,16 +130,14 @@ describe("googledeveloper", () => {
   });
 
   it("keeps exhausted grants with no readable expiry", async () => {
+    const expected = [[creditBenefit(["TRY", 4983, 710_000_000], ["TRY"], null)]];
     fetchMock
       .mockResolvedValueOnce(httpResponse(200, benefitsPage("user@example.com", "token")))
-      .mockResolvedValueOnce(
-        httpResponse(
-          200,
-          benefitsEnvelope(creditBenefit(["TRY", 4983, 710_000_000], ["TRY"], null)),
-        ),
-      );
+      .mockResolvedValueOnce(httpResponse(200, benefitsEnvelope(...expected[0])));
 
-    expect(await fetchGoogleDeveloperQuota({ cookie: "SID=abc" }, 15_000)).toEqual({
+    const response = await fetchGoogleDeveloperQuota({ cookie: "SID=abc" }, 15_000);
+    expect(response).toEqual(expected);
+    expect(parseCredits(response)).toEqual({
       currency: "TRY",
       granted: 4983.71,
       remaining: 0,
@@ -145,21 +148,21 @@ describe("googledeveloper", () => {
     const expired = Date.now() - 86_400_000;
     const active = Date.now() + 20 * 86_400_000;
     const noBilling: unknown[] = [19, 2, null, null, null, null, null, null, [1], [null, null]];
+    const expected = [
+      [
+        noBilling,
+        creditBenefit(["USD", 100], null, active),
+        creditBenefit(["USD", 100], ["USD", 90], expired),
+        creditBenefit(["USD", 10], ["USD", 9, 500_000_000], active),
+      ],
+    ];
     fetchMock
       .mockResolvedValueOnce(httpResponse(200, benefitsPage("user@example.com", "token")))
-      .mockResolvedValueOnce(
-        httpResponse(
-          200,
-          benefitsEnvelope(
-            noBilling,
-            creditBenefit(["USD", 100], null, active),
-            creditBenefit(["USD", 100], ["USD", 90], expired),
-            creditBenefit(["USD", 10], ["USD", 9, 500_000_000], active),
-          ),
-        ),
-      );
+      .mockResolvedValueOnce(httpResponse(200, benefitsEnvelope(...expected[0])));
 
-    expect(await fetchGoogleDeveloperQuota({ cookie: "SID=abc" }, 15_000)).toEqual({
+    const response = await fetchGoogleDeveloperQuota({ cookie: "SID=abc" }, 15_000);
+    expect(response).toEqual(expected);
+    expect(parseCredits(response)).toEqual({
       currency: "USD",
       granted: 10,
       remaining: 9.5,
@@ -170,6 +173,7 @@ describe("googledeveloper", () => {
   it("traverses authuser past RPC errors and stops on repeated emails or 8 accounts", async () => {
     const rpcError = `)]}'\n\n${JSON.stringify([["wrb.fr", "Ro0AYc", null, null, null, [3], "generic"]])}\n`;
     const active = Date.now() + 10 * 86_400_000;
+    const expected = [[creditBenefit(["USD", 10], ["USD", 5], active)]];
     fetchMock
       .mockResolvedValueOnce(httpResponse(200, benefitsPage("a@example.com", "t0")))
       .mockResolvedValueOnce(httpResponse(200, rpcError))
@@ -178,16 +182,9 @@ describe("googledeveloper", () => {
         httpResponse(200, benefitsEnvelope(creditBenefit(["USD", 10], null, active))),
       )
       .mockResolvedValueOnce(httpResponse(200, benefitsPage("c@example.com", "t2")))
-      .mockResolvedValueOnce(
-        httpResponse(200, benefitsEnvelope(creditBenefit(["USD", 10], ["USD", 5], active))),
-      );
+      .mockResolvedValueOnce(httpResponse(200, benefitsEnvelope(...expected[0])));
 
-    expect(await fetchGoogleDeveloperQuota({ cookie: "SID=abc" }, 15_000)).toEqual({
-      currency: "USD",
-      granted: 10,
-      remaining: 5,
-      expiresAt: active - (active % 1000),
-    });
+    expect(await fetchGoogleDeveloperQuota({ cookie: "SID=abc" }, 15_000)).toEqual(expected);
     expect(fetchMock).toHaveBeenCalledTimes(6);
 
     fetchMock.mockReset();
@@ -208,25 +205,91 @@ describe("googledeveloper", () => {
     expect(fetchMock).toHaveBeenCalledTimes(3);
   });
 
+  it("tries Glide's active [Install*] profile before Chrome and Firefox on macOS", async () => {
+    if (process.platform !== "darwin") return;
+    const glideDir = join(homedir(), "Library", "Application Support", "glide");
+    vi.mocked(readFile).mockResolvedValueOnce(
+      [
+        "[InstallD47AFF610EDBE35B]",
+        "Default=Profiles/cpu4g4ky.default-glide",
+        "Locked=1",
+        "",
+        "[Profile1]",
+        "Name=default",
+        "IsRelative=1",
+        "Path=Profiles/3k79zbvb.default",
+        "Default=1",
+      ].join("\n"),
+    );
+    const active = Date.now() + 10 * 86_400_000;
+    const expected = [[creditBenefit(["USD", 10], ["USD", 10], active)]];
+    getCookies
+      .mockResolvedValueOnce({ cookies: [{ name: "SID", value: "glide-stale" }], warnings: [] })
+      .mockResolvedValueOnce({ cookies: [{ name: "SID", value: "chrome" }], warnings: [] });
+    toCookieHeader.mockReturnValueOnce("SID=glide-stale").mockReturnValueOnce("SID=chrome");
+    fetchMock
+      .mockResolvedValueOnce(httpResponse(302, ""))
+      .mockResolvedValueOnce(httpResponse(200, benefitsPage("user@example.com", "token")))
+      .mockResolvedValueOnce(httpResponse(200, benefitsEnvelope(...expected[0])));
+
+    expect(await fetchGoogleDeveloperQuota({ browser: true }, 15_000)).toEqual(expected);
+    expect(getCookies).toHaveBeenNthCalledWith(1, {
+      url: "https://me.developers.google.com/benefits",
+      origins: ["https://google.com/"],
+      mode: "first",
+      timeoutMs: 10_000,
+      browsers: ["firefox"],
+      firefoxProfile: join(glideDir, "Profiles/cpu4g4ky.default-glide"),
+    });
+    expect(getCookies).toHaveBeenNthCalledWith(2, {
+      url: "https://me.developers.google.com/benefits",
+      origins: ["https://google.com/"],
+      mode: "first",
+      timeoutMs: 10_000,
+      browsers: ["chrome"],
+    });
+  });
+
+  it("falls back to Glide's [Profile*] Default=1 entry when [Install*] is absent", async () => {
+    if (process.platform !== "darwin") return;
+    vi.mocked(readFile).mockResolvedValueOnce(
+      ["[Profile0]", "Name=custom", "IsRelative=0", "Path=/custom/glide-profile", "Default=1"].join(
+        "\n",
+      ),
+    );
+    const active = Date.now() + 10 * 86_400_000;
+    const expected = [[creditBenefit(["USD", 10], ["USD", 10], active)]];
+    getCookies.mockResolvedValueOnce({ cookies: [{ name: "SID", value: "glide" }], warnings: [] });
+    toCookieHeader.mockReturnValueOnce("SID=glide");
+    fetchMock
+      .mockResolvedValueOnce(httpResponse(200, benefitsPage("user@example.com", "token")))
+      .mockResolvedValueOnce(httpResponse(200, benefitsEnvelope(...expected[0])));
+
+    expect(await fetchGoogleDeveloperQuota({ browser: true }, 15_000)).toEqual(expected);
+    expect(getCookies).toHaveBeenCalledTimes(1);
+    expect(getCookies).toHaveBeenCalledWith({
+      url: "https://me.developers.google.com/benefits",
+      origins: ["https://google.com/"],
+      mode: "first",
+      timeoutMs: 10_000,
+      browsers: ["firefox"],
+      firefoxProfile: "/custom/glide-profile",
+    });
+  });
+
   it("tries browsers one by one and falls through only when authuser=0 is rejected", async () => {
     const active = Date.now() + 10 * 86_400_000;
     getCookies
       .mockResolvedValueOnce({ cookies: [{ name: "SID", value: "stale" }], warnings: [] })
       .mockResolvedValueOnce({ cookies: [{ name: "SID", value: "fresh" }], warnings: [] });
     toCookieHeader.mockReturnValueOnce("SID=stale").mockReturnValueOnce("SID=fresh");
+    const expected = [[creditBenefit(["USD", 10], ["USD", 10], active)]];
     fetchMock
       .mockResolvedValueOnce(httpResponse(302, ""))
       .mockResolvedValueOnce(httpResponse(200, benefitsPage("user@example.com", "token")))
-      .mockResolvedValueOnce(
-        httpResponse(200, benefitsEnvelope(creditBenefit(["USD", 10], ["USD", 10], active))),
-      );
+      .mockResolvedValueOnce(httpResponse(200, benefitsEnvelope(...expected[0])));
 
-    expect(await fetchGoogleDeveloperQuota({ browser: true }, 15_000)).toEqual({
-      currency: "USD",
-      granted: 10,
-      remaining: 10,
-      expiresAt: active - (active % 1000),
-    });
+    expect(await fetchGoogleDeveloperQuota({ browser: true }, 15_000)).toEqual(expected);
     expect(getCookies).toHaveBeenNthCalledWith(1, {
       url: "https://me.developers.google.com/benefits",
       origins: ["https://google.com/"],
@@ -271,17 +334,13 @@ describe("googledeveloper", () => {
     vi.stubEnv("SWEET_COOKIE_BROWSERS", "firefox");
     getCookies.mockResolvedValue({ cookies: [{ name: "SID", value: "ff" }], warnings: [] });
     toCookieHeader.mockReturnValue("SID=ff");
+    const expected = [[creditBenefit(["JPY", 1590], ["JPY", 1590])]];
     fetchMock
       .mockResolvedValueOnce(httpResponse(200, benefitsPage("user@example.com", "token")))
-      .mockResolvedValueOnce(
-        httpResponse(200, benefitsEnvelope(creditBenefit(["JPY", 1590], ["JPY", 1590]))),
-      );
+      .mockResolvedValueOnce(httpResponse(200, benefitsEnvelope(...expected[0])));
 
-    expect(await fetchGoogleDeveloperQuota({ browser: true }, 15_000)).toEqual({
-      currency: "JPY",
-      granted: 1590,
-      remaining: 1590,
-    });
+    expect(await fetchGoogleDeveloperQuota({ browser: true }, 15_000)).toEqual(expected);
+    expect(readFile).not.toHaveBeenCalled();
     expect(getCookies).toHaveBeenCalledTimes(1);
     expect(getCookies).toHaveBeenCalledWith({
       url: "https://me.developers.google.com/benefits",
@@ -310,6 +369,24 @@ describe("googledeveloper", () => {
       .mockResolvedValueOnce(httpResponse(200, body));
 
     expect(await fetchGoogleDeveloperQuota({ cookie: "SID=abc" }, 15_000)).toBeNull();
+  });
+
+  it("formats quota payloads with optional expiry and hides invalid ones", () => {
+    const theme = { fg: (_color: string, text: string) => text };
+    const expiresAt = Date.now() + 10 * 86_400_000 + 3_600_000;
+    expect(
+      formatGoogleDeveloperQuota(
+        [[creditBenefit(["USD", 10], ["USD", 9, 500_000_000], expiresAt)]] as GoogleDeveloperQuota,
+        theme,
+      ),
+    ).toBe("$9.5/$10/10d");
+    expect(
+      formatGoogleDeveloperQuota(
+        [[creditBenefit(["TRY", 100], ["TRY"], null)]] as GoogleDeveloperQuota,
+        theme,
+      ),
+    ).toBe("₺0/₺100");
+    expect(formatGoogleDeveloperQuota([[null]], theme)).toBeNull();
   });
 
   it("formats currencies with narrow symbols and no grouping", () => {

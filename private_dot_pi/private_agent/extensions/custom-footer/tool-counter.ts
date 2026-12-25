@@ -1,15 +1,15 @@
 // Ref: https://github.com/disler/pi-vs-claude-code/blob/32dfe122cb6d444e91c68b32597274a725d81fa3/extensions/tool-counter.ts
 
-import type { ExtensionContext, ToolExecutionEndEvent } from "@earendil-works/pi-coding-agent";
-
-interface Theme {
-  fg(color: string, text: string): string;
-}
+import type {
+  ExtensionContext,
+  Theme,
+  ToolExecutionEndEvent,
+} from "@earendil-works/pi-coding-agent";
 
 export interface ToolCounterTracker {
   onToolExecutionEnd(event: ToolExecutionEndEvent): void;
   onSessionStart(ctx: ExtensionContext): void;
-  getToolTally(theme: Theme): string | null;
+  getToolTally(theme: Pick<Theme, "fg">): string | null;
 }
 
 export function createToolCounter(): ToolCounterTracker {

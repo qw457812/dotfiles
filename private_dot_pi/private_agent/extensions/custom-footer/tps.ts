@@ -1,9 +1,6 @@
 import type { AssistantMessage, AssistantMessageEvent } from "@earendil-works/pi-ai";
+import type { Theme } from "@earendil-works/pi-coding-agent";
 import { formatDecimal } from "./utils";
-
-interface Theme {
-  fg(color: string, text: string): string;
-}
 
 function isAssistantMessage(message: unknown): message is AssistantMessage {
   if (!message || typeof message !== "object") return false;
@@ -62,7 +59,7 @@ export interface TpsTracker {
   onMessageUpdate(event: MessageUpdateEvent): void;
   onMessageEnd(event: MessageEndEvent): void;
   onTurnEnd(): void;
-  getTps(theme: Theme): string | null;
+  getTps(theme: Pick<Theme, "fg">): string | null;
 }
 
 export function createTpsTracker(): TpsTracker {
@@ -132,7 +129,7 @@ export function createTpsTracker(): TpsTracker {
       }
     },
 
-    getTps(theme: Theme): string | null {
+    getTps(theme: Pick<Theme, "fg">): string | null {
       const parts: string[] = [];
       if (totalGenerationMs > 0) {
         const avgTps = totalOutput / (totalGenerationMs / 1000);
