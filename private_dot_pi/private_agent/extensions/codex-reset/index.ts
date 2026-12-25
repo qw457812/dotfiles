@@ -18,7 +18,7 @@
  *   /codex-reset help                          Show command help.
  *
  * This uses the same private WHAM endpoints displayed in
- * ../custom-footer/quota.ts for Codex reset-credit status.
+ * ../custom-footer/quota/oauth.ts for Codex reset-credit status.
  *
  * References (pinned to the inspected revisions):
  * - Official protocol: one ID per logical attempt, reuse on retry; outcome meanings.

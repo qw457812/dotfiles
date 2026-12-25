@@ -31,7 +31,7 @@ import type {
 } from "@earendil-works/pi-coding-agent";
 import { VERSION } from "@earendil-works/pi-coding-agent";
 import { type TUI, truncateToWidth, visibleWidth } from "@earendil-works/pi-tui";
-import { getQuota } from "./quota.js";
+import { getQuota } from "./quota/index.js";
 import { createSessionStatsGetter } from "./session-stats.js";
 import { createToolCounter } from "./tool-counter.js";
 import { createTpsTracker } from "./tps.js";

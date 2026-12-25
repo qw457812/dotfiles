@@ -18,7 +18,7 @@ import {
   getGoogleDeveloperQuotaAuth,
   parseCredits,
   type GoogleDeveloperQuota,
-} from "../googledeveloper.js";
+} from "../../../quota/cookie/googledeveloper.js";
 
 function creditBenefit(granted: unknown, remaining: unknown, expiresAt?: number | null): unknown[] {
   const offer: unknown[] = [null, null, null, null, null, null, null];

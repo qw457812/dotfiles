@@ -3,7 +3,7 @@ import { getCookies, toCookieHeader, type BrowserName } from "@steipete/sweet-co
 import { readFile } from "node:fs/promises";
 import { homedir } from "node:os";
 import { join } from "node:path";
-import { formatRemaining } from "./utils.js";
+import { formatRemaining } from "../../utils.js";
 
 const ORIGIN = "https://me.developers.google.com";
 const BENEFITS_URL = `${ORIGIN}/benefits`;
