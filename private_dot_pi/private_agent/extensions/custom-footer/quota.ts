@@ -7,6 +7,13 @@ import { homedir } from "node:os";
 import { join } from "node:path";
 import readline from "node:readline";
 import { promisify } from "node:util";
+import {
+  fetchGoogleDeveloperQuota,
+  formatMoney,
+  getGoogleDeveloperAuth,
+  type GoogleDeveloperAuth,
+  type GoogleDeveloperQuota,
+} from "./googledeveloper.js";
 import { formatDecimal, formatTokens } from "./utils.js";
 
 const execFileAsync = promisify(execFile);
@@ -23,6 +30,11 @@ const DAY_MS = 24 * HOUR_MS;
 const FETCH_TIMEOUT_MS = 15 * SECOND_MS;
 const BASE_RETRY_DELAY_MS = 30 * SECOND_MS;
 const MAX_RETRY_DELAY_MS = 4 * MINUTE_MS;
+
+const PROVIDER_ALIASES: Record<string, string> = {
+  openai: "openai-codex",
+  google: "googledeveloper",
+};
 
 interface Theme {
   fg(color: string, text: string): string;
@@ -956,6 +968,35 @@ const sources: Record<string, Source> = {
         : theme.fg("accent", `$${formatDecimal(available / 1_000_000, 2)}`);
     },
   }),
+  googledeveloper: createSource<GoogleDeveloperQuota, GoogleDeveloperAuth>("googledeveloper", {
+    cacheTtlMs: 5 * MINUTE_MS,
+    async getAuth() {
+      return getGoogleDeveloperAuth();
+    },
+    async fetch(auth) {
+      return fetchGoogleDeveloperQuota(auth, FETCH_TIMEOUT_MS);
+    },
+    format(quota, theme) {
+      if (
+        typeof quota.currency !== "string" ||
+        !/^[A-Z]{3}$/.test(quota.currency) ||
+        typeof quota.remaining !== "number" ||
+        !Number.isFinite(quota.remaining) ||
+        typeof quota.granted !== "number" ||
+        !Number.isFinite(quota.granted)
+      ) {
+        return null;
+      }
+      const expiry =
+        typeof quota.expiresAt === "number" && Number.isFinite(quota.expiresAt)
+          ? `/${formatRemaining(quota.expiresAt, { coarse: true })}`
+          : "";
+      return `${theme.fg("accent", formatMoney(quota.remaining, quota.currency))}${theme.fg(
+        "dim",
+        `/${formatMoney(quota.granted, quota.currency)}${expiry}`,
+      )}`;
+    },
+  }),
   antigravity: createSource<AntigravityQuota>("antigravity", {
     cacheTtlMs: MINUTE_MS,
     async getAuth() {
@@ -1065,7 +1106,7 @@ export function getQuota(
   theme: Theme,
   modelRegistry: ModelRegistry,
 ): string | null {
-  const source = provider ? sources[provider === "openai" ? "openai-codex" : provider] : null;
+  const source = provider ? sources[PROVIDER_ALIASES[provider] ?? provider] : null;
   if (!source) {
     return null;
   }

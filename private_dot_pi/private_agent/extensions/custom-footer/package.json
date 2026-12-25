@@ -1,0 +1,13 @@
+{
+  "name": "pi-extension-custom-footer",
+  "private": true,
+  "type": "module",
+  "dependencies": {
+    "@steipete/sweet-cookie": "0.6.0"
+  },
+  "pi": {
+    "extensions": [
+      "./index.ts"
+    ]
+  }
+}

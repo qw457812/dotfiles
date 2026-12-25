@@ -1,6 +1,6 @@
 import type { ExtensionContext } from "@earendil-works/pi-coding-agent";
 import { describe, expect, it, vi } from "vitest";
-import { createSessionStatsGetter } from "../../extensions/custom-footer/session-stats.js";
+import { createSessionStatsGetter } from "../session-stats.js";
 
 function usage(input = 10, cacheRead = 30) {
   return { input, output: 5, cacheRead, cacheWrite: 0, cost: { total: 0.01 } };

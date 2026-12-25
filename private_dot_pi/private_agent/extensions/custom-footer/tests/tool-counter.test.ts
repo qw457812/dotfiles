@@ -1,6 +1,6 @@
 import type { ExtensionContext, ToolExecutionEndEvent } from "@earendil-works/pi-coding-agent";
 import { describe, expect, it } from "vitest";
-import { createToolCounter } from "../../extensions/custom-footer/tool-counter.js";
+import { createToolCounter } from "../tool-counter.js";
 
 function toolCounterCtx(entries: unknown[]) {
   return {

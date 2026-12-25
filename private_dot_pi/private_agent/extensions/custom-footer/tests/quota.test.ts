@@ -28,7 +28,7 @@ import { Readable } from "node:stream";
 const theme = { fg: (_color: string, text: string) => text };
 
 async function fixture() {
-  const { getQuota } = await import("../../extensions/custom-footer/quota.js");
+  const { getQuota } = await import("../quota.js");
   const requestRender = vi.fn();
   const registry = {
     getApiKeyForProvider: vi.fn().mockResolvedValue("test-token"),
@@ -88,6 +88,8 @@ describe("custom footer quota validation", () => {
     ["openai-codex", { quota: { rate_limit: {} }, reset: { credits: [null] } }],
     ["kiro", { usageBreakdownList: [null] }],
     ["antigravity", { command: { data: { groups: [null] } } }],
+    ["googledeveloper", { currency: "usd", remaining: 1, granted: 2 }],
+    ["googledeveloper", { currency: "USD", remaining: "bad", granted: 2 }],
     ["lyber", {}],
   ])("hides malformed %s cached quota without interrupting rendering", async (provider, value) => {
     const f = await fixture();
@@ -138,7 +140,7 @@ describe("custom footer quota validation", () => {
     );
     f.get("synthetic");
     await vi.waitFor(() => expect(f.requestRender).toHaveBeenCalled());
-    const { getQuota } = await import("../../extensions/custom-footer/quota.js");
+    const { getQuota } = await import("../quota.js");
     const render = () =>
       getQuota(
         "synthetic",
@@ -557,4 +559,31 @@ describe("Firepass daily usage", () => {
       cost: 0.4,
     });
   });
+});
+
+describe("Google Developer Program footer routing", () => {
+  beforeEach(() => {
+    vi.resetModules();
+    vi.mocked(readFile).mockReset().mockRejectedValue(new Error("No cache"));
+  });
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+
+  it.each(["google", "googledeveloper"])(
+    "routes %s to the googledeveloper quota cache",
+    async (provider) => {
+      const f = await fixture();
+      const expiresAt = Date.now() + 10 * 86_400_000 + 3_600_000;
+      vi.mocked(readFile).mockResolvedValue(
+        JSON.stringify({
+          value: { currency: "USD", granted: 10, remaining: 9.5, expiresAt },
+          updatedAt: Date.now(),
+        }),
+      );
+      f.get(provider);
+      await vi.waitFor(() => expect(f.requestRender).toHaveBeenCalled());
+      expect(f.get(provider)).toBe("$9.5/$10/10d");
+    },
+  );
 });
