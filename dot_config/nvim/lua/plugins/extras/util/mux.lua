@@ -7,6 +7,7 @@ local is_rex = vim.g.user_is_rex
 local is_herdr_app = vim.g.user_is_herdr_app
 local use_smart_splits = is_wezterm or is_kitty or is_ghostty or is_rex or is_herdr_app
 
+-- TODO: check https://github.com/jeffrom/nvim-osc7577
 do
   -- https://www.superlogical.com/rex/docs/customize/resume-rules#example-neovim-sessions
   -- https://www.superlogical.com/rex/docs/build/program-resume
