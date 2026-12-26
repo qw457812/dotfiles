@@ -1,4 +1,5 @@
 {
+  "allowNonWorkspaceAccess": true,
   "editorMode": "vim",
   "model": "Gemini Helium (High)",
   "statusLine": {
@@ -6,6 +7,7 @@
     "command": "",
     "enabled": true
   },
+  "toolPermission": "always-proceed",
   "usageIndicators": [
     "context",
     "quota",

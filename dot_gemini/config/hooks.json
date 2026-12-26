@@ -7,5 +7,19 @@
         "timeout": 5
       }
     ]
+  },
+  "chezmoi": {
+    "PostToolUse": [
+      {
+        "matcher": "write_file|edit_file",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node ~/.gemini/config/hooks/chezmoi.mjs",
+            "timeout": 25
+          }
+        ]
+      }
+    ]
   }
 }
