@@ -107,7 +107,7 @@
   "orgmode": { "branch": "master", "commit": "65eed3046dd599f20392bc8b1ec87e98f2eb492c" },
   "pantran.nvim": { "branch": "main", "commit": "b87c3ae48cba4659587fb75abd847e5b7a7c9ca0" },
   "persistence.nvim": { "branch": "main", "commit": "b20b2a7887bd39c1a356980b45e03250f3dce49c" },
-  "pi": { "branch": "main", "commit": "968e93846beaa5c881d32ed95dd8b7be072e323f" },
+  "pi": { "branch": "main", "commit": "145f6b3a1f9239e82e587ad60a17290227ae1b55" },
   "pi-acp": { "branch": "main", "commit": "0f7cafcf761949d6b9a5d2d8e9a4d90a279066f1" },
   "pi-antigravity": { "branch": "main", "commit": "c888ef63f7027cffa2480c7380b2e81601ad4e7b" },
   "pi-commandcode-provider": { "branch": "main", "commit": "0137ace2224c5b310acd2b2e0eaed65b9520415a" },
