@@ -344,7 +344,7 @@ describe("selection (random routing)", () => {
     },
   );
 
-  it("includes every provider in random routing regardless of credentials", async () => {
+  it("includes every available provider in random routing regardless of credentials", async () => {
     const picked = new Set<string>();
     let badAffinity = 0;
     for (let i = 0; i < 200; i++) {
@@ -352,6 +352,7 @@ describe("selection (random routing)", () => {
         exa: state(),
         parallel: state(),
         firecrawl: state(),
+        perplexity: state(),
         tavily: state(),
         tinyfish: state(),
       };
@@ -366,8 +367,36 @@ describe("selection (random routing)", () => {
       picked.add(out.provider);
       if (affinities !== 1) badAffinity++;
     }
-    expect([...picked].sort()).toEqual(["exa", "firecrawl", "parallel", "tavily", "tinyfish"]);
+    expect([...picked].sort()).toEqual([
+      "exa",
+      "firecrawl",
+      "parallel",
+      "perplexity",
+      "tavily",
+      "tinyfish",
+    ]);
     expect(badAffinity).toBe(0);
+  });
+
+  it("ignores unavailable providers in random routing and skips unavailable restored affinity", async () => {
+    vi.stubEnv("PERPLEXITY_API_KEY", "");
+    const { perplexityProvider } = await import("../extensions/websearch/providers/perplexity");
+    const exa = state();
+    const fetchMock = vi.fn(() => {
+      throw new Error("should not call perplexity without a key");
+    });
+    vi.stubGlobal("fetch", fetchMock);
+    const svc = mods.createWebSearchService([perplexityProvider, fakeProvider("exa", exa)]);
+    svc.restoreAffinity("s1", "perplexity");
+    const affinityLog: string[] = [];
+
+    const out = await svc.query(
+      { query: "q" },
+      { sessionID: "s1", onAffinityChange: (id) => affinityLog.push(id) },
+    );
+    expect(out).toMatchObject({ provider: "exa", attempts: 1 });
+    expect(affinityLog).toEqual(["exa"]);
+    expect(fetchMock).not.toHaveBeenCalled();
   });
 
   it("shares cooldowns without sending a peer back to the rate-limited provider", async () => {
@@ -402,6 +431,7 @@ describe("tool (random routing)", () => {
     );
 
     vi.spyOn(Math, "random").mockReturnValue(0);
+    vi.stubEnv("PERPLEXITY_API_KEY", "");
     vi.stubEnv("TINYFISH_API_KEY", "");
     for (const [query, provider, attempts, text] of [
       ["first", "tinyfish", 5, "Web search rate limited (HTTP 429)"],
@@ -432,6 +462,7 @@ describe("tool (random routing)", () => {
     try {
       for (const key of ["TMPDIR", "TMP", "TEMP"]) vi.stubEnv(key, directory);
       vi.spyOn(Math, "random").mockReturnValue(0);
+      vi.stubEnv("PERPLEXITY_API_KEY", "");
       vi.stubEnv("TINYFISH_API_KEY", "");
       const message = "x".repeat(70_000);
       const tool = activateTool(mods, (url) => {
@@ -1185,6 +1216,131 @@ describe("tool (forced firecrawl provider)", () => {
     expect((await tool.run("golden query")).structuredContent).toEqual([
       { url: "https://example.com/a" },
     ]);
+  });
+});
+
+describe("tool (forced perplexity provider)", () => {
+  let mods: Mods;
+
+  beforeEach(async () => {
+    mods = await loadWebsearch("perplexity");
+  });
+
+  it("sends the API key, integration header, and maps results without leaking the key", async () => {
+    vi.stubEnv("PERPLEXITY_API_KEY", "perplexity-env-secret");
+    const tool = activateTool(mods, () =>
+      Response.json({
+        id: "search_1",
+        results: [
+          {
+            url: "https://effect.website",
+            title: "Effect",
+            snippet: "Effect documentation",
+            date: "2026-07-25",
+            last_updated: "2026-07-26",
+          },
+          {
+            url: "https://effect.website/docs",
+            title: "Effect Docs",
+            snippet: "Getting started",
+            date: null,
+            last_updated: "2026-07-26",
+          },
+          {
+            url: "https://effect.website/empty",
+            title: "Empty Snippet",
+            snippet: "",
+          },
+        ],
+      }),
+    );
+
+    const out = await tool.run("effect typescript");
+
+    expect(out.details).toMatchObject({ provider: "perplexity", attempts: 1 });
+    expect(out.structuredContent).toStrictEqual([
+      {
+        url: "https://effect.website",
+        title: "Effect",
+        published: Date.parse("2026-07-25"),
+        content: "Effect documentation",
+      },
+      {
+        url: "https://effect.website/docs",
+        title: "Effect Docs",
+        content: "Getting started",
+      },
+      {
+        url: "https://effect.website/empty",
+        title: "Empty Snippet",
+      },
+    ]);
+    expect(JSON.stringify(out)).not.toContain("perplexity-env-secret");
+    expect(tool.fetchMock).toHaveBeenCalledTimes(1);
+    const [url, init] = tool.fetchMock.mock.calls[0];
+    expect(url).toBe("https://api.perplexity.ai/search");
+    const headers = (init?.headers ?? {}) as Record<string, string>;
+    expect(headers["Authorization"]).toBe("Bearer perplexity-env-secret");
+    expect(headers["X-Pplx-Integration"]).toMatch(/^pi\//);
+    expect(JSON.parse(String(init?.body))).toEqual({
+      query: "effect typescript",
+      max_results: 8,
+    });
+  });
+
+  it("fails without making a request when PERPLEXITY_API_KEY is missing", async () => {
+    vi.stubEnv("PERPLEXITY_API_KEY", "");
+    const tool = activateTool(mods, () => Response.json({ results: [] }));
+
+    const err = await captureError(tool.run("effect typescript"));
+
+    expect(err.message).toBe("Unable to search the web for effect typescript");
+    expect(err.cause.message).toBe("Set PERPLEXITY_API_KEY to use Perplexity web search");
+    expect(tool.fetchMock).not.toHaveBeenCalled();
+  });
+
+  it("cancels the error body on HTTP 429 without waiting for EOF", async () => {
+    vi.stubEnv("PERPLEXITY_API_KEY", "perplexity-env-secret");
+    const cancel = vi.fn(() => new Promise<void>(() => {}));
+    const tool = activateTool(
+      mods,
+      () => new Response(new ReadableStream({ cancel }), { status: 429 }),
+    );
+
+    const out = await tool.run("effect typescript");
+
+    expect(out).toMatchObject({
+      isError: true,
+      content: [{ type: "text", text: "Web search rate limited (HTTP 429)" }],
+      details: { provider: "perplexity", attempts: 1 },
+    });
+    expect(cancel).toHaveBeenCalledTimes(1);
+  });
+
+  it("rejects malformed Perplexity responses", async () => {
+    vi.stubEnv("PERPLEXITY_API_KEY", "perplexity-env-secret");
+    const tool = activateTool(mods, () =>
+      Response.json({ results: [{ url: "https://example.com", title: "No snippet" }] }),
+    );
+
+    const err = await captureError(tool.run("effect typescript"));
+
+    expect(err.message).toBe("Unable to search the web for effect typescript");
+    expect(err.cause.message).toBe("Perplexity response does not match expected schema");
+  });
+
+  it("keeps its plain message for user cancellation", async () => {
+    vi.stubEnv("PERPLEXITY_API_KEY", "perplexity-env-secret");
+    const tool = activateTool(mods, () => {
+      throw Object.assign(new Error("The operation was aborted"), { name: "AbortError" });
+    });
+    const controller = new AbortController();
+    controller.abort();
+
+    const err = await captureError(tool.run("effect typescript", controller.signal));
+
+    expect(err).toBeInstanceOf(mods.RequestCancelledError);
+    expect(err.message).toBe("Perplexity request was cancelled");
   });
 });
 

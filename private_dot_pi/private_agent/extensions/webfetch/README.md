@@ -1,6 +1,6 @@
 # Pi WebFetch
 
-Fetch HTTP(S) content as Markdown, plain text, or HTML in Pi. Mirrors [OpenCode webfetch at `bd7edc7f0b`](https://github.com/anomalyco/opencode/tree/bd7edc7f0b6dd3aed4381e21f6829e59b0333231) (`dev`, 2026-12-15).
+Fetch HTTP(S) content as Markdown, plain text, or HTML in Pi. Mirrors [OpenCode webfetch at `d348fa4018`](https://github.com/anomalyco/opencode/tree/d348fa4018cd78c29aeb2e8958276c5e0a3fa0f7) (`dev`, 2026-12-25). The standalone tool and renderer were removed upstream in `ee240a06fb`; this mirror retains them and pins [`html-markdown.ts`](html-markdown.ts) to `ee240a06fb^` (`8e905cd584`).
 
 ## Usage
 
@@ -29,7 +29,7 @@ The HTTP response body is capped at 5 MiB while streaming. Separately, Markdown 
 
 ## Differences from Upstream
 
-- **Tool exposure:** OpenCode excludes `webfetch` from Code Mode (`codemode: false`) and hides the direct tool in full Code Mode. Its scripts use a permission-checked global `fetch()` for HTTP responses, without automatic Markdown conversion. Pi's sandbox has no global `fetch()`, so this mirror exposes `tools.webfetch()` and reuses the upstream tool's structured result shape.
+- **Tool exposure:** OpenCode removed the standalone `webfetch` tool and `html-markdown.ts` (`ee240a06fb`) after moving HTTP fetching to Code Mode's permission-checked global `fetch()`, without automatic Markdown conversion. Pi's sandbox has no global `fetch()`, so this mirror keeps `webfetch`, exposes `tools.webfetch()`, and reuses the last upstream structured result shape.
 - **Permission:** the mirror has no OpenCode permission prompt, saved site rule, or per-hop authorization check. URL validation still applies at every hop.
 - **Preview storage:** Pi uses its own bracket notices and a temporary file rather than OpenCode's managed storage. A failed save is nonfatal.
 - **Errors:** Pi reproduces OpenCode's session-facing messages for known failures. HTTP errors include the failed request URL, but not the remote status text or body. Unlike OpenCode's session unwrapping, Pi keeps the generic fallback for unexpected exceptions and only echoes well-formed MIME names. User cancellation keeps its own message.
@@ -37,9 +37,11 @@ The HTTP response body is capped at 5 MiB while streaming. Separately, Markdown 
 
 ## Verification
 
-From the chezmoi root, run `npm --prefix private_dot_pi/private_agent/extensions/webfetch test`. Keep [`html-markdown.ts`](html-markdown.ts) byte-identical to the pinned upstream renderer; it is exempt from formatting.
+From the chezmoi root, run `npm --prefix private_dot_pi/private_agent/extensions/webfetch test`. Keep [`html-markdown.ts`](html-markdown.ts) byte-identical to `ee240a06fb^` (`8e905cd584`), the last upstream commit containing the renderer; it is exempt from formatting.
 
 ## Drift Notes
+
+- `d348fa4018`: ported the Markdown prose escaping fix (`8e905cd584`) by syncing [`html-markdown.ts`](html-markdown.ts) byte-identically to `ee240a06fb^` and adding its golden check. Upstream removed the standalone `webfetch` tool and renderer (`21fca10890`, reverted in `a426a4e1bd`, removed again in `ee240a06fb`); Pi retains them because its sandbox has no global `fetch()`. Internal export cleanup (`bd3006ee13`) and `codemode/fetch.ts` changes (`fafe77b58f`, `cd01985d40`, `c75f361db7`, `ecdcd33a71`) are out of scope. Unmerged `codemode-webfetch` is a direction signal.
 
 - `bd7edc7f0b`: no relevant upstream changes to webfetch, html-markdown, or its shared helpers.
 

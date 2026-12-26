@@ -1,16 +1,17 @@
 # Pi WebSearch
 
-Search the web from Pi with Exa, Firecrawl, Parallel, Tavily, or TinyFish. Mirrors [OpenCode websearch at `bd7edc7f0b`](https://github.com/anomalyco/opencode/tree/bd7edc7f0b6dd3aed4381e21f6829e59b0333231) (`dev`, 2026-12-15).
+Search the web from Pi with Exa, Firecrawl, Parallel, Perplexity, Tavily, or TinyFish. Mirrors [OpenCode websearch at `d348fa4018`](https://github.com/anomalyco/opencode/tree/d348fa4018cd78c29aeb2e8958276c5e0a3fa0f7) (`dev`, 2026-12-25).
 
 ## Usage
 
-The tool accepts one required parameter, `query`. Set `PI_WEBSEARCH_PROVIDER` to a provider ID below to force it, or leave it unset (or set it to `random`) for session-sticky random selection. All five providers are eligible for random routing even without a key; keyless requests depend on each provider's free tier.
+The tool accepts one required parameter, `query`. Set `PI_WEBSEARCH_PROVIDER` to a provider ID below to force it, or leave it unset (or set it to `random`) for session-sticky random selection. Exa, Firecrawl, Parallel, Tavily, and TinyFish are eligible for random routing even without a key; keyless requests depend on each provider's free tier. Perplexity requires `PERPLEXITY_API_KEY` and joins random routing only while that variable is non-empty.
 
 | Provider ID | API key environment variable | Transport |
 | --- | --- | --- |
 | `exa` | `EXA_API_KEY` | MCP over HTTPS |
 | `firecrawl` | `FIRECRAWL_API_KEY` | MCP over HTTPS |
 | `parallel` | `PARALLEL_API_KEY` | MCP over HTTPS |
+| `perplexity` | `PERPLEXITY_API_KEY` (required) | REST |
 | `tavily` | `TAVILY_API_KEY` | REST |
 | `tinyfish` | `TINYFISH_API_KEY` | MCP over HTTPS |
 
@@ -20,7 +21,7 @@ HTTP failures are classified from the response headers without waiting for the e
 
 TinyFish makes one `tools/call` without a key. With a key, each search negotiates a session (`initialize` → `notifications/initialized` → `tools/call` with `Mcp-Session-Id`). MCP tool errors are reported as `Web search failed: <provider message>` (or a tool-name fallback if no text is present); JSON-RPC errors are separate.
 
-**Known limitation (shared with pinned upstream):** the MCP client caps each response at 256 KiB, but Tavily's REST path reads successful response bodies without a byte cap. Large responses can consume memory while being read and parsed, and their hits are copied into the codemode sandbox before scripts can filter them. Codemode's final output budget does not protect these steps. If a bounded response is needed, force an MCP provider. A future Tavily cap should reject oversized bodies during streaming, not truncate the hits.
+**Known limitation (shared with pinned upstream):** the MCP client caps each response at 256 KiB, but the REST paths (Perplexity and Tavily) read successful response bodies without a byte cap. Large responses can consume memory while being read and parsed, and their hits are copied into the codemode sandbox before scripts can filter them. Codemode's final output budget does not protect these steps. If a bounded response is needed, force an MCP provider. A future REST cap should reject oversized bodies during streaming, not truncate the hits.
 
 ## Output
 
@@ -40,8 +41,8 @@ text(hits.map(({ url, title }) => ({ url, title })));
 ## Differences from Upstream
 
 - **Providers and exposure:** Claude Agent is omitted because it depends on OpenCode's account and runtime. Pi controls direct and codemode availability, without OpenCode's catalog pinning.
-- **Configuration:** credentials and provider choice come from environment variables rather than integration connections, consent, or managed policy. The description does not claim a provider picker. Random affinity is written to a `websearch.selection` session entry for resume, not to a global provider preference.
-- **MCP transport:** the client uses TypeBox and AbortController instead of Effect. It parses complete SSE events and skips server requests and notifications when extracting a response, and continues to accept tool responses that omit envelope metadata. It sends Pi's `MCP-Protocol-Version` header on each request and uses the negotiated version after TinyFish initialization. Streamable HTTP specifies 202 for an accepted notification; TinyFish has been observed returning 204, which the client also accepts. Parallel, Tavily, Firecrawl, and TinyFish identify as Pi; TinyFish also does so in `clientInfo`.
+- **Configuration:** credentials and provider choice come from environment variables rather than integration connections, consent, or managed policy. Perplexity checks `PERPLEXITY_API_KEY` dynamically instead of subscribing to upstream's `credential.switched` events. The description does not claim a provider picker. Random affinity is written to a `websearch.selection` session entry for resume, not to a global provider preference.
+- **MCP transport:** the client uses TypeBox and AbortController instead of Effect. It parses complete SSE events and skips server requests and notifications when extracting a response, and continues to accept tool responses that omit envelope metadata. It sends Pi's `MCP-Protocol-Version` header on each request and uses the negotiated version after TinyFish initialization. Streamable HTTP specifies 202 for an accepted notification; TinyFish has been observed returning 204, which the client also accepts. Parallel, Perplexity, Tavily, Firecrawl, and TinyFish identify as Pi; TinyFish also does so in `clientInfo`, and Perplexity does so in `X-Pplx-Integration`.
 - **Provider parsing:** missing TinyFish `results` or Firecrawl `data.web` fails rather than becoming an empty result. Neither OpenCode nor Pi requires a `success` flag when `data.web` is present.
 - **Cooldown-only failures:** OpenCode reports a cached provider error when no provider can be tried. Pi reports the cooldown state instead and does not create a duplicate output file.
 - **Preview storage:** the tool uses Pi's bracket notices and a local Markdown temp file; a failed save does not fail the search. User cancellation bypasses generic error wrapping.
@@ -51,6 +52,8 @@ text(hits.map(({ url, title }) => ({ url, title })));
 From the chezmoi root, run `cd private_dot_pi/private_agent && npm exec -- vitest --run tests/websearch.test.ts`.
 
 ## Drift Notes
+
+- `d348fa4018`: ported Perplexity (`1f29ebaedc`) as a key-gated REST provider (`PERPLEXITY_API_KEY`), with `isAvailable` filtering in random routing and golden checks covering headers, mapping, missing-key failure, HTTP 429 cancellation, schema validation, and unavailable restored affinity. Configuration error messages for `ProviderRequiredError`/`DisabledError` (`5a2b95b2f1`) remain upstream-only because Pi has no integration-picker or disabled mode. Claude Agent changes (`0d554fb455`, `41cf27661a`, `2da8802ae8`) and docs (`195848e957`, `fff3221dcd`, `7abb5d2c44`, `97fe1c3953`) are out of scope. Unmerged `stable-websearch-description`, `websearch-request-errors`, and `ws-fallback-cooldown` are direction signals.
 
 - `bd7edc7f0b`: ported complete SSE event parsing (`9bb8cb0028`) with compact, multiline, and undelimited regression checks. Hosted OpenCode's 402 billing message (`cd2bce2785`) remains upstream-only because the `opencode` provider is omitted; other providers keep the generic 402 error.
 

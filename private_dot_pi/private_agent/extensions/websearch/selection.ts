@@ -109,8 +109,17 @@ export function createWebSearchService(providers: WebSearchProvider[]): WebSearc
       if (cooldown.until <= now || !registry.has(id)) cooldowns.delete(id);
     }
     const current = affinity.provider !== undefined ? registry.get(affinity.provider) : undefined;
-    if (current && !cooldowns.has(current.id) && !attempted?.has(current.id)) return current;
-    const available = providers.filter((p) => !cooldowns.has(p.id) && !attempted?.has(p.id));
+    if (
+      current &&
+      (current.isAvailable?.() ?? true) &&
+      !cooldowns.has(current.id) &&
+      !attempted?.has(current.id)
+    ) {
+      return current;
+    }
+    const available = providers.filter(
+      (p) => (p.isAvailable?.() ?? true) && !cooldowns.has(p.id) && !attempted?.has(p.id),
+    );
     const provider = available[Math.floor(Math.random() * available.length)];
     if (provider) affinity.provider = provider.id;
     return provider;

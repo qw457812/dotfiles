@@ -1,4 +1,4 @@
-export type ProviderID = "exa" | "parallel" | "firecrawl" | "tavily" | "tinyfish";
+export type ProviderID = "exa" | "parallel" | "firecrawl" | "perplexity" | "tavily" | "tinyfish";
 
 export interface WebSearchResult {
   url: string;
@@ -41,6 +41,7 @@ export interface ProviderCallContext {
 export interface WebSearchProvider {
   id: ProviderID;
   label: string;
+  isAvailable?: () => boolean;
   execute(input: WebSearchInput, ctx: ProviderCallContext): Promise<WebSearchResult[]>;
 }
 
@@ -48,6 +49,7 @@ export const PROVIDER_IDS: readonly ProviderID[] = [
   "exa",
   "parallel",
   "firecrawl",
+  "perplexity",
   "tavily",
   "tinyfish",
 ];

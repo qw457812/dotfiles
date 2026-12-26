@@ -51,6 +51,17 @@ describe("conversions", () => {
       "Use ``say(`hello`)`` now.\n\n~~~ts\nconst fence = ```\n& stays decoded\n~~~",
     );
   });
+
+  it("leaves version numbers, addresses, flags, and hashtags in prose unescaped", () => {
+    expect(
+      convertHTMLToMarkdown(
+        `<p>Requires Python 3.12, listens on 127.0.0.1, pass -v or +x, C# #general</p><p>2.5 release</p>`,
+      ),
+    ).toBe(`Requires Python 3.12, listens on 127.0.0.1, pass -v or +x, C# #general\n\n2.5 release`);
+    expect(convertHTMLToMarkdown(`<p>- item</p><p>+ item</p><p>### title</p><p>12. item</p>`)).toBe(
+      `\\- item\n\n\\+ item\n\n\\### title\n\n12\\. item`,
+    );
+  });
 });
 
 const inlineBoundaries: Array<[string, string]> = [

@@ -17,6 +17,7 @@ import { Value } from "typebox/value";
 import { exaProvider } from "./providers/exa";
 import { firecrawlProvider } from "./providers/firecrawl";
 import { parallelProvider } from "./providers/parallel";
+import { perplexityProvider } from "./providers/perplexity";
 import { tavilyProvider } from "./providers/tavily";
 import { tinyfishProvider } from "./providers/tinyfish";
 import {
@@ -139,6 +140,7 @@ export default function (pi: ExtensionAPI) {
     exaProvider,
     parallelProvider,
     firecrawlProvider,
+    perplexityProvider,
     tavilyProvider,
     tinyfishProvider,
   ]);
