@@ -155,5 +155,5 @@
   "yazi-flavors": { "branch": "main", "commit": "4c8d7064eabd6b991218845c90e8cdd6b0092c85" },
   "yazi-plugins": { "branch": "main", "commit": "67cefda7b8084fccc4ae13a1c0dc8c797aecfd94" },
   "yazi.nvim": { "branch": "main", "commit": "d8bd4cc258fdbe2bad71a383d390a96c80ecb628" },
-  "zaly": { "branch": "main", "commit": "ee89bf9a65ccad45336327baa9230e4504839ede" }
+  "zaly": { "branch": "main", "commit": "1432c7f055da350677bfffe05cb4ad91bd4bc2dc" }
 }

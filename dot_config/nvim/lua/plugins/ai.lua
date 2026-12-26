@@ -273,6 +273,7 @@ return {
         -- ["<leader>ao"] = "opencode",
         ["<leader>ai"] = "pi",
         -- ["<leader>ag"] = "claude_glm",
+        ["<leader>ag"] = "agy",
         ["<leader>at"] = "pi_tmp",
         ["<leader>az"] = "zaly",
         ["<leader>ao"] = "omp",
@@ -639,6 +640,7 @@ return {
                   or name:find("^pi")
                   or name:find("^codebuddy")
                   or name:find("^omp")
+                  or name:find("^agy")
                 then
                   U.ai.sidekick.cli.tools.actions.send_keys({ "<C-g>" })(t)
                   vim.cmd.startinsert()
@@ -764,12 +766,28 @@ return {
               blur_t = false, -- codebuddy uses <c-o> for its own functionality
             },
           },
-          zaly = {
+          agy = {
+            cmd = { "agy" },
+            is_proc = "\\<agy\\>",
+            url = "https://antigravity.google/",
             env = {
+              MANPAGER = "col -bx",
+              __AI_AGENT = "agy",
+              NVIM_FLATTEN_NEST = "1",
+            },
+            keys = {
+              blur_t = false, -- agy uses <c-o> for its own functionality
+            },
+          },
+          zaly = {
+            env = vim.tbl_extend("force", {
               MANPAGER = "col -bx",
               __AI_AGENT = "zaly",
               NVIM_FLATTEN_NEST = "1",
-            },
+            }, vim.g.user_is_termux and {
+              -- zaly has no Termux clipboard backend; it probes `win32yank.exe` on PATH.
+              PATH = vim.fn.expand("~/.config/zaly/bin") .. ":" .. vim.env.PATH,
+            } or {}),
             keys = {
               blur_t = false, -- zaly uses <c-o> for its own functionality
             },
@@ -1153,6 +1171,7 @@ return {
           wintmp .. "/pi-editor-*/prompt.md",
           tmpdir .. "/omp-editor-*.omp.md", -- https://github.com/can1357/oh-my-pi/blob/f94a57db67fa91670ef89787e5f9ea4bf547848f/packages/coding-agent/src/utils/external-editor.ts#L83-L84
           tmpdir .. "/codebuddy_edit_*.md",
+          tmpdir .. "/antigravity-prompt-*.txt", -- agy
         },
         once = true,
         callback = function(ev)

@@ -257,6 +257,7 @@ wallpapers/{beach-bar.jpg,wall.png,wall2.png,wall3.png}
 .termux/
 .local/bin/omp
 .config/trime/
+.config/zaly/bin/
 .pi/agent/bin/himalaya
 {{ else }}
 .gnupg/gpg-agent.conf

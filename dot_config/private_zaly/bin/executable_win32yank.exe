@@ -1,0 +1,9 @@
+#!/data/data/com.termux/files/usr/bin/sh
+# zaly's clipboard provider detection has no Termux backend; it probes this
+# name on PATH (win32yank.exe). Bridge it to the Termux:API clipboard.
+# Only exposed to zaly via its sidekick `env.PATH`.
+# https://github.com/folke/zaly/blob/1432c7f055da350677bfffe05cb4ad91bd4bc2dc/packages/tui/src/input/clipboard.ts#L230-L233
+case " $* " in
+  *" -i "*) exec termux-clipboard-set ;;
+  *) exec termux-clipboard-get ;;
+esac
