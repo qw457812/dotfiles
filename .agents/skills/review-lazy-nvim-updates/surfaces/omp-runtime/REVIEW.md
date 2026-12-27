@@ -4,7 +4,7 @@
 
    **Done when:** the report names the frozen SHA and release, each platform's installer and observed executable version (or marks it unchecked), and the extension SDK pin and resolution.
 
-2. **Trace active consumers.** Read `symlinks/omp/agent/config.yml` and the sources it references, `dot_omp/private_agent/{extensions,models.yml}`, project `.omp/` overrides, and the Sidekick `omp` entry and external-editor pattern in `dot_config/nvim/lua/plugins/ai.lua`. Compare affected settings, provider behavior, events, and extension imports against the frozen source. A check using an older SDK is not evidence for the target.
+2. **Trace active consumers.** Read `symlinks/omp/agent/config.yml` and the sources it references, `dot_omp/private_agent/extensions/`, any project `.omp/` overrides, and the Sidekick `omp` entry and external-editor pattern in `dot_config/nvim/lua/plugins/ai.lua`. Compare affected settings, provider behavior, events, and extension imports against the frozen source. A check using an older SDK is not evidence for the target.
 
    **Done when:** each affected consumer has a static finding or an exact-target verification result, with any gaps named.
 

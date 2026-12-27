@@ -6,12 +6,35 @@ disable-model-invocation: true
 
 # chezmoi-edit-encrypted
 
-1. **Verify.** `chezmoi source-path <target>` must end in `.age`, with `encryption = "age"` in `~/.config/chezmoi/chezmoi.toml`. Otherwise stop; plain sources do not use this path.
+Confirm the target is managed, its source ends in `.age`, and chezmoi uses
+age encryption. Work on the decrypted **source**, never the rendered output
+of `chezmoi cat`. Preserve template directives and keep plaintext out of logs.
 
-2. **Decrypt to a temp file outside the repo.** `chezmoi decrypt <source> > /tmp/<name>.tmpl`. It returns the source text itself (template directives intact), unlike `chezmoi cat`, whose rendered output must never be written back.
+Set `target` to the absolute destination. Define `edit_source` as a
+non-interactive edit of its file argument that fails if the expected text
+is absent. Run the whole block in one Bash call so cleanup also runs on
+failure. Use a private temp location outside the checkout (Termux sets
+`TMPDIR`).
 
-3. **Edit the temp file non-interactively** (edit tool or script) instead of `chezmoi edit` / `edit-encrypted`, which open `$EDITOR` and block agents.
+```bash
+(
+  set -eu
+  umask 077
+  src=$(chezmoi source-path "$target")
+  case "$src" in *.age) ;; *) exit 1 ;; esac
+  work=$(mktemp -d)
+  trap 'rm -rf -- "$work"' EXIT
+  trap 'exit 1' HUP INT TERM
 
-4. **Write the source.** `chezmoi encrypt --output <source> /tmp/<name>.tmpl`.
+  chezmoi decrypt "$src" > "$work/source.tmpl"
+  edit_source "$work/source.tmpl"
+  chezmoi encrypt --output "$work/new.age" "$work/source.tmpl"
+  chezmoi decrypt "$work/new.age" > "$work/check"
+  cmp -s "$work/source.tmpl" "$work/check"
+  mv "$work/new.age" "$src"
+  chezmoi apply --no-tty "$target"
+)
+```
 
-5. **Apply and clean up.** `chezmoi apply <target>`, then `rm /tmp/<name>.tmpl`.
+Confirm the target is in sync with `chezmoi status "$target"`. If apply
+fails, report the source change and failure without printing the plaintext.
