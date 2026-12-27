@@ -22,8 +22,8 @@ M.CHEZMOI = (function()
   if not (LazyVim.has_extra("util.chezmoi") and vim.fn.executable("chezmoi") == 1) then
     return
   end
-  local ok, path = pcall(require, "config.chezmoi")
-  return ok and path or nil
+  local ok, chezmoi = pcall(require, "config.chezmoi")
+  return ok and chezmoi and chezmoi.source_dir or nil
 end)()
 
 ---@param chezmoi? boolean

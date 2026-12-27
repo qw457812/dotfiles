@@ -16,12 +16,12 @@ elif [[ $os == Linux && -r /etc/os-release ]]; then
     # shellcheck source=/dev/null
     . /etc/os-release
     case ${ID:-} in
-        arch|omarchy) platform=$ID ;;
+        arch|omarchy|debian) platform=$ID ;;
         fedora-asahi-remix) platform=fedora ;;
     esac
 fi
 if [[ -z $platform ]]; then
-    echo 'Supported platforms: macOS, Arch Linux, Omarchy, Fedora Asahi Remix, and Termux.' >&2
+    echo 'Supported platforms: macOS, Arch Linux, Omarchy, Debian, Fedora Asahi Remix, and Termux.' >&2
     exit 1
 fi
 
@@ -51,29 +51,49 @@ case ${1:-} in
                 install_missing_pacman system-packages/manifests/omarchy/packages.txt omarchy pkg add
                 install_missing_pacman system-packages/manifests/omarchy/aur.txt omarchy pkg aur add
                 ;;
-            termux)
-                command -v dpkg-query >/dev/null || { echo 'Termux packages require APT.' >&2; exit 1; }
-                mapfile -t lines < system-packages/manifests/termux/packages.txt
+            debian|termux)
+                command -v dpkg-query >/dev/null || { echo 'This platform requires APT.' >&2; exit 1; }
+                mapfile -t lines < "system-packages/manifests/$platform/packages.txt"
                 declared=()
                 missing=()
+                install_mise=false
                 for package in "${lines[@]}"; do
                     [[ -z $package || $package == \#* ]] && continue
                     declared+=("$package")
                     [[ $(dpkg-query -W -f='${db:Status-Status}' "$package" 2>/dev/null) == installed ]] && continue
-                    if [[ $package == x11-repo || $package == glibc-repo ]]; then
+                    if [[ $platform == termux && ( $package == x11-repo || $package == glibc-repo ) ]]; then
                         pkg install --no-remove "$package"
+                    elif [[ $platform == debian && $package == mise ]]; then
+                        install_mise=true
                     else
                         missing+=("$package")
                     fi
                 done
                 if (( ${#missing[@]} )); then
-                    pkg update
-                    pkg install --no-remove "${missing[@]}"
+                    if [[ $platform == debian ]]; then
+                        sudo apt-get update
+                        sudo apt-get install -y --no-install-recommends --no-remove -- "${missing[@]}"
+                    else
+                        pkg update
+                        pkg install --no-remove "${missing[@]}"
+                    fi
+                fi
+                if [[ $install_mise == true ]]; then
+                    sudo extrepo enable mise
+                    sudo apt-get update
+                    sudo apt-get install -y --no-install-recommends --no-remove mise
                 fi
                 # With no package arguments, showauto would select every automatic package.
                 if (( ${#declared[@]} )); then
                     automatic=$(apt-mark showauto -- "${declared[@]}")
-                    xargs -r apt-mark manual -- <<< "$automatic"
+                    if [[ -n $automatic ]]; then
+                        mapfile -t automatic_packages <<< "$automatic"
+                        if [[ $platform == debian ]]; then
+                            sudo apt-mark manual -- "${automatic_packages[@]}"
+                        else
+                            apt-mark manual -- "${automatic_packages[@]}"
+                        fi
+                    fi
                 fi
                 ;;
         esac
@@ -103,7 +123,7 @@ case ${1:-} in
                     pacman -Qqen | sort -u | comm -23 "$stage/explicit-packages.txt" - > "$stage/foreign-packages.txt"
                 fi
                 ;;
-            termux) apt-mark showmanual | LC_ALL=C sort -u > "$stage/manual-packages.txt" ;;
+            debian|termux) apt-mark showmanual | LC_ALL=C sort -u > "$stage/manual-packages.txt" ;;
         esac
         mv -f "$stage"/* "$dest/"
         printf 'Snapshot written to %s\n' "$dest"

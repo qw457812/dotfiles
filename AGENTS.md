@@ -5,7 +5,7 @@
 - Check `.chezmoiignore` for repo-only paths and host exclusions.
   `chezmoi target-path` also maps ignored files. For shared config, check
   template branches for macOS, Android (Termux), Fedora Asahi Remix, Arch on
-  WSL, Omarchy, and Windows.
+  WSL, Omarchy, Debian headless, and Windows.
 - Locate the source with `chezmoi source-path <target>`. Get the user's
   confirmation before tracking an unmanaged target.
   - `*.age`: follow the

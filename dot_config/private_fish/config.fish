@@ -22,7 +22,7 @@ if not set -q WSL_DISTRO_NAME
     set -gx LC_CTYPE en_US.UTF-8
 end
 set -q XDG_CONFIG_HOME; or set -gx XDG_CONFIG_HOME "$HOME/.config"
-set -gx EDITOR (which nvim)
+set -gx EDITOR nvim
 set -gx VISUAL $EDITOR
 set -gx SUDO_EDITOR $EDITOR
 if test -S "$HOME/.bitwarden-ssh-agent.sock"

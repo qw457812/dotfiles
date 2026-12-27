@@ -8,6 +8,8 @@ wsl-{{ .chezmoi.osRelease.id }}
 fedora-asahi
 {{- else if and (eq .chezmoi.os "linux") (eq .chezmoi.osRelease.id "omarchy") -}}
 omarchy
+{{- else if and (eq .chezmoi.os "linux") (eq .chezmoi.osRelease.id "debian") -}}
+debian
 {{- else -}}
 {{ .chezmoi.os }}
 {{- end -}}

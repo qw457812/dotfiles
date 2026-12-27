@@ -1,0 +1,8 @@
+[tools]
+"aqua:neovim/neovim" = "latest"
+node = "lts"
+yazi = "latest"
+
+[settings]
+experimental = true
+lockfile_platforms = ["linux-x64"]

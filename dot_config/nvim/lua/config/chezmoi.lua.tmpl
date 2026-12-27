@@ -1,1 +1,4 @@
-return {{ .chezmoi.sourceDir | toJson }}
+return {
+  source_dir = {{ .chezmoi.sourceDir | toJson }},
+  host = {{ includeTemplate "host" . | toJson }},
+}

@@ -1,1 +1,1 @@
-{{ .chezmoi.sourceDir }}/symlinks/mise/config.toml
+{{ .chezmoi.sourceDir }}/symlinks/mise/{{ if eq (includeTemplate "host" .) "debian" }}debian/{{ end }}config.toml

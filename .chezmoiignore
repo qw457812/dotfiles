@@ -1,5 +1,6 @@
 {{ $host := includeTemplate "host" . -}}
 {{ $isWSL := hasPrefix "wsl-" $host -}}
+{{ $isHeadless := eq $host "debian" -}}
 
 symlinks/
 system-packages/
@@ -153,11 +154,6 @@ Library/
 .config/uwsm/
 .chezmoiscripts/configure-omarchy-fcitx5.sh
 {{ else }}
-TODO.md
-stylua.toml
-.bashrc
-.inputrc
-.zshrc
 .config/alacritty/
 .config/ghostty/
 .config/kitty/
@@ -166,8 +162,37 @@ stylua.toml
 .config/wezterm/
 
 .config/bat/config
-.config/himalaya/
+.config/neovide/
+.config/rex/
+.config/zathura/
+.ideavimrc
+.obsidian.vimrc
+.qutebrowser/
+.vrapperrc
+wallpapers/{beach-bar.jpg,wall.png,wall2.png,wall3.png}
+{{ end }}
 
+{{ if $isHeadless }}
+.agents/
+.ssh/
+.gnupg/
+.config/herdr-core/
+{{ if not (stat (joinPath .chezmoi.sourceDir "symlinks/mise/debian/mise.lock")) }}
+.config/mise/mise.lock
+{{ end }}
+.chezmoiscripts/set-up-age-diff.sh
+{{ else }}
+.local/bin/bat
+.local/bin/fd
+{{ end }}
+
+{{ if or (eq $host "omarchy") $isHeadless }}
+TODO.md
+stylua.toml
+.bashrc
+.inputrc
+.zshrc
+.config/himalaya/
 .config/bob/
 .config/cheat/
 .config/glab-cli/
@@ -180,15 +205,6 @@ stylua.toml
 .myclirc
 .translate-shell/
 .vimrc
-
-.config/neovide/
-.config/rex/
-.config/zathura/
-.ideavimrc
-.obsidian.vimrc
-.qutebrowser/
-.vrapperrc
-wallpapers/{beach-bar.jpg,wall.png,wall2.png,wall3.png}
 
 .claude/
 .codebuddy/
@@ -207,10 +223,18 @@ wallpapers/{beach-bar.jpg,wall.png,wall2.png,wall3.png}
 
 .pi/agent/*
 !.pi/agent/{extensions,keybindings.json,lib,mcp.json,models.json,osc7501-tmux.cjs,package.json,package-lock.json,prompts,skills}
+{{ if $isHeadless }}
+!.pi/agent/AGENTS.md
+{{ end }}
 .pi/agent/skills/*
 !.pi/agent/skills/{librarian,tmux}
 .pi/agent/extensions/*
-!.pi/agent/extensions/{antigravity,custom-footer,permission-gate,prompt-editor,codebuddy-provider,codex-reset,commandcode}
+!.pi/agent/extensions/{antigravity,custom-footer,permission-gate,prompt-editor}
+{{ if $isHeadless }}
+!.pi/agent/extensions/{webfetch,websearch}
+{{ else }}
+!.pi/agent/extensions/{codebuddy-provider,codex-reset,commandcode}
+{{ end }}
 !.pi/agent/extensions/{answer,answer-grilling,btw,files,handoff,last-message,session-breakdown}.ts
 !.pi/agent/extensions/{goal,prompt-inspect,review,tools}.ts
 !.pi/agent/extensions/{agents-local-md,at-paths,chezmoi,dirty-repo-guard,input-guard}.ts
@@ -249,7 +273,7 @@ wallpapers/{beach-bar.jpg,wall.png,wall2.png,wall3.png}
 .local/share/nvim/mason/lua_modules/
 {{ end }}
 
-{{ if $isWSL }}
+{{ if or $isWSL $isHeadless }}
 .config/mihomo/
 {{ end }}
 
@@ -265,7 +289,7 @@ wallpapers/{beach-bar.jpg,wall.png,wall2.png,wall3.png}
 .local/bin/vscode-tmux-aider
 {{ end }}
 
-{{ if or $isWSL (eq $host "termux") }}
+{{ if or $isWSL (eq $host "termux") $isHeadless }}
 wallpapers/
 .vrapperrc
 .obsidian.vimrc

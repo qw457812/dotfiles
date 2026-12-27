@@ -1,7 +1,7 @@
 # Dotfiles
 
 I use [chezmoi](https://www.chezmoi.io/) to manage my dotfiles on macOS,
-Fedora Asahi Remix, Omarchy, Android (Termux), native Windows, and Arch Linux on WSL.
+Fedora Asahi Remix, Omarchy, Android (Termux), native Windows, Debian 13 (headless), and Arch Linux on WSL.
 These hosts share [a Neovim configuration](dot_config/nvim/). On WSL, Windows
 handles keyboard mappings and [TigerCode input](private_Library/Rime/).
 
@@ -12,6 +12,7 @@ handles keyboard mappings and [TigerCode input](private_Library/Rime/).
 | [Omarchy](#omarchy) | Kanata + Hyprland | [Fcitx5 Rime](dot_local/share/fcitx5/rime/) | [Repository packages](system-packages/manifests/omarchy/packages.txt) and [AUR](system-packages/manifests/omarchy/aur.txt) |
 | [Termux](#termux) | [On-screen layouts](dot_config/trime/custom.trime.yaml) | [Trime](dot_config/trime/) | [APT package list](system-packages/manifests/termux/packages.txt) |
 | [Native Windows](#native-windows) | [Kanata + AutoHotkey](AppData/Roaming/kanata/) | [Weasel](AppData/Roaming/Rime/) | [WinGet](system-packages/manifests/windows/winget.json) and [Scoop](system-packages/manifests/windows/scoop.json) |
+| [Debian 13 (headless)](#debian-headless) | — | — | [APT package list](system-packages/manifests/debian/packages.txt) |
 | [Arch Linux (WSL)](#arch-linux-wsl) | Windows host | Windows host | [pacman package list](system-packages/manifests/arch/packages.txt) |
 
 ## Preview and apply
@@ -42,14 +43,15 @@ Before a full `chezmoi apply`:
   `libime_tabledict`), or sync Trime to Android storage.
 - To diff or apply Mihomo, keep the matching age identity at
   `~/.config/chezmoi/key.txt`, outside the checkout. The recipient is in
-  [.chezmoi.toml.tmpl](.chezmoi.toml.tmpl). Without the key, select other
-  targets on Unix; Windows omits Mihomo when the key file is absent.
+  [.chezmoi.toml.tmpl](.chezmoi.toml.tmpl). Debian and WSL always skip Mihomo.
+  Without the key, select other targets on the remaining Unix hosts; Windows
+  omits Mihomo when the key file is absent.
 
 ## Where to make changes
 
 `chezmoi source-path ~/.config/nvim/init.lua` shows the source of a managed
 file. If the source is a `symlink_*.tmpl`, it defines **where the link points**.
-For example, to change shared Pi settings on Unix (except [Omarchy](#omarchy)),
+For example, to change shared Pi settings on Unix (except [Omarchy](#omarchy) and [Debian](#debian-headless)),
 edit the [backing JSON](symlinks/pi/agent/settings.json),
 not the [link template](private_dot_pi/private_agent/symlink_settings.json.tmpl).
 Keep the checkout in place: targets link into [symlinks/](symlinks/); chezmoi
@@ -94,8 +96,8 @@ normal user** to install the packages declared for this host, then record the
 machine’s inventory under [system-packages/snapshots/](system-packages/snapshots/):
 a Brewfile on macOS, user-installed packages and enabled repos on Fedora,
 explicitly installed packages on Arch and Omarchy (`pacman -Qqe`), manual
-packages on Termux, or WinGet and Scoop JSON exports on Windows. Homebrew and
-WinGet use `--no-upgrade`; Termux installs missing packages and marks declared
+packages on Debian and Termux, or WinGet and Scoop JSON exports on Windows. Homebrew and
+WinGet use `--no-upgrade`; Debian and Termux install missing packages and mark declared
 ones as manual so `apt autoremove` keeps them. Removing a package or COPR from a
 declaration does not uninstall the package or disable the repo. Run
 `just packages-snapshot` to record the inventory without installing anything.
@@ -130,7 +132,7 @@ chezmoi apply ~/.config/fish ~/.config/mise ~/.config/nvim ~/.config/yazi ~/.che
 
 After applying Fish and mise, run `chsh -s /usr/bin/fish`, log out and back in,
 then run `mise install` for Node.js (including npm) and the other development
-tools. All hosts use the same [mise config](symlinks/mise/config.toml).
+tools. All hosts except Debian use the same [mise config](symlinks/mise/config.toml).
 On Omarchy, chezmoi links `~/.config/mise/mise.lock` to the
 [Omarchy lockfile](symlinks/mise/omarchy/mise.lock) so `omarchy update` can
 upgrade tools and record regional mirrors without changing the
@@ -217,6 +219,59 @@ array, preserving the version pin and skill filters. Restart Pi and check
 [permission gate](private_dot_pi/private_agent/extensions/permission-gate/README.md)
 sends matched commands and SQL to Jev without redaction. Use `/gate jev off`
 for local confirmation until `/reload` or restart. Sandbox is not deployed.
+
+## Debian (headless)
+
+On Debian 13 x86_64, create the account once as root. Set a password for
+`sudo` and install the authorized keys for SSH:
+
+```sh
+useradd -m -G sudo -s /bin/bash qw
+passwd qw
+install -d -m 0700 -o qw -g qw /home/qw/.ssh
+install -m 0600 -o qw -g qw /root/.ssh/authorized_keys /home/qw/.ssh/
+```
+
+Open a new SSH session as `qw`. Verify that `sudo -v` accepts the account
+password. Check that `locale -a` includes `en_US.utf8` for Fish. Install
+upstream just (1.56+): Debian 13's version cannot parse the platform
+attributes in the [justfile](justfile). In Bash:
+
+```sh
+sudo apt-get update
+sudo apt-get install -y git curl
+export PATH="$HOME/.local/bin:$PATH"
+curl -fsSL https://just.systems/install.sh | bash -s -- --to "$HOME/.local/bin"
+sh -c "$(curl -fsLS https://get.chezmoi.io)" -- -b "$HOME/.local/bin"
+chezmoi init https://github.com/qw457812/dotfiles.git
+cd "$(chezmoi source-path)"
+just packages
+chezmoi apply
+mise install
+chsh -s /usr/bin/fish
+```
+
+`just packages` installs the [APT packages](system-packages/manifests/debian/packages.txt)
+and enables the [mise repository](https://mise.jdx.dev/installing-mise.html#apt)
+with `extrepo` when mise is missing. Chezmoi links `fd` and `bat` to Debian's
+`fdfind` and `batcat`. It skips desktop files, SSH, GPG and Mihomo; no age key
+is needed. APT supplies `python3` and `python3-venv`. Use `mise upgrade` to
+update [Neovim, Node LTS and Yazi](symlinks/mise/debian/config.toml).
+
+Log back in to activate mise in Fish. Install Pi separately from the checkout:
+
+```fish
+cd (chezmoi source-path)
+just pi-deps
+curl -fsSL https://pi.dev/install.sh | sh
+pi install npm:pi-vim@0.16.0
+```
+
+Keep Pi settings local. Install [Antigravity CLI](https://antigravity.google/)
+(`agy`) separately if needed. Start `nvim` before tmux or Yazi: the
+[Debian profile](symlinks/nvim/debian/) installs Oh My Tmux and Yazi plugins.
+Sidekick can launch Pi, but lazy.nvim skips the Pi plugin group on Debian.
+Manage Pi and its extensions with the Pi CLI.
 
 ## Arch Linux (WSL)
 

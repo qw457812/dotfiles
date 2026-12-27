@@ -37,6 +37,8 @@ vim.g.user_is_ghostty = not vim.g.neovide and vim.env.GHOSTTY_RESOURCES_DIR ~= n
 vim.g.user_is_rex = not vim.g.neovide and vim.env.REX_BLOCK ~= nil
 vim.g.user_is_herdr_app = not vim.g.neovide and vim.env.HC_TERMINAL_ID ~= nil
 vim.g.user_is_tmux = not vim.g.neovide and vim.env.TMUX ~= nil
+local has_chezmoi, chezmoi = pcall(require, "config.chezmoi")
+vim.g.user_is_headless = has_chezmoi and chezmoi ~= nil and chezmoi.host == "debian"
 vim.g.user_is_termux = vim.env.TERMUX_VERSION ~= nil
 vim.g.user_is_macos = vim.fn.has("mac") == 1
 vim.g.user_is_windows = jit.os:find("Windows") ~= nil

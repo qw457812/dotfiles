@@ -25,6 +25,7 @@ return {
   -- https://github.com/earendil-works/pi-claude-code
   {
     "earendil-works/pi",
+    enabled = not vim.g.user_is_headless and vim.fn.executable("pi") == 1,
     version = "*",
     lazy = true,
     build = not vim.g.user_is_omarchy and "pi update --self", -- Omarchy packages Pi with pacman.
@@ -215,6 +216,7 @@ return {
   -- omp plugin link "$HOME/.local/share/nvim/lazy/pi-commandcode-provider"
   {
     "can1357/oh-my-pi",
+    enabled = vim.fn.executable("omp") == 1,
     version = "*",
     lazy = true,
     build = vim.g.user_is_termux and 'mise upgrade "github:can1357/oh-my-pi"' or "omp update",
