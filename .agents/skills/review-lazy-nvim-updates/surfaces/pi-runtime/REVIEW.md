@@ -4,7 +4,7 @@ Use the [frozen Pi ranges](../prompt-editor/REVIEW.md#1-freeze-the-ranges). Chec
 
 ## 1. Resolve the consumers
 
-Search for changed identifiers in `private_dot_pi/private_agent`, `symlinks/pi/agent` and project `.pi/` (including `settings.json` and `mcp.json`). Check the active settings file separately when it is local, as on Omarchy. Inspect model definitions and separately pinned development manifests as well as extension source. Project MCP exposure can change the tool loadout even if the global server list is empty.
+Search for changed identifiers in `private_dot_pi/private_agent`, `symlinks/pi/agent` and project `.pi/` (including `settings.json` and `mcp.json`). On Debian headless and Omarchy, inspect the active agent directory's local `settings.json` instead of inferring loaded packages from the shared settings. Inspect model definitions and separately pinned development manifests as well as extension source. Project MCP exposure can change the tool loadout even if the global server list is empty.
 
 Resolve each implicated package or path-valued extension to the code Pi actually loads. Search explicit installed entry/source paths with `rg --no-ignore` for third-party consumers under `node_modules`. For paths loaded directly from the lazy checkout, diff those paths at the exact revisions in the source cache and check their host imports even if the path itself is unchanged.
 

@@ -6,7 +6,8 @@
 
 For **both** peers record the installed runtime version: `pi --version` and the loaded pi-vim `package.json` under `getAgentDir()/npm/node_modules/pi-vim` (normally `~/.pi/agent/npm/node_modules/pi-vim`; honor `PI_CODING_AGENT_DIR`). Record development pins separately. Check the active build hooks in `dot_config/nvim/lua/plugins/ai.lua` and who owns the executable and settings before selecting runtime targets. For each **in-scope outdated** package:
 
-- **Checkout:** copy `installed..target` from the report header. Inspect those commits in a refreshed librarian cache (read `~/.pi/agent/skills/librarian/SKILL.md`), leaving the lazy checkout and its refs alone.
+- **Debian headless:** use installed and requested CLI package versions for Pi and its extensions. Skip the checkout step.
+- **Lazy checkout:** copy `installed..target` from the report header. Inspect those commits in a refreshed librarian cache (read `~/.pi/agent/skills/librarian/SKILL.md`), leaving the lazy checkout and its refs alone.
 - **Pi on Omarchy:** verify package ownership with `pacman -Qo "$(command -v pi)"`. Lazy updates only the checkout. Hold the packaged runtime fixed unless reviewing an Omarchy upgrade; then use the distribution's package version and source, not Pi's self-update endpoint. Mark unavailable package revisions unresolved.
 - **Self-updating Pi:** snapshot the [self-update endpoint](https://pi.dev/api/latest-version) once. Require `ok: true`, `packageName` and `version`; record the exact old and target npm package names and versions. The installed package is normally `@earendil-works/pi-coding-agent`.
 - **pi-vim release:** check the active `packages` entry. Keep a pin fixed unless a bump is in scope. For a rolling update, freeze the target from `npm view pi-vim version`. Hold out-of-scope peers at their installed versions.
