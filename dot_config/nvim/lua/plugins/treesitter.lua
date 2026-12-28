@@ -1,5 +1,5 @@
 -- GCC can exhaust memory even with a single large parser on the 1 GiB VPS.
-if vim.g.user_is_headless and not vim.env.CC and vim.fn.executable("clang") == 1 then
+if U.is_headless() and not vim.env.CC and vim.fn.executable("clang") == 1 then
   vim.env.CC = "clang"
 end
 
@@ -24,7 +24,8 @@ return {
   {
     "nvim-treesitter/nvim-treesitter",
     -- The first build can run before lazy.nvim evaluates opts.
-    build = vim.g.user_is_headless and function()
+    build = U.is_headless() and function()
+      package.loaded["lazyvim.util.treesitter"] = nil
       LazyVim.treesitter.build(function()
         require("nvim-treesitter").update(nil, { summary = true, max_jobs = 1 })
       end)
@@ -50,8 +51,8 @@ return {
     ---@module "lazyvim"
     ---@param opts lazyvim.TSConfig
     opts = function(_, opts)
-      if vim.g.user_is_headless then
-        -- LazyVim and the TS commands share these entry points; max_jobs is per call, not a setup option.
+      if U.is_headless() then
+        -- HACK: set max_jobs
         local installer = require("nvim-treesitter.install")
         for _, method in ipairs({ "install", "update" }) do
           local run = installer[method]

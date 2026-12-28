@@ -4,7 +4,6 @@ apt
 apt-listchanges
 apt-utils
 aptitude
-atuin
 base-files
 base-passwd
 bash
@@ -226,7 +225,6 @@ sed
 sensible-utils
 shim-signed
 sqv
-starship
 sudo
 systemd
 systemd-sysv

@@ -225,6 +225,7 @@ return {
     ---@module "mason"
     ---@type MasonSettings
     opts = {
+      max_concurrent_installers = U.is_headless() and 2 or nil,
       ui = {
         width = U.is_narrow() and 1 or nil,
         height = U.is_narrow() and vim.o.lines - 4 or nil, -- see: U.snacks.win.fullscreen_height

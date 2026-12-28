@@ -79,7 +79,7 @@ require("lazy").setup({
     version = false, -- always use the latest git commit
     -- version = "*", -- try installing the latest stable version for plugins that support semver
   },
-  concurrency = (jit.os:find("Windows") or vim.env.TERMUX_VERSION or vim.env.GHOSTTY_RESOURCES_DIR)
+  concurrency = (U.is_headless() or jit.os:find("Windows") or vim.env.TERMUX_VERSION or vim.env.GHOSTTY_RESOURCES_DIR)
       and (vim.uv.available_parallelism() * 2)
     or nil,
   git = {

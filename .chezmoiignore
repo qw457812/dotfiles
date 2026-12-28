@@ -1,6 +1,6 @@
 {{ $host := includeTemplate "host" . -}}
 {{ $isWSL := hasPrefix "wsl-" $host -}}
-{{ $isHeadless := eq $host "debian" -}}
+{{ $isHeadless := includeTemplate "headless" . -}}
 
 symlinks/
 system-packages/

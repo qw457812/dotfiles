@@ -25,7 +25,7 @@ return {
   -- https://github.com/earendil-works/pi-claude-code
   {
     "earendil-works/pi",
-    enabled = not vim.g.user_is_headless and vim.fn.executable("pi") == 1,
+    enabled = not U.is_headless() and vim.fn.executable("pi") == 1,
     version = "*",
     lazy = true,
     build = not vim.g.user_is_omarchy and "pi update --self", -- Omarchy packages Pi with pacman.
