@@ -1,7 +1,7 @@
 {
   "allowNonWorkspaceAccess": true,
   "editorMode": "vim",
-  "model": "Gemini Helium (High)",
+  "model": "Gemini Helium (XHigh)",
   "statusLine": {
     "type": "",
     "command": "",

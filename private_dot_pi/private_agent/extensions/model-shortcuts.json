@@ -22,7 +22,8 @@
   "gemini": [
     { "provider": "antigravity", "id": "gemini-helium" },
     { "provider": "antigravity", "id": "gemini-4-neon" },
-    { "provider": "antigravity", "id": "gemini-4-hydrogen" }
+    { "provider": "antigravity", "id": "gemini-4-hydrogen" },
+    { "provider": "google", "id": "gemini-helium" }
   ],
   "claude": [
     { "provider": "antigravity", "id": "claude-opus-5-5" },
