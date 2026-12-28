@@ -322,44 +322,51 @@ return {
     },
   },
 
-  -- https://github.com/yutkat/dotfiles/blob/a80b83c66c8e2b8fab68b32486a1a02afd3adddb/.config/nvim/lua/rc/pluginconfig/text-case.lua#L14
   {
-    "johmsalas/text-case.nvim",
-    enabled = false, -- using gregorias/coerce.nvim
-    vscode = true,
-    keys = function()
-      ---@type LazyKeysSpec[]
-      local keys = {
-        { "ga" },
-        { "gar", ":Subs/", mode = { "n", "x" }, desc = "Subs" },
+    "gregorias/coerce.nvim",
+    -- stylua: ignore
+    keys = {
+      { "gac",       mode = { "n", "x" }, desc = "camelCase  (coerce.nvim)" },
+      { "gas",       mode = { "n", "x" }, desc = "snake_case (coerce.nvim)" },
+      { "gap",       mode = { "n", "x" }, desc = "PascalCase (coerce.nvim)" },
+      { "gau",       mode = { "n", "x" }, desc = "UPPER_CASE (coerce.nvim)" },
+      { "gak",       mode = { "n", "x" }, desc = "kebab-case (coerce.nvim)" },
+      { "ga<Space>", mode = { "n", "x" }, desc = "space case (coerce.nvim)" },
+      { "gad",       mode = { "n", "x" }, desc = "dot.case   (coerce.nvim)" },
+      { "ga/",       mode = { "n", "x" }, desc = "path/case  (coerce.nvim)" },
+    },
+    opts = function()
+      local coerce = require("coerce")
+      local normal = vim.deepcopy(coerce.default_modes.normal)
+      local visual = vim.deepcopy(coerce.default_modes.visual)
+      normal.keymap = "ga"
+      visual.keymap = "ga"
+
+      ---@type coerce.ConfigUser
+      return {
+        cases = vim.tbl_filter(function(case)
+          return case.keymap ~= "n"
+        end, coerce.default_cases),
+        modes = {
+          normal = normal,
+          visual = visual,
+        },
+        keymaps = {
+          register_which_key_groups = false,
+        },
       }
-      if LazyVim.has("telescope.nvim") or vim.g.vscode then
-        keys[#keys + 1] = { "gaa", "<cmd>TextCaseOpenTelescope<CR>", mode = { "n", "x" }, desc = "Telescope" }
-      end
-      ---@diagnostic disable-next-line: return-type-mismatch
-      return keys
-    end,
-    opts = {},
-    config = function(_, opts)
-      require("textcase").setup(opts)
-      if LazyVim.has("telescope.nvim") then
-        LazyVim.on_load("telescope.nvim", function()
-          require("telescope").load_extension("textcase")
-        end)
-      end
     end,
   },
   {
-    "gregorias/coerce.nvim",
-    dependencies = "gregorias/coop.nvim",
-    -- TODO: not working
-    keys = {
-      { "gaa", "<Plug>(coerce-normal)", desc = "Coerce word" },
-      { "gaa", "<Plug>(coerce-visual)", mode = "x", desc = "Coerce selection" },
+    "folke/which-key.nvim",
+    opts = {
+      spec = {
+        {
+          mode = { "n", "x" },
+          { "ga", group = "coerce" },
+        },
+      },
     },
-    ---@module 'coerce'
-    ---@type CoerceConfigUser
-    opts = {},
   },
 
   {

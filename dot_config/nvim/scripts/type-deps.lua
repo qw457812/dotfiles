@@ -14,7 +14,6 @@ local pins = {
   ["hrsh7th/nvim-cmp"] = "b555203ce4bd7ff6192e759af3362f9d217e8c89",
   ["ibhagwan/fzf-lua"] = "ab9617d6f61075aec53d648416d61aa9c0b1f8cf",
   ["idelice/nvim-jls"] = "c4f5b3f989c26328c94185f10fa16ab7812b15c6",
-  ["johmsalas/text-case.nvim"] = "e898cfd46fa6cde0e83abb624a16e67d2ffc6457",
   ["kawre/leetcode.nvim"] = "fdd3f91800b3983e27bc9fcfb99cfa7293d7f11a",
   ["kevinhwang91/nvim-ufo"] = "a026364df62e88037b26d37c9f14c17c006fd577",
   ["kevinhwang91/promise-async"] = "119e8961014c9bfaf1487bf3c2a393d254f337e2",

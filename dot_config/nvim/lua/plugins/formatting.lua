@@ -121,7 +121,7 @@ return {
     },
     opts = {
       mappings = {
-        start = "", -- disabled since text-case.nvim or coerce.nvim uses `ga`
+        start = "", -- disabled since coerce.nvim uses `ga`
         start_with_preview = "gA",
       },
     },
