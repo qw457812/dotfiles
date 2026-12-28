@@ -10,7 +10,6 @@ interface AntigravityQuota {
   command?: {
     data?: {
       groups?: Array<{
-        name?: string;
         buckets?: Array<{
           remaining_fraction?: number;
           reset_time?: string | null;
@@ -44,36 +43,21 @@ export function createCliSources(): Record<string, Source> {
         if (!Array.isArray(groups)) return null;
 
         return joinParts(
-          groups.map((group) => {
-            if (!group || typeof group.name !== "string" || !Array.isArray(group.buckets)) {
-              return null;
-            }
-            const buckets = group.buckets.flatMap((bucket) => {
+          groups
+            .flatMap((group) => (Array.isArray(group?.buckets) ? group.buckets : []))
+            .map((bucket) => {
               const remaining = bucket?.remaining_fraction;
-              if (
-                typeof remaining !== "number" ||
-                !Number.isFinite(remaining) ||
-                remaining < 0 ||
-                remaining > 1
-              ) {
-                return [];
+              if (typeof remaining !== "number" || !(remaining >= 0 && remaining <= 1)) {
+                return null;
               }
               const used = formatDecimal((1 - remaining) * 100, 1);
               const resetAt =
                 typeof bucket?.reset_time === "string" ? Date.parse(bucket.reset_time) : NaN;
-              return [
+              return (
                 theme.fg("accent", `${used}%`) +
-                  (Number.isFinite(resetAt) ? theme.fg("dim", `/${formatRemaining(resetAt)}`) : ""),
-              ];
-            });
-            if (buckets.length === 0) return null;
-
-            return joinParts([
-              groups.length > 1 &&
-                theme.fg("dim", group.name.replace(/\s+models?$/i, "").replace(/\s+and\s+/gi, "/")),
-              ...buckets,
-            ]);
-          }),
+                (Number.isFinite(resetAt) ? theme.fg("dim", `/${formatRemaining(resetAt)}`) : "")
+              );
+            }),
         );
       },
     }),

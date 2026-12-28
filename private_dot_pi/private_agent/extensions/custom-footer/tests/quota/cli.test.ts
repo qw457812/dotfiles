@@ -52,7 +52,7 @@ describe("Antigravity quota", () => {
     expect(cached).toEqual(JSON.parse(stdout));
   });
 
-  it("labels each group when several have quota", async () => {
+  it("omits group names when several have quota", async () => {
     const f = await createQuotaFixture();
     const stdout = usageJson([
       { name: "Gemini Models", buckets: [{ remaining_fraction: 0 }, { remaining_fraction: 0.5 }] },
@@ -62,7 +62,7 @@ describe("Antigravity quota", () => {
     runCommand.mockResolvedValueOnce({ stdout });
     f.get("antigravity");
     await vi.waitFor(() => expect(f.requestRender).toHaveBeenCalled());
-    expect(f.get("antigravity")).toBe("Gemini 100% 50% Claude/GPT 0%");
+    expect(f.get("antigravity")).toBe("100% 50% 0%");
   });
 
   it.each([
