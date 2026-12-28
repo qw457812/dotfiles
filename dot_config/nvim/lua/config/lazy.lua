@@ -14,19 +14,24 @@ if not vim.uv.fs_stat(lazypath) then
 end
 vim.opt.rtp:prepend(lazypath)
 
+-- On a fresh install, lazy.nvim resolves specs once before LazyVim can load config.options.
+local function lazyvim_ready()
+  return _G.LazyVim ~= nil
+end
+
 require("lazy").setup({
   ---@type LazySpec
   spec = {
     -- add LazyVim and import its plugins
     { "LazyVim/LazyVim", import = "lazyvim.plugins" },
     -- import/override with your plugins
-    { import = "plugins" },
+    { import = "plugins", enabled = lazyvim_ready },
     -- import plugins.lang, plugins.util, etc.
     (function()
       local specs = {}
       for name, type in vim.fs.dir(vim.fn.stdpath("config") .. "/lua/plugins") do
         if type == "directory" and name ~= "specs" and name ~= "extras" then
-          table.insert(specs, { import = "plugins." .. name })
+          table.insert(specs, { import = "plugins." .. name, enabled = lazyvim_ready })
         end
       end
       return specs
