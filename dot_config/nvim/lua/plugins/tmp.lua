@@ -3,7 +3,7 @@ local java_home = vim.g.user_is_termux and "/data/data/com.termux/files/usr/lib/
   or vim.fn.expand("$HOME/.local/share/mise/installs/java/zulu-25")
 
 -- WSL in NAT mode cannot reach the Windows proxy through its own loopback.
-local use_local_proxy = not vim.g.user_is_asahi and vim.fn.has("wsl") == 0
+local use_local_proxy = not U.is_headless() and not vim.g.user_is_asahi and vim.fn.has("wsl") == 0
 local proxy = {
   http = "http://127.0.0.1:10808",
   https = "http://127.0.0.1:10808",
