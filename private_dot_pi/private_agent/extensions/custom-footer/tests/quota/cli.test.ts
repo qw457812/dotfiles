@@ -38,6 +38,7 @@ describe("Antigravity quota", () => {
   }
 
   it("uses structured remaining fractions and shows the reset time", async () => {
+    vi.stubEnv("AGY_CLI_DISABLE_AUTO_UPDATE", "false");
     const f = await createQuotaFixture();
     const resetAt = new Date(Date.now() + 77 * 3600_000 + 60_000).toISOString();
     const stdout = usageJson([
@@ -46,10 +47,30 @@ describe("Antigravity quota", () => {
     runCommand.mockResolvedValueOnce({ stdout });
     f.get("antigravity");
     await vi.waitFor(() => expect(f.requestRender).toHaveBeenCalled());
-    expect(runCommand).toHaveBeenCalledWith("agy", ["usage", "--json"], expect.any(Object));
+    expect(runCommand).toHaveBeenCalledWith(
+      "agy",
+      ["usage", "--json"],
+      expect.objectContaining({
+        env: expect.objectContaining({ AGY_CLI_DISABLE_AUTO_UPDATE: "true" }),
+      }),
+    );
     expect(f.get("antigravity")).toBe("23.2%/3d5h");
     const cached = JSON.parse(String(vi.mocked(writeFile).mock.calls[0][1])).value;
     expect(cached).toEqual(JSON.parse(stdout));
+  });
+
+  it("reuses cached quota for 2 minutes", async () => {
+    const f = await createQuotaFixture();
+    const value = JSON.parse(
+      usageJson([{ name: "Gemini Models", buckets: [{ remaining_fraction: 0.5 }] }]),
+    );
+    vi.mocked(readFile).mockResolvedValueOnce(
+      JSON.stringify({ value, updatedAt: Date.now() - 90_000 }),
+    );
+    f.get("antigravity");
+    await vi.waitFor(() => expect(f.requestRender).toHaveBeenCalled());
+    expect(runCommand).not.toHaveBeenCalled();
+    expect(f.get("antigravity")).toBe("50%");
   });
 
   it("omits group names when several have quota", async () => {

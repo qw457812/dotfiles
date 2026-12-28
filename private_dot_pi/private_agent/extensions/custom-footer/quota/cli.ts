@@ -22,6 +22,7 @@ interface AntigravityQuota {
 export function createCliSources(): Record<string, Source> {
   return {
     antigravity: createSource<AntigravityQuota>("antigravity", {
+      cacheTtlMs: 2 * 60_000,
       async getAuth() {
         // Mirrors pi-antigravity's ACP_BIN env lookup:
         // https://github.com/Rahularya01/pi-antigravity/blob/c888ef63f7027cffa2480c7380b2e81601ad4e7b/src/acp/transport.ts#L56
@@ -34,6 +35,9 @@ export function createCliSources(): Record<string, Source> {
         const { stdout } = await execFileAsync(binary, ["usage", "--json"], {
           encoding: "utf8",
           signal,
+          // Keep passive quota polling from spawning agy's self-updater:
+          // https://github.com/steipete/CodexBar/blob/4fe80b9893462a85ea3a472f76afdcba2d913a27/Sources/CodexBarCore/Providers/Antigravity/AntigravityProviderDescriptor.swift#L379
+          env: { ...process.env, AGY_CLI_DISABLE_AUTO_UPDATE: "true" },
         });
         const usage = JSON.parse(stdout) as AntigravityQuota | null;
         return usage?.status === "SUCCESS" ? usage : null;
