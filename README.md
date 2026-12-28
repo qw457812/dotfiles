@@ -47,6 +47,27 @@ Before a full `chezmoi apply`:
   Without the key, select other targets on the remaining Unix hosts; Windows
   omits Mihomo when the key file is absent.
 
+### Restore keys from Bitwarden (Unix)
+
+After `chezmoi init`, install `bw` (Bitwarden CLI), `jq`, and Atuin. Run
+`bw login` once if needed. From the checkout, run `just secrets` before
+starting Atuin, which can generate its own key. The recipe uses an existing
+`BW_SESSION` or prompts to unlock the vault.
+
+| Bitwarden secure note | Notes field | Optional item ID override |
+|---|---|---|
+| `chezmoi-age` | Contents of `~/.config/chezmoi/key.txt` | `BW_AGE_ITEM` |
+| `atuin-key` | Output of `atuin key --base64` on the original machine | `BW_ATUIN_ITEM` |
+
+`just secrets` skips age on Debian headless and WSL. `just secrets vps`
+uses local `bw` and sends only the Atuin key to `qw@vps` over SSH. An existing
+age identity is left alone. Both commands install a missing Atuin key and
+skip a matching one. If the keys differ and Atuin is logged out, the recipe
+starts `atuin login` with the Bitwarden key. Enter your account credentials
+at the prompt so Atuin can re-encrypt the local store. Do not reset the
+server store. If already logged in or the status is unclear, the recipe
+stops without replacing the key. `chezmoi apply` never calls `bw`.
+
 ## Where to make changes
 
 `chezmoi source-path ~/.config/nvim/init.lua` shows the source of a managed

@@ -26,6 +26,11 @@ packages-snapshot:
 packages-snapshot:
     @pwsh -NoProfile -File scripts/packages.ps1 snapshot
 
+# Restore age and reconcile the Atuin key locally, or only reconcile Atuin on qw@vps.
+[unix]
+secrets target="local":
+    @bash scripts/secrets.sh {{quote(target)}}
+
 # Set up Kanata permissions and the user service on Omarchy or Fedora Asahi.
 [linux]
 kanata-setup:
