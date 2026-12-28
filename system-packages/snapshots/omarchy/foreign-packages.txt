@@ -2,3 +2,4 @@ bitwarden-bin
 glide-browser-bin
 kanata-bin
 mihomo-bin
+neovim-nightly-bin

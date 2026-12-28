@@ -49,7 +49,12 @@ case ${1:-} in
                 ;;
             omarchy)
                 install_missing_pacman system-packages/manifests/omarchy/packages.txt omarchy pkg add
-                install_missing_pacman system-packages/manifests/omarchy/aur.txt omarchy pkg aur add
+                aur_manifest=system-packages/manifests/omarchy/aur.txt
+                # Omarchy uses --noconfirm, which declines removal of the conflicting stable package.
+                if grep -Fxq neovim-nightly-bin "$aur_manifest" && [[ $(pacman -Qq neovim 2>/dev/null) == neovim ]]; then
+                    yay -S --needed -- neovim-nightly-bin
+                fi
+                install_missing_pacman "$aur_manifest" omarchy pkg aur add
                 ;;
             debian|termux)
                 command -v dpkg-query >/dev/null || { echo 'This platform requires APT.' >&2; exit 1; }

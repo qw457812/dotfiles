@@ -118,7 +118,7 @@ mise-bin
 mkinitcpio
 monologue
 mosh
-neovim
+neovim-nightly-bin
 networkmanager
 nodejs
 noto-fonts
