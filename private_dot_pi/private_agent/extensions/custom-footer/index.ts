@@ -8,7 +8,7 @@
  * Shows:
  * - Token usage: ↑input ↓output Rcache_read Wcache_write
  * - Cost: $N.NN
- * - Current branch images: I<count> (if any)
+ * - Images in the current context: I<count> (if any)
  * - TPS/TTFT: session-average tokens per second / time to first token
  * - Context usage: N% (colored: green/yellow/red based on usage)
  * - Quota info for certain providers (when active)

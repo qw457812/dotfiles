@@ -46,8 +46,8 @@ export function createSessionStatsGetter(ctx: ExtensionContext) {
     }
 
     let imageCount = 0;
-    for (const entry of ctx.sessionManager.getBranch()) {
-      const message = entry.type === "message" ? entry.message : entry;
+    const { messages } = ctx.sessionManager.buildSessionProjection();
+    for (const message of messages) {
       if (!("content" in message) || !Array.isArray(message.content)) continue;
       for (const block of message.content) {
         if (block.type === "image") imageCount++;
@@ -57,8 +57,6 @@ export function createSessionStatsGetter(ctx: ExtensionContext) {
     let routed: { provider: string; modelId: string; thinkingLevel?: string } | undefined;
     // This API id identifies virtual selections; Pi doesn't export its predicate.
     if (ctx.model?.api === "pi-virtual") {
-      // Use projected branch messages, not all entries or failed/aborted responses.
-      const messages = ctx.sessionManager.buildSessionProjection().messages;
       for (let i = messages.length - 1; i >= 0; i--) {
         const message = messages[i];
         if (

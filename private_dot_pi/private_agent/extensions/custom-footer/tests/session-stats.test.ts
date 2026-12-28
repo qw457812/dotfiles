@@ -1,4 +1,4 @@
-import type { ExtensionContext } from "@earendil-works/pi-coding-agent";
+import { type ExtensionContext, SessionManager } from "@earendil-works/pi-coding-agent";
 import { describe, expect, it, vi } from "vitest";
 import { createSessionStatsGetter } from "../session-stats.js";
 
@@ -23,7 +23,6 @@ function fixture() {
     leafId: "leaf-1" as string | null,
     model: { id: "selected", api: "openai-responses", provider: "selected-provider" },
     entries: [{ type: "message", message: assistant() }] as unknown[],
-    branch: [] as unknown[],
     messages: [assistant()],
     contextUsage: { tokens: 40 as number | null, contextWindow: 1000, percent: 4 as number | null },
   };
@@ -38,7 +37,6 @@ function fixture() {
       getSessionId: () => state.sessionId,
       getLeafId: () => state.leafId,
       getEntries,
-      getBranch: () => state.branch,
       buildSessionProjection,
     },
     modelRegistry: {
@@ -61,6 +59,7 @@ describe("custom footer session stats", () => {
     const first = f.read(0);
     expect(f.read(0)).toBe(first);
     expect(f.getEntries).toHaveBeenCalledTimes(1);
+    expect(f.buildSessionProjection).toHaveBeenCalledTimes(1);
     expect(f.getContextUsage).toHaveBeenCalledTimes(1);
 
     f.state.leafId = "leaf-2";
@@ -98,22 +97,34 @@ describe("custom footer session stats", () => {
     expect(f.read(0).latestCacheHitRate).toBeUndefined();
   });
 
-  it("counts image blocks only on the current branch and refreshes on navigation", () => {
-    const f = fixture();
-    const image = { type: "image", data: "AA==", mimeType: "image/png" };
-    const text = { type: "text", text: "photo.png" };
-    f.state.branch = [
-      { type: "message", message: { role: "user", content: [image, text, image] } },
-      { type: "compaction" },
-      { type: "message", message: { role: "toolResult", content: [text, image] } },
-      { type: "custom_message", content: [image] },
-    ];
-    f.state.entries = [...f.state.branch, { type: "custom_message", content: [image] }];
-    expect(f.read(0).imageCount).toBe(4);
+  it("counts only images retained after compaction, context edits and navigation", () => {
+    const sessionManager = SessionManager.inMemory();
+    const read = createSessionStatsGetter({
+      sessionManager,
+      getContextUsage: () => undefined,
+    } as unknown as ExtensionContext);
+    const image = { type: "image", data: "AA==", mimeType: "image/png" } as const;
+    sessionManager.appendMessage({ role: "user", content: [image, image], timestamp: 1 });
+    const kept = sessionManager.appendCustomMessageEntry("attachment", [image], false);
+    const result = sessionManager.appendMessage({
+      role: "toolResult",
+      toolCallId: "call",
+      toolName: "read",
+      content: [{ type: "text", text: "photo.png" }, image],
+      isError: false,
+      timestamp: 2,
+    });
+    expect(read(0).imageCount).toBe(4);
 
-    f.state.leafId = "other-branch";
-    f.state.branch = [{ type: "message", message: { role: "user", content: "photo.png" } }];
-    expect(f.read(0).imageCount).toBe(0);
+    sessionManager.appendCompaction("Summary", kept, 1000);
+    expect(read(0).imageCount).toBe(2);
+    sessionManager.appendContextEdit(result, null);
+    expect(read(0).imageCount).toBe(1);
+    sessionManager.appendContextEdit(kept, { content: "photo.png" });
+    expect(read(0).imageCount).toBe(0);
+
+    sessionManager.branch(result);
+    expect(read(0).imageCount).toBe(4);
   });
 
   it("refreshes unknown context usage after compaction", () => {
@@ -127,7 +138,6 @@ describe("custom footer session stats", () => {
   it("shows only the latest successful projected response under a virtual selection", () => {
     const f = fixture();
     expect(f.read(0).routed).toBeUndefined();
-    expect(f.buildSessionProjection).not.toHaveBeenCalled();
 
     f.state.model = { id: "auto", api: "pi-virtual", provider: "router" };
     f.state.entries.push({ type: "message", message: assistant("abandoned-branch") });
@@ -141,6 +151,7 @@ describe("custom footer session stats", () => {
       modelId: "branch-model",
       thinkingLevel: "high",
     });
+    expect(f.buildSessionProjection).toHaveBeenCalledTimes(2);
 
     f.state.messages = [{ ...assistant("other-branch"), provider: "other-provider" }];
     f.state.leafId = "other-leaf";
