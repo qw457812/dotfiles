@@ -1,6 +1,8 @@
 [tools]
+atuin = "latest"
 "aqua:neovim/neovim" = "latest"
 node = "lts"
+starship = "latest"
 yazi = "latest"
 
 [settings]

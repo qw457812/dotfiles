@@ -96,10 +96,11 @@ normal user** to install the packages declared for this host, then record the
 machine’s inventory under [system-packages/snapshots/](system-packages/snapshots/):
 a Brewfile on macOS, user-installed packages and enabled repos on Fedora,
 explicitly installed packages on Arch and Omarchy (`pacman -Qqe`), manual
-packages on Debian and Termux, or WinGet and Scoop JSON exports on Windows. Homebrew and
-WinGet use `--no-upgrade`; Debian and Termux install missing packages and mark declared
-ones as manual so `apt autoremove` keeps them. Removing a package or COPR from a
-declaration does not uninstall the package or disable the repo. Run
+packages on Debian and Termux, or WinGet and Scoop JSON exports on Windows.
+Homebrew and WinGet use `--no-upgrade`. Debian and Termux install only missing
+packages and mark declared ones as manual so `apt autoremove` keeps them.
+Removing a package or COPR from a declaration does not uninstall the package
+or disable the repo. Run
 `just packages-snapshot` to record the inventory without installing anything.
 Snapshots are inventories, not install inputs or version locks.
 
@@ -251,12 +252,21 @@ mise install
 chsh -s /usr/bin/fish
 ```
 
-`just packages` installs the [APT packages](system-packages/manifests/debian/packages.txt)
+`just packages` configures the [Fish 4 repository](system-packages/manifests/debian/fish.sources)
 and enables the [mise repository](https://mise.jdx.dev/installing-mise.html#apt)
-with `extrepo` when mise is missing. Chezmoi links `fd` and `bat` to Debian's
-`fdfind` and `batcat`. It skips desktop files, SSH, GPG and Mihomo; no age key
-is needed. APT supplies `python3` and `python3-venv`. Use `mise upgrade` to
-update [Neovim, Node LTS and Yazi](symlinks/mise/debian/config.toml).
+through `extrepo`. It installs missing [packages](system-packages/manifests/debian/packages.txt)
+without requesting upgrades or allowing APT to remove packages.
+
+If Debian's Fish 4.0 is already installed, run
+`sudo apt-get update && sudo apt-get install fish` once between
+`just packages` and `chezmoi apply`. The shared autopair plugin needs Fish 4.1
+or newer. The upstream `fish` package replaces `fish-common` and keeps
+`/usr/bin/fish`.
+
+Chezmoi links `fd` and `bat` to Debian's `fdfind` and `batcat`. It skips desktop
+files, SSH, GPG and Mihomo; no age key is needed. Debian's Atuin lacks
+`atuin mcp` and its Starship rejects the shared config, so use `mise upgrade`
+to update [both alongside Neovim, Node LTS and Yazi](symlinks/mise/debian/config.toml).
 
 Log back in to activate mise in Fish. Install Pi separately from the checkout:
 

@@ -1,0 +1,25 @@
+Types: deb
+URIs: https://download.opensuse.org/repositories/shells:/fish:/release:/4/Debian_13/
+Suites: /
+Signed-By:
+  -----BEGIN PGP PUBLIC KEY BLOCK-----
+  Version: GnuPG v1.4.5 (GNU/Linux)
+  .
+  mQENBFJUIeUBCADc62ZBGiIY3OWWSs7hj4TWrHARq43mjxuwqN9XLi/bdDXLDpfZ
+  NAH+8CcgB0eSDjBuNkZcCk17nCuVru3XJp/CEpJoK0MvsJg/nGM5BaDqeXpgat36
+  llvqSvs9u3C1vgEbR9Ct+aQa73WNP6WQsDVuPDw1T5F9iMo3PhoeBYA5FCmp+Y/Z
+  6kP4HUrXZcu7PWwwRkQzvvGjodfH6j2d7oYBJvXqkaiDlKc8qrTZOSqMSqeWz6QB
+  s/y1MNszh490vatbirieEroRaNINHewjcXvBJQfoO/Nl/hDjWD7XrJWPpi34dH58
+  9IGXLS9Qb6GYnisAjwhCyhCXa4Rsse4jo1cXABEBAAG0OHNoZWxsczpmaXNoIE9C
+  UyBQcm9qZWN0IDxzaGVsbHM6ZmlzaEBidWlsZC5vcGVuc3VzZS5vcmc+iQE8BBMB
+  CAAmBQJpRLTeAhsDBQkbD0L5BgsJCAcDAgQVAggDBBYCAwECHgECF4AACgkQLOKs
+  CNiAyOR3AggApKFDt+IfNW60r9zNqG9SdSLX1pTGEL2ZQIOWuNE9JlA7wfluOJZ9
+  mHzMw56Ky+jpjH5cip8miW9fkCyal86wWRNtlxYEh358JXaX72xcijbycBjynEwa
+  4KEJfBiTd5coD7TfTUOGBugGLmGlVcniPQBs8zlJYIBELJKW04CWJAbZhmLbisYq
+  qpbhFUuhqWJuJ9IHtXjMDK1cJgcQ1YmMzVjllgfET6/Pe+qgJSev47j5xzBLF3KJ
+  sOK07C9wt9j2TBHrudx0wB3R8EVz2gU23SnoHDiUd9f7Ci2OD0Pzk8ZU+2IW3pjW
+  xmqBLJ1p+uW49EHO8WNE9wBDzP8UPygHSohGBBMRAgAGBQJSVCHlAAoJEDswEbdr
+  nWUjYg4An0xyb6ofXvNifTCINq/aE4ArH1XgAKCgjoMJ2Wjo8RVSgkSOaQvK6uPq
+  eQ==
+  =ZYut
+  -----END PGP PUBLIC KEY BLOCK-----

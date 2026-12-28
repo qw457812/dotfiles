@@ -39,6 +39,20 @@ install_missing_pacman() {
     fi
 }
 
+configure_debian_repos() {
+    local manifest=$1 dest=/etc/apt/sources.list.d/fish.sources
+    if [[ ${VERSION_ID:-} == 13 ]] && ! cmp -s "$manifest/fish.sources" "$dest"; then
+        sudo install -m 0644 "$manifest/fish.sources" "$dest"
+    fi
+    if [[ ! -f /etc/apt/sources.list.d/extrepo_mise.sources ]] && grep -qx mise "$manifest/packages.txt"; then
+        if ! command -v extrepo >/dev/null; then
+            sudo apt-get update --error-on=any
+            sudo apt-get install -y --no-install-recommends --no-remove extrepo
+        fi
+        sudo extrepo enable mise
+    fi
+}
+
 case ${1:-} in
     install)
         case $platform in
@@ -58,46 +72,40 @@ case ${1:-} in
                 ;;
             debian|termux)
                 command -v dpkg-query >/dev/null || { echo 'This platform requires APT.' >&2; exit 1; }
-                mapfile -t lines < "system-packages/manifests/$platform/packages.txt"
+                manifest=system-packages/manifests/$platform
+                as_root=()
+                if [[ $platform == debian ]]; then
+                    as_root=(sudo)
+                    configure_debian_repos "$manifest"
+                fi
+                mapfile -t lines < "$manifest/packages.txt"
                 declared=()
                 missing=()
-                install_mise=false
                 for package in "${lines[@]}"; do
                     [[ -z $package || $package == \#* ]] && continue
                     declared+=("$package")
                     [[ $(dpkg-query -W -f='${db:Status-Status}' "$package" 2>/dev/null) == installed ]] && continue
                     if [[ $platform == termux && ( $package == x11-repo || $package == glibc-repo ) ]]; then
                         pkg install --no-remove "$package"
-                    elif [[ $platform == debian && $package == mise ]]; then
-                        install_mise=true
                     else
                         missing+=("$package")
                     fi
                 done
                 if (( ${#missing[@]} )); then
                     if [[ $platform == debian ]]; then
-                        sudo apt-get update
+                        sudo apt-get update --error-on=any
                         sudo apt-get install -y --no-install-recommends --no-remove -- "${missing[@]}"
                     else
                         pkg update
                         pkg install --no-remove "${missing[@]}"
                     fi
                 fi
-                if [[ $install_mise == true ]]; then
-                    sudo extrepo enable mise
-                    sudo apt-get update
-                    sudo apt-get install -y --no-install-recommends --no-remove mise
-                fi
                 # With no package arguments, showauto would select every automatic package.
                 if (( ${#declared[@]} )); then
                     automatic=$(apt-mark showauto -- "${declared[@]}")
                     if [[ -n $automatic ]]; then
                         mapfile -t automatic_packages <<< "$automatic"
-                        if [[ $platform == debian ]]; then
-                            sudo apt-mark manual -- "${automatic_packages[@]}"
-                        else
-                            apt-mark manual -- "${automatic_packages[@]}"
-                        fi
+                        "${as_root[@]}" apt-mark manual -- "${automatic_packages[@]}"
                     fi
                 fi
                 ;;
