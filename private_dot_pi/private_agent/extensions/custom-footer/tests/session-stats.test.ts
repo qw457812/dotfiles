@@ -23,6 +23,7 @@ function fixture() {
     leafId: "leaf-1" as string | null,
     model: { id: "selected", api: "openai-responses", provider: "selected-provider" },
     entries: [{ type: "message", message: assistant() }] as unknown[],
+    branch: [] as unknown[],
     messages: [assistant()],
     contextUsage: { tokens: 40 as number | null, contextWindow: 1000, percent: 4 as number | null },
   };
@@ -37,6 +38,7 @@ function fixture() {
       getSessionId: () => state.sessionId,
       getLeafId: () => state.leafId,
       getEntries,
+      getBranch: () => state.branch,
       buildSessionProjection,
     },
     modelRegistry: {
@@ -94,6 +96,24 @@ describe("custom footer session stats", () => {
     f.state.entries.push({ type: "message", message: assistant("physical", "stop", usage(0, 0)) });
     f.state.leafId = "next";
     expect(f.read(0).latestCacheHitRate).toBeUndefined();
+  });
+
+  it("counts image blocks only on the current branch and refreshes on navigation", () => {
+    const f = fixture();
+    const image = { type: "image", data: "AA==", mimeType: "image/png" };
+    const text = { type: "text", text: "photo.png" };
+    f.state.branch = [
+      { type: "message", message: { role: "user", content: [image, text, image] } },
+      { type: "compaction" },
+      { type: "message", message: { role: "toolResult", content: [text, image] } },
+      { type: "custom_message", content: [image] },
+    ];
+    f.state.entries = [...f.state.branch, { type: "custom_message", content: [image] }];
+    expect(f.read(0).imageCount).toBe(4);
+
+    f.state.leafId = "other-branch";
+    f.state.branch = [{ type: "message", message: { role: "user", content: "photo.png" } }];
+    expect(f.read(0).imageCount).toBe(0);
   });
 
   it("refreshes unknown context usage after compaction", () => {

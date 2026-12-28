@@ -45,6 +45,15 @@ export function createSessionStatsGetter(ctx: ExtensionContext) {
       }
     }
 
+    let imageCount = 0;
+    for (const entry of ctx.sessionManager.getBranch()) {
+      const message = entry.type === "message" ? entry.message : entry;
+      if (!("content" in message) || !Array.isArray(message.content)) continue;
+      for (const block of message.content) {
+        if (block.type === "image") imageCount++;
+      }
+    }
+
     let routed: { provider: string; modelId: string; thinkingLevel?: string } | undefined;
     // This API id identifies virtual selections; Pi doesn't export its predicate.
     if (ctx.model?.api === "pi-virtual") {
@@ -77,6 +86,7 @@ export function createSessionStatsGetter(ctx: ExtensionContext) {
       cacheWrite,
       cost,
       latestCacheHitRate,
+      imageCount,
       routed,
       contextUsage: ctx.getContextUsage(),
     };

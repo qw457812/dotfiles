@@ -8,6 +8,7 @@
  * Shows:
  * - Token usage: ↑input ↓output Rcache_read Wcache_write
  * - Cost: $N.NN
+ * - Current branch images: I<count> (if any)
  * - TPS/TTFT: session-average tokens per second / time to first token
  * - Context usage: N% (colored: green/yellow/red based on usage)
  * - Quota info for certain providers (when active)
@@ -90,6 +91,7 @@ export default function (pi: ExtensionAPI) {
             cacheWrite: totalCacheWrite,
             cost: totalCost,
             latestCacheHitRate,
+            imageCount,
             contextUsage,
             routed,
           } = getSessionStats(statsRevision);
@@ -112,6 +114,8 @@ export default function (pi: ExtensionAPI) {
           if (totalCost) {
             statsParts.push(`$${formatDecimal(totalCost, 2)}`);
           }
+
+          if (imageCount) statsParts.push(`I${imageCount}`);
 
           // Session-average TPS/TTFT
           const tps = tpsTracker.getTps(theme);
