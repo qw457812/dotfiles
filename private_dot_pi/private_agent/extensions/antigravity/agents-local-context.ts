@@ -3,7 +3,8 @@
  * `PreInvocation` hook (`~/.gemini/config/hooks/pi-context.mjs`).
  *
  * `agy` natively discovers `AGENTS.md` and `GEMINI.md` but ignores
- * `AGENTS.local.md`, and `pi-antigravity` does not forward Pi's system prompt.
+ * `AGENTS.local.md`, and `pi-antigravity` does not forward Pi's system prompt
+ * by default (`ANTIGRAVITY_FORWARD_PI_RULES` defaults to `off`).
  * Passing the file path via `PI_AGY_AGENTS_LOCAL_FILE` injects only the
  * `AGENTS.local.md` blocks (avoiding duplicate `AGENTS.md` tokens) without
  * affecting standalone `agy` runs.

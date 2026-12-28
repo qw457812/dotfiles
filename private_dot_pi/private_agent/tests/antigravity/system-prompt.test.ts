@@ -75,7 +75,11 @@ function registerCommand() {
   return command;
 }
 
-function commandContext(entries: unknown[] = [], cwd = "/test"): ExtensionCommandContext {
+function commandContext(
+  branchEntries: unknown[] = [],
+  cwd = "/test",
+  allEntries: unknown[] = branchEntries,
+): ExtensionCommandContext {
   const notify = vi.fn();
   const custom = vi.fn(async (factory: (...args: unknown[]) => unknown) => {
     await new Promise<void>((resolve) => {
@@ -85,7 +89,7 @@ function commandContext(entries: unknown[] = [], cwd = "/test"): ExtensionComman
   return {
     mode: "tui",
     cwd,
-    sessionManager: { getEntries: () => entries },
+    sessionManager: { getBranch: () => branchEntries, getEntries: () => allEntries },
     ui: { notify, custom },
   } as unknown as ExtensionCommandContext;
 }
@@ -143,6 +147,41 @@ it("finds the newest matching Antigravity ACP session for the current cwd", () =
   expect(findAntigravitySessionId(entries, "/repo")).toBe("no-cwd");
   expect(findAntigravitySessionId(entries.slice(0, 4), "/repo")).toBe("latest");
   expect(findAntigravitySessionId(entries, "/unknown")).toBe("no-cwd");
+});
+
+it("stops scanning before newer compaction or branch_summary entries", () => {
+  const prior = {
+    type: "custom",
+    customType: "antigravity-acp-session",
+    data: { sessionId: "before-compact", cwd: "/repo" },
+  };
+  const after = {
+    type: "custom",
+    customType: "antigravity-acp-session",
+    data: { sessionId: "after-compact", cwd: "/repo" },
+  };
+  expect(findAntigravitySessionId([prior, { type: "compaction" }], "/repo")).toBeUndefined();
+  expect(findAntigravitySessionId([prior, { type: "branch_summary" }], "/repo")).toBeUndefined();
+  expect(findAntigravitySessionId([prior, { type: "compaction" }, after], "/repo")).toBe(
+    "after-compact",
+  );
+});
+
+it("reads the active branch rather than abandoned entries from getEntries", async () => {
+  const command = registerCommand();
+  const abandoned = [
+    {
+      type: "custom",
+      customType: "antigravity-acp-session",
+      data: { sessionId: "abandoned-session", cwd: "/test" },
+    },
+  ];
+  const ctx = commandContext([], "/test", abandoned);
+  await command.handler("", ctx);
+  const notify = vi.mocked(ctx.ui.notify);
+  expect(notify).toHaveBeenCalledOnce();
+  expect(notify.mock.calls[0]?.[0]).toContain("/antigravity-prompt [conversation-id]");
+  expect(notify.mock.calls[0]?.[1]).toBe("warning");
 });
 
 it("reads the newest gen_metadata row with a rendered system prompt", () => {

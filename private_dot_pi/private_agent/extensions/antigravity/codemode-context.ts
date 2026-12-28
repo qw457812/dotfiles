@@ -2,7 +2,8 @@
  * Export Pi's rendered `<codemode>` namespace summary for Antigravity's
  * `PreInvocation` hook (`~/.gemini/config/hooks/pi-context.mjs`).
  *
- * `pi-antigravity` bridges Pi's tools without forwarding Pi's system prompt,
+ * `pi-antigravity` bridges Pi's tools without forwarding Pi's system prompt
+ * by default (`ANTIGRAVITY_FORWARD_PI_RULES` defaults to `off`),
  * and `pi.getMcpServers()` omits servers from `mcp.json`. Passing the file
  * path via `PI_AGY_CODEMODE_FILE` lets `agy acp` (which inherits `process.env`)
  * inject just the `<codemode>` block without affecting standalone `agy` runs.

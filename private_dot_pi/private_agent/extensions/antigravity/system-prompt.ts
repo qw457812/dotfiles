@@ -104,6 +104,7 @@ export function findAntigravitySessionId(
 ): string | undefined {
   for (let index = entries.length - 1; index >= 0; index--) {
     const entry = entries[index];
+    if (entry?.type === "compaction" || entry?.type === "branch_summary") return undefined;
     if (entry?.type !== "custom" || entry.customType !== ACP_SESSION_ENTRY_TYPE) continue;
     const data = entry.data;
     if (!data || typeof data !== "object" || Array.isArray(data)) continue;
@@ -159,7 +160,7 @@ export default function (pi: ExtensionAPI) {
       const requested = args.trim();
       const conversationId =
         requested ||
-        findAntigravitySessionId(ctx.sessionManager.getEntries() as ProtoEntry[], ctx.cwd);
+        findAntigravitySessionId(ctx.sessionManager.getBranch() as ProtoEntry[], ctx.cwd);
       if (!conversationId) {
         ctx.ui.notify(
           `No Antigravity conversation bound to this Pi session. Usage: /${COMMAND} [conversation-id]`,
