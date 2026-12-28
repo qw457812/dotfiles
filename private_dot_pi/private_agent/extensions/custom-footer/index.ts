@@ -84,6 +84,7 @@ export default function (pi: ExtensionAPI) {
         },
         invalidate() {},
         render(width: number): string[] {
+          const compact = width <= 100;
           const {
             input: totalInput,
             output: totalOutput,
@@ -102,10 +103,12 @@ export default function (pi: ExtensionAPI) {
 
           // Build stats line
           const statsParts = [];
-          if (totalInput) statsParts.push(`↑${formatTokens(totalInput)}`);
-          if (totalOutput) statsParts.push(`↓${formatTokens(totalOutput)}`);
-          if (totalCacheRead) statsParts.push(`R${formatTokens(totalCacheRead)}`);
-          if (totalCacheWrite) statsParts.push(`W${formatTokens(totalCacheWrite)}`);
+          if (!compact) {
+            if (totalInput) statsParts.push(`↑${formatTokens(totalInput)}`);
+            if (totalOutput) statsParts.push(`↓${formatTokens(totalOutput)}`);
+            if (totalCacheRead) statsParts.push(`R${formatTokens(totalCacheRead)}`);
+            if (totalCacheWrite) statsParts.push(`W${formatTokens(totalCacheWrite)}`);
+          }
           if ((totalCacheRead > 0 || totalCacheWrite > 0) && latestCacheHitRate !== undefined) {
             statsParts.push(`H${formatDecimal(latestCacheHitRate, 1)}%`);
           }
@@ -146,7 +149,9 @@ export default function (pi: ExtensionAPI) {
           statsParts.push(theme.fg("dim", `v${VERSION}`));
 
           // Elapsed
-          statsParts.push(theme.fg("dim", formatElapsed(Date.now() - sessionStart)));
+          if (!compact) {
+            statsParts.push(theme.fg("dim", formatElapsed(Date.now() - sessionStart)));
+          }
 
           let statsLeft = statsParts.join(" ");
 
