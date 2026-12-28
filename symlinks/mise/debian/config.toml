@@ -1,9 +1,11 @@
 [tools]
 atuin = "latest"
+lazygit = "latest"
 "aqua:neovim/neovim" = "latest"
 node = "lts"
 starship = "latest"
 yazi = "latest"
+zoxide = "latest"
 
 [settings]
 experimental = true

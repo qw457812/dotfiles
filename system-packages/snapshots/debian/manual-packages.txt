@@ -79,7 +79,6 @@ keyboard-configuration
 kmod
 krb5-locales
 laptop-detect
-lazygit
 less
 libacl1
 libapparmor1

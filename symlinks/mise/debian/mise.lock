@@ -24,6 +24,17 @@ url = "https://github.com/atuinsh/atuin/releases/download/v18.29.0/atuin-x86_64-
 url_api = "https://api.github.com/repos/atuinsh/atuin/releases/assets/899259889"
 provenance = "github-attestations"
 
+[[tools.lazygit]]
+version = "0.69.0"
+backend = "aqua:jesseduffield/lazygit"
+specifiers = ["latest"]
+
+[tools.lazygit."platforms.linux-x64"]
+checksum = "sha256:d4455e225c3bf0647175fec5469ba0bd0e356f165d6606c0ea7691d7d1f08108"
+checksum_source = "mise-versions"
+url = "https://github.com/jesseduffield/lazygit/releases/download/v0.69.0/lazygit_0.69.0_linux_x86_64.tar.gz"
+url_api = "https://api.github.com/repos/jesseduffield/lazygit/releases/assets/940845985"
+
 [[tools.node]]
 version = "26.15.1"
 backend = "core:node"
@@ -54,3 +65,14 @@ checksum = "sha256:a02fe91d3304294048c681f010f1100856872a4e98ecf6927328e888d40a6
 checksum_source = "mise-versions"
 url = "https://github.com/sxyazi/yazi/releases/download/v26.9.1/yazi-x86_64-unknown-linux-gnu.zip"
 url_api = "https://api.github.com/repos/sxyazi/yazi/releases/assets/539261400"
+
+[[tools.zoxide]]
+version = "0.11.0"
+backend = "aqua:ajeetdsouza/zoxide"
+specifiers = ["latest"]
+
+[tools.zoxide."platforms.linux-x64"]
+checksum = "sha256:566b8401ac2bf1bb8e3c7f823fc7061624b86ad330862ba99bcebd478dce19b0"
+checksum_source = "mise-versions"
+url = "https://github.com/ajeetdsouza/zoxide/releases/download/v0.11.0/zoxide-0.11.0-x86_64-unknown-linux-musl.tar.gz"
+url_api = "https://api.github.com/repos/ajeetdsouza/zoxide/releases/assets/826644547"
