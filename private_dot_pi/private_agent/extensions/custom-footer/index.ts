@@ -31,7 +31,8 @@ import type {
   Theme,
 } from "@earendil-works/pi-coding-agent";
 import { VERSION } from "@earendil-works/pi-coding-agent";
-import { type TUI, truncateToWidth, visibleWidth } from "@earendil-works/pi-tui";
+import { type TUI, truncateToWidth } from "@earendil-works/pi-tui";
+import { layoutStats } from "./layout.js";
 import { getQuota } from "./quota/index.js";
 import { createSessionStatsGetter } from "./session-stats.js";
 import { createToolCounter } from "./tool-counter.js";
@@ -129,7 +130,6 @@ export default function (pi: ExtensionAPI) {
           const contextPercentStr =
             theme.fg(contextPercentColor, contextPercent === "?" ? "?" : `${contextPercent}%`) +
             theme.fg("dim", `/${formatTokens(contextWindow)}`);
-          statsParts.push(contextPercentStr);
 
           // Quota
           const quota = getQuota(
@@ -138,87 +138,29 @@ export default function (pi: ExtensionAPI) {
             theme,
             ctx.modelRegistry,
           );
-          if (quota) {
-            statsParts.push(quota);
-          }
 
-          // Version
-          statsParts.push(theme.fg("dim", `v${VERSION}`));
-
-          // Elapsed
-          statsParts.push(theme.fg("dim", formatElapsed(Date.now() - sessionStart)));
-
-          let statsLeft = statsParts.join(" ");
-
-          // Add model name on the right side, plus thinking level if model supports it
-          const modelName = ctx.model?.id || "no-model";
-
-          let statsLeftWidth = visibleWidth(statsLeft);
-
-          // If statsLeft is too wide, truncate it
-          if (statsLeftWidth > width) {
-            statsLeft = truncateToWidth(statsLeft, width, "…");
-            statsLeftWidth = visibleWidth(statsLeft);
-          }
-
-          // Calculate available space for padding (minimum 2 spaces between stats and model)
-          const minPadding = 2;
-
-          // Add thinking level indicator if model supports reasoning
-          let rightSideWithoutProvider = modelName;
+          let model = ctx.model?.id || "no-model";
           if (ctx.model?.reasoning) {
-            const thinkingLevel = pi.getThinkingLevel() || "off";
-            rightSideWithoutProvider =
-              thinkingLevel === "off"
-                ? `${modelName} thinking off`
-                : `${modelName} ${thinkingLevel}`;
+            const level = pi.getThinkingLevel() || "off";
+            model += level === "off" ? " thinking off" : ` ${level}`;
           }
-
           if (routed) {
             const level = routed.thinkingLevel ? ` ${routed.thinkingLevel}` : "";
-            rightSideWithoutProvider += ` → ${routed.modelId}${level}`;
+            model += ` → ${routed.modelId}${level}`;
           }
 
-          // Prepend the provider in parentheses if there are multiple providers and there's enough room
-          let rightSide = rightSideWithoutProvider;
-          if (footerData.getAvailableProviderCount() > 1 && ctx.model) {
-            rightSide = `${ctx.model.provider} ${rightSideWithoutProvider}`;
-            if (statsLeftWidth + minPadding + visibleWidth(rightSide) > width) {
-              // Too wide, fall back
-              rightSide = rightSideWithoutProvider;
-            }
-          }
-
-          const rightSideWidth = visibleWidth(rightSide);
-          const totalNeeded = statsLeftWidth + minPadding + rightSideWidth;
-
-          let statsLine: string;
-          if (totalNeeded <= width) {
-            // Both fit - add padding to right-align model
-            const padding = " ".repeat(width - statsLeftWidth - rightSideWidth);
-            statsLine = statsLeft + padding + rightSide;
-          } else {
-            // Need to truncate right side
-            const availableForRight = width - statsLeftWidth - minPadding;
-            if (availableForRight > 0) {
-              const truncatedRight = truncateToWidth(rightSide, availableForRight, "");
-              const truncatedRightWidth = visibleWidth(truncatedRight);
-              const padding = " ".repeat(Math.max(0, width - statsLeftWidth - truncatedRightWidth));
-              statsLine = statsLeft + padding + truncatedRight;
-            } else {
-              // Not enough space for right side at all
-              statsLine = statsLeft;
-            }
-          }
-
-          // Apply dim to each part separately. statsLeft may contain color codes (for context %)
-          // that end with a reset, which would clear an outer dim wrapper. So we dim the parts
-          // before and after the colored section independently.
-          const dimStatsLeft = theme.fg("dim", statsLeft);
-          const remainder = statsLine.slice(statsLeft.length); // padding + rightSide
-          const dimRemainder = theme.fg("dim", remainder);
-
-          const lines = [dimStatsLeft + dimRemainder];
+          const lines = layoutStats(width, {
+            usage: statsParts.length ? theme.fg("dim", statsParts.join(" ")) : "",
+            context: contextPercentStr,
+            quota,
+            version: theme.fg("dim", `v${VERSION}`),
+            elapsed: theme.fg("dim", formatElapsed(Date.now() - sessionStart)),
+            model: theme.fg("dim", model),
+            provider:
+              footerData.getAvailableProviderCount() > 1 && ctx.model
+                ? theme.fg("dim", ctx.model.provider)
+                : undefined,
+          });
 
           // Tool tally line
           const toolTally = toolCounter.getToolTally(theme);
