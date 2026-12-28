@@ -1,7 +1,8 @@
 # VPS setup
 
-This playbook runs from the dotfiles checkout with `ansible-core`. It uses the
-existing `ssh vps` alias and does not run from `chezmoi apply`. On a fresh
+This playbook runs from the dotfiles checkout with `ansible-core`. It connects
+as `root` through the `vps` SSH alias (`ansible_user=root` in
+`servers/inventory.ini`) and does not run from `chezmoi apply`. On a fresh
 VPS, establish SSH access first (for example, with a provider-provisioned key).
 
 ```sh
@@ -59,7 +60,7 @@ client template.
 
 ## Restore after reinstalling vps
 
-1. Confirm `ssh vps` reaches the replacement VPS. If its public IPv4 changed,
+1. Confirm `ssh root@vps` reaches the replacement VPS. If its public IPv4 changed,
    update the SSH alias, the DNS A record, and the matching Mihomo `IP-CIDR`
    DIRECT rule.
 2. Before running the playbook, copy the Xray identity backed up for this node
