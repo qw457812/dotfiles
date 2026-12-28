@@ -26,7 +26,6 @@ local enabled = {
   "blink.compat",
   "friendly-snippets",
   "mini.snippets",
-  "copilot.lua",
   "blink-copilot",
   "sidekick.nvim",
   "plenary.nvim", -- for blink.cmp

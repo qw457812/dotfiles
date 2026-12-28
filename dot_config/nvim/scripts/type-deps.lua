@@ -2,13 +2,11 @@
 local pins = {
   ["akinsho/git-conflict.nvim"] = "a1badcd070d176172940eb55d9d59029dad1c5a6",
   ["aznhe21/actions-preview.nvim"] = "9f52a01c374318e91337697ebed51c6fae57f8a4",
-  ["CopilotC-Nvim/CopilotChat.nvim"] = "1e06be97df058fa0bb4af54659c39918a4999c86",
   ["killitar/obscure.nvim"] = "5b35a4e1b1df49c3f66747355c75bee871c6a60f",
   ["navarasu/onedark.nvim"] = "fae34f7c635797f4bf62fb00e7d0516efa8abe37",
   ["scottmckendry/cyberdream.nvim"] = "66da16e2aea751831b52221f912019345bc8f9b2",
   ["Zeioth/neon.nvim"] = "50537d23b2ca3b482b95e572b86b26a699ab2ce4",
   ["debugloop/telescope-undo.nvim"] = "2971cc9f193ec09e0c5de3563f99cbea16b63f10",
-  ["Exafunction/codeium.nvim"] = "ebed4f7cc8a18184d8332d421ca10bed5f7d59a1",
   ["folke/edgy.nvim"] = "7e8dedc39abebe40c289b8012cc89b11c69aa7a0",
   ["hat0uma/csvview.nvim"] = "f61cdcd2053f23df2620cc4f2c6b15bcd19725fa",
   ["hrsh7th/nvim-cmp"] = "b555203ce4bd7ff6192e759af3362f9d217e8c89",
@@ -34,7 +32,6 @@ local pins = {
   ["ThePrimeagen/harpoon"] = "ed1f853847ffd04b2b61c314865665e1dadf22c7",
   ["vscode-neovim/vscode-neovim"] = "f8182fdc764e3631608f02ab67823d67bc5aa45f",
   ["y3owk1n/time-machine.nvim"] = "c5a013c31f62b70009cc07ec3240fbfe0be69327",
-  ["zbirenbaum/copilot.lua"] = "f7732213e41995439171f35bdd2bf1c809f8e8e7",
 }
 
 local function fetch(repo, revision, dest)

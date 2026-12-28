@@ -545,22 +545,6 @@ return {
   },
 
   {
-    "CopilotC-Nvim/CopilotChat.nvim",
-    optional = true,
-    opts = function()
-      vim.api.nvim_create_autocmd("FileType", {
-        group = augroup,
-        pattern = "copilot-chat",
-        callback = function(ev)
-          vim.keymap.set("n", close_key, function()
-            require("CopilotChat").close()
-          end, { buffer = ev.buf, silent = true, desc = "Close (CopilotChat)" })
-        end,
-      })
-    end,
-  },
-
-  {
     "olimorris/codecompanion.nvim",
     optional = true,
     opts = function()

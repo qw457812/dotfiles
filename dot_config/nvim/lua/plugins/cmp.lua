@@ -168,7 +168,7 @@ return {
 
       local ai_cmp = vim.g.ai_cmp
       function H.is_inline_cmp_possible()
-        return not ai_cmp and vim.fn.getcmdwintype() == "" and vim.bo.filetype ~= "copilot-chat"
+        return not ai_cmp and vim.fn.getcmdwintype() == ""
       end
 
       local function cmdwin_cmp_menu_auto_show()
