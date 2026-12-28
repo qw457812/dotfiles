@@ -559,9 +559,9 @@ return {
                 return path == LazyVim.root.get({ normalize = true })
               end,
               backend = {
-                use = "gitgrep-or-ripgrep",
+                -- use = "gitgrep-or-ripgrep",
                 ripgrep = {
-                  ignore_paths = { vim.uv.os_homedir() }, -- reduce CPU usage
+                  ignore_paths = { U.path.HOME }, -- reduce CPU usage
                   project_root_fallback = false,
                 },
               },
