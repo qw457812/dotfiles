@@ -2,6 +2,7 @@ bat
 bsdextrautils
 build-essential
 ca-certificates
+clang
 curl
 extrepo
 eza

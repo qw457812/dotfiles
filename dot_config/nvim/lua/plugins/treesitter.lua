@@ -1,3 +1,8 @@
+-- GCC can exhaust memory even with a single large parser on the 1 GiB VPS.
+if vim.g.user_is_headless and not vim.env.CC and vim.fn.executable("clang") == 1 then
+  vim.env.CC = "clang"
+end
+
 ---@type LazySpec
 return {
   {
@@ -18,6 +23,12 @@ return {
   -- 4. Open Neovim (lazy.nvim will reinstall nvim-treesitter and LazyVim will reinstall parsers)
   {
     "nvim-treesitter/nvim-treesitter",
+    -- The first build can run before lazy.nvim evaluates opts.
+    build = vim.g.user_is_headless and function()
+      LazyVim.treesitter.build(function()
+        require("nvim-treesitter").update(nil, { summary = true, max_jobs = 1 })
+      end)
+    end or nil,
     ---@type lazyvim.TSConfig|{}
     opts = {
       ensure_installed = {
@@ -39,6 +50,17 @@ return {
     ---@module "lazyvim"
     ---@param opts lazyvim.TSConfig
     opts = function(_, opts)
+      if vim.g.user_is_headless then
+        -- LazyVim and the TS commands share these entry points; max_jobs is per call, not a setup option.
+        local installer = require("nvim-treesitter.install")
+        for _, method in ipairs({ "install", "update" }) do
+          local run = installer[method]
+          installer[method] = function(languages, options)
+            return run(languages, vim.tbl_extend("force", options or {}, { max_jobs = 1 }))
+          end
+        end
+      end
+
       -- Setup highlight on our own in favor of chezmoi templates
       opts.highlight.enable = false
       local has_chezmoi_vim = LazyVim.has("chezmoi.vim")

@@ -20,6 +20,7 @@ busybox
 bzip2
 ca-certificates
 chrony
+clang
 cloud-initramfs-growroot
 console-setup
 coreutils
