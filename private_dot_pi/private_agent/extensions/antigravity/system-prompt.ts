@@ -1,6 +1,7 @@
 /**
- * /antigravity-prompt  Open Antigravity's rendered system prompt for the
- * current ACP session, or an explicit conversation ID, from gen_metadata.
+ * /antigravity-prompt  Open Antigravity's rendered system prompt (from
+ * gen_metadata) and hook-injected system messages (from steps) for the
+ * current ACP session, or an explicit conversation ID.
  */
 
 import type { ExtensionAPI, ExtensionCommandContext } from "@earendil-works/pi-coding-agent";
@@ -13,6 +14,8 @@ import { DatabaseSync } from "node:sqlite";
 const COMMAND = "antigravity-prompt";
 const ACP_SESSION_ENTRY_TYPE = "antigravity-acp-session";
 const CONVERSATION_ID_RE = /^[A-Za-z0-9][A-Za-z0-9_-]*$/;
+const SYSTEM_MESSAGE_STEP_TYPE = 101;
+const HOOK_SOURCE_PREFIX = "hook_json_";
 
 type ProtoField = {
   number: number;
@@ -26,10 +29,17 @@ type ProtoEntry = {
   data?: unknown;
 };
 
+export type InjectedHookMessage = {
+  stepIndex: string;
+  source: string;
+  text: string;
+};
+
 export type AntigravitySystemPrompt = {
   conversationId: string;
   stepIndex: string;
   prompt: string;
+  injectedMessages: InjectedHookMessage[];
 };
 
 function readVarint(data: Uint8Array, start: number): { value: number; next: number } {
@@ -98,6 +108,65 @@ export function extractSystemPromptFromGeneratorMetadata(data: Uint8Array): stri
   return new TextDecoder().decode(prompt);
 }
 
+export function extractHookSystemMessageFromStep(
+  data: Uint8Array,
+): { source: string; text: string } | undefined {
+  const systemMessage = decodeProtoFields(data).find(
+    (field) => field.number === 114 && field.wireType === 2,
+  )?.data;
+  if (!systemMessage) return undefined;
+  const fields = decodeProtoFields(systemMessage);
+  const sourceBytes = fields.find((field) => field.number === 3 && field.wireType === 2)?.data;
+  if (!sourceBytes || sourceBytes.length === 0) return undefined;
+  const source = new TextDecoder().decode(sourceBytes);
+  if (!source.startsWith(HOOK_SOURCE_PREFIX)) return undefined;
+  const textBytes = fields.find((field) => field.number === 1 && field.wireType === 2)?.data;
+  if (!textBytes || textBytes.length === 0) return undefined;
+  return { source, text: new TextDecoder().decode(textBytes) };
+}
+
+function readInjectedHookMessages(database: DatabaseSync): InjectedHookMessage[] {
+  const rows = database
+    .prepare(
+      "SELECT idx, step_payload FROM steps WHERE step_type = ? AND step_format = 0 ORDER BY idx ASC",
+    )
+    .all(SYSTEM_MESSAGE_STEP_TYPE) as { idx?: unknown; step_payload?: unknown }[];
+
+  const messages: InjectedHookMessage[] = [];
+  for (const row of rows) {
+    const stepIndex = String(row.idx ?? "");
+    if (!(row.step_payload instanceof Uint8Array)) {
+      throw new Error(`Invalid protobuf payload for system message step ${stepIndex}`);
+    }
+    let extracted: { source: string; text: string } | undefined;
+    try {
+      extracted = extractHookSystemMessageFromStep(row.step_payload);
+    } catch (error) {
+      const detail = error instanceof Error ? error.message : String(error);
+      throw new Error(`Failed to decode system message step ${stepIndex}: ${detail}`, {
+        cause: error,
+      });
+    }
+    if (extracted) {
+      messages.push({
+        stepIndex,
+        source: extracted.source,
+        text: extracted.text,
+      });
+    }
+  }
+  return messages;
+}
+
+export function formatAntigravitySystemPrompt(result: AntigravitySystemPrompt): string {
+  if (result.injectedMessages.length === 0) return result.prompt;
+  const blocks = result.injectedMessages.map(
+    ({ stepIndex, source, text }) =>
+      `<injected_system_message step="${stepIndex}" source="${source}">\n${text}\n</injected_system_message>`,
+  );
+  return `${result.prompt}\n\n<!-- Hook-injected system messages -->\n${blocks.join("\n\n")}`;
+}
+
 export function findAntigravitySessionId(
   entries: readonly ProtoEntry[],
   cwd?: string,
@@ -144,6 +213,7 @@ export function readAntigravitySystemPrompt(
           conversationId,
           stepIndex: String(row.idx ?? ""),
           prompt,
+          injectedMessages: readInjectedHookMessages(database),
         };
       }
     }
@@ -155,7 +225,7 @@ export function readAntigravitySystemPrompt(
 
 export default function (pi: ExtensionAPI) {
   pi.registerCommand(COMMAND, {
-    description: "Open Antigravity's rendered system prompt from gen_metadata",
+    description: "Open Antigravity's rendered system prompt and hook injections",
     handler: async (args, ctx) => {
       const requested = args.trim();
       const conversationId =
@@ -190,7 +260,7 @@ export default function (pi: ExtensionAPI) {
       const step = result.stepIndex.replace(/[^A-Za-z0-9_-]/g, "_") || "unknown";
       await openInEditor(
         ctx,
-        result.prompt,
+        formatAntigravitySystemPrompt(result),
         `antigravity-system-prompt-${conversationId}-step-${step}.md`,
       );
     },

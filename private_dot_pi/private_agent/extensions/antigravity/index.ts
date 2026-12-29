@@ -1,12 +1,10 @@
 import type { ExtensionAPI } from "@earendil-works/pi-coding-agent";
-import agentsLocalContext from "./agents-local-context.ts";
-import codemodeContext from "./codemode-context.ts";
+import piContext from "./pi-context.ts";
 import skillsManifest from "./skills-manifest.ts";
 import systemPrompt from "./system-prompt.ts";
 
 export default function (pi: ExtensionAPI) {
-  agentsLocalContext(pi);
-  codemodeContext(pi);
+  piContext(pi);
   skillsManifest(pi);
   systemPrompt(pi);
 }

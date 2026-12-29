@@ -1,4 +1,9 @@
 {
+  "inherits": [
+    {
+      "path": "~/.gemini/config/pi-skills.json"
+    }
+  ],
   "entries": [
     {
       "path": "~/.pi/agent/skills"

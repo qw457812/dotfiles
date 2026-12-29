@@ -5,8 +5,10 @@ import { join } from "node:path";
 import { DatabaseSync } from "node:sqlite";
 import { afterEach, expect, it, vi } from "vitest";
 import antigravitySystemPrompt, {
+  extractHookSystemMessageFromStep,
   extractSystemPromptFromGeneratorMetadata,
   findAntigravitySessionId,
+  formatAntigravitySystemPrompt,
   readAntigravitySystemPrompt,
 } from "../../extensions/antigravity/system-prompt.ts";
 
@@ -50,10 +52,18 @@ function generatorMetadata(systemPrompt: string): Buffer {
   return Buffer.concat([lengthDelimited(2, Buffer.from([4])), lengthDelimited(1, chatModel)]);
 }
 
+function systemMessageStepPayload(text: string, source?: string): Buffer {
+  const fields: Buffer[] = [lengthDelimited(1, text)];
+  if (source !== undefined) fields.push(lengthDelimited(3, source));
+  return Buffer.concat([varint(1 * 8), varint(101), lengthDelimited(114, Buffer.concat(fields))]);
+}
+
 function createConversationDb(
   root: string,
   conversationId: string,
   rows: [string, Buffer][],
+  steps: Array<{ idx: number; stepType: number; stepFormat?: number; payload: Buffer | null }> = [],
+  options?: { omitStepsTable?: boolean },
 ): void {
   const directory = join(root, "conversations");
   mkdirSync(directory, { recursive: true });
@@ -61,6 +71,17 @@ function createConversationDb(
   database.exec("CREATE TABLE gen_metadata (idx TEXT, data BLOB)");
   const insert = database.prepare("INSERT INTO gen_metadata (idx, data) VALUES (?, ?)");
   for (const [idx, data] of rows) insert.run(idx, data);
+  if (!options?.omitStepsTable) {
+    database.exec(
+      "CREATE TABLE steps (idx INTEGER PRIMARY KEY, step_type INTEGER NOT NULL, step_format INTEGER NOT NULL DEFAULT 0, step_payload BLOB)",
+    );
+    const insertStep = database.prepare(
+      "INSERT INTO steps (idx, step_type, step_format, step_payload) VALUES (?, ?, ?, ?)",
+    );
+    for (const step of steps) {
+      insertStep.run(step.idx, step.stepType, step.stepFormat ?? 0, step.payload);
+    }
+  }
   database.close();
 }
 
@@ -197,10 +218,86 @@ it("reads the newest gen_metadata row with a rendered system prompt", () => {
     conversationId,
     stepIndex: "9",
     prompt: "newer prompt",
+    injectedMessages: [],
   });
   expect(readAntigravitySystemPrompt("missing", root)).toBeUndefined();
   expect(() => readAntigravitySystemPrompt("../escape", root)).toThrow(
     "Invalid Antigravity conversation ID",
+  );
+});
+
+it("extracts only hook_json_* system messages from steps in ascending step order", () => {
+  const hookPayload = systemMessageStepPayload(
+    "The following system message was injected by a PreInvocation hook:\n<codemode>\n- mcp__atuin\n</codemode>",
+    "hook_json_PreInvocation",
+  );
+  const sessionHookPayload = systemMessageStepPayload(
+    "The following system message was injected by a SessionStart hook:\nhello",
+    "hook_json_SessionStart",
+  );
+  const agentMessagePayload = systemMessageStepPayload("subagent report", "agent_message");
+  const taskNoticePayload = systemMessageStepPayload("task done", "task_notification");
+  const systemNoticePayload = systemMessageStepPayload("server restart");
+
+  expect(extractHookSystemMessageFromStep(hookPayload)).toEqual({
+    source: "hook_json_PreInvocation",
+    text: "The following system message was injected by a PreInvocation hook:\n<codemode>\n- mcp__atuin\n</codemode>",
+  });
+  expect(extractHookSystemMessageFromStep(agentMessagePayload)).toBeUndefined();
+  expect(extractHookSystemMessageFromStep(taskNoticePayload)).toBeUndefined();
+  expect(extractHookSystemMessageFromStep(systemNoticePayload)).toBeUndefined();
+
+  const root = fixture();
+  const conversationId = "22222222-2222-3333-4444-555555555555";
+  createConversationDb(
+    root,
+    conversationId,
+    [["5", generatorMetadata("Base prompt")]],
+    [
+      { idx: 4, stepType: 101, payload: sessionHookPayload },
+      { idx: 1, stepType: 101, payload: hookPayload },
+      { idx: 2, stepType: 101, payload: agentMessagePayload },
+      { idx: 3, stepType: 101, payload: systemNoticePayload },
+      { idx: 6, stepType: 101, stepFormat: 1, payload: hookPayload },
+      { idx: 7, stepType: 14, payload: hookPayload },
+    ],
+  );
+
+  const result = readAntigravitySystemPrompt(conversationId, root);
+  expect(result).toEqual({
+    conversationId,
+    stepIndex: "5",
+    prompt: "Base prompt",
+    injectedMessages: [
+      {
+        stepIndex: "1",
+        source: "hook_json_PreInvocation",
+        text: "The following system message was injected by a PreInvocation hook:\n<codemode>\n- mcp__atuin\n</codemode>",
+      },
+      {
+        stepIndex: "4",
+        source: "hook_json_SessionStart",
+        text: "The following system message was injected by a SessionStart hook:\nhello",
+      },
+    ],
+  });
+  expect(formatAntigravitySystemPrompt(result!)).toBe(
+    [
+      "Base prompt",
+      "",
+      "<!-- Hook-injected system messages -->",
+      '<injected_system_message step="1" source="hook_json_PreInvocation">',
+      "The following system message was injected by a PreInvocation hook:",
+      "<codemode>",
+      "- mcp__atuin",
+      "</codemode>",
+      "</injected_system_message>",
+      "",
+      '<injected_system_message step="4" source="hook_json_SessionStart">',
+      "The following system message was injected by a SessionStart hook:",
+      "hello",
+      "</injected_system_message>",
+    ].join("\n"),
   );
 });
 
@@ -218,9 +315,21 @@ it("opens the rendered system prompt for the bound conversation in $EDITOR", asy
   if (process.platform === "win32") return;
   const root = fixture();
   const conversationId = "11111111-2222-3333-4444-555555555555";
-  createConversationDb(join(root, ".gemini", "antigravity-cli"), conversationId, [
-    ["2", generatorMetadata("Antigravity prompt")],
-  ]);
+  createConversationDb(
+    join(root, ".gemini", "antigravity-cli"),
+    conversationId,
+    [["2", generatorMetadata("Antigravity prompt")]],
+    [
+      {
+        idx: 1,
+        stepType: 101,
+        payload: systemMessageStepPayload(
+          "The following system message was injected by a PreInvocation hook:\n<codemode>\n- mcp__atuin\n</codemode>",
+          "hook_json_PreInvocation",
+        ),
+      },
+    ],
+  );
   vi.stubEnv("HOME", root);
 
   const capturePath = join(root, "captured.txt");
@@ -246,7 +355,51 @@ it("opens the rendered system prompt for the bound conversation in $EDITOR", asy
   );
   await command.handler("", ctx);
 
-  expect(readFileSync(capturePath, "utf8")).toBe("Antigravity prompt");
+  expect(readFileSync(capturePath, "utf8")).toBe(
+    [
+      "Antigravity prompt",
+      "",
+      "<!-- Hook-injected system messages -->",
+      '<injected_system_message step="1" source="hook_json_PreInvocation">',
+      "The following system message was injected by a PreInvocation hook:",
+      "<codemode>",
+      "- mcp__atuin",
+      "</codemode>",
+      "</injected_system_message>",
+    ].join("\n"),
+  );
   expect(ctx.ui.custom).toHaveBeenCalledOnce();
   expect(ctx.ui.notify).not.toHaveBeenCalled();
+});
+
+it("fails fast with the step index on corrupted injected-message steps or SQL errors", async () => {
+  const root = fixture();
+  const appDataDir = join(root, ".gemini", "antigravity-cli");
+  const corruptId = "33333333-2222-3333-4444-555555555555";
+  createConversationDb(
+    appDataDir,
+    corruptId,
+    [["5", generatorMetadata("Base prompt")]],
+    [{ idx: 3, stepType: 101, payload: Buffer.from([0x0a, 0x05, 0x00]) }],
+  );
+
+  expect(() => readAntigravitySystemPrompt(corruptId, appDataDir)).toThrow(
+    "Failed to decode system message step 3: Truncated protobuf field",
+  );
+
+  const missingStepsId = "44444444-2222-3333-4444-555555555555";
+  createConversationDb(appDataDir, missingStepsId, [["5", generatorMetadata("Base prompt")]], [], {
+    omitStepsTable: true,
+  });
+  expect(() => readAntigravitySystemPrompt(missingStepsId, appDataDir)).toThrow(/no such table/);
+
+  vi.stubEnv("HOME", root);
+  const command = registerCommand();
+  const ctx = commandContext([], "/test");
+  await command.handler(corruptId, ctx);
+
+  const notify = vi.mocked(ctx.ui.notify);
+  expect(notify).toHaveBeenCalledOnce();
+  expect(notify.mock.calls[0]?.[0]).toContain("Failed to decode system message step 3");
+  expect(notify.mock.calls[0]?.[1]).toBe("error");
 });
