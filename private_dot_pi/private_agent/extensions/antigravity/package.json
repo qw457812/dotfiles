@@ -1,0 +1,13 @@
+{
+  "name": "pi-extension-antigravity",
+  "private": true,
+  "type": "module",
+  "dependencies": {
+    "ignore": "7.0.8"
+  },
+  "pi": {
+    "extensions": [
+      "./index.ts"
+    ]
+  }
+}

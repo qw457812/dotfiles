@@ -10,7 +10,7 @@ import antigravitySystemPrompt, {
   findAntigravitySessionId,
   formatAntigravitySystemPrompt,
   readAntigravitySystemPrompt,
-} from "../../extensions/antigravity/system-prompt.ts";
+} from "../system-prompt.ts";
 
 const tempDirs: string[] = [];
 
@@ -44,7 +44,7 @@ function lengthDelimited(field: number, payload: Uint8Array | string): Buffer {
   return Buffer.concat([varint(field * 8 + 2), varint(bytes.length), bytes]);
 }
 
-function generatorMetadata(systemPrompt: string): Buffer {
+function generatorMetadata(systemPrompt: Uint8Array | string): Buffer {
   const chatModel = Buffer.concat([
     lengthDelimited(8, "extra field before the prompt"),
     lengthDelimited(1, systemPrompt),
@@ -52,7 +52,7 @@ function generatorMetadata(systemPrompt: string): Buffer {
   return Buffer.concat([lengthDelimited(2, Buffer.from([4])), lengthDelimited(1, chatModel)]);
 }
 
-function systemMessageStepPayload(text: string, source?: string): Buffer {
+function systemMessageStepPayload(text: Uint8Array | string, source?: Uint8Array | string): Buffer {
   const fields: Buffer[] = [lengthDelimited(1, text)];
   if (source !== undefined) fields.push(lengthDelimited(3, source));
   return Buffer.concat([varint(1 * 8), varint(101), lengthDelimited(114, Buffer.concat(fields))]);
@@ -61,7 +61,7 @@ function systemMessageStepPayload(text: string, source?: string): Buffer {
 function createConversationDb(
   root: string,
   conversationId: string,
-  rows: [string, Buffer][],
+  rows: [string, Buffer | string | null][],
   steps: Array<{ idx: number; stepType: number; stepFormat?: number; payload: Buffer | null }> = [],
   options?: { omitStepsTable?: boolean },
 ): void {
@@ -391,7 +391,29 @@ it("fails fast with the step index on corrupted injected-message steps or SQL er
   createConversationDb(appDataDir, missingStepsId, [["5", generatorMetadata("Base prompt")]], [], {
     omitStepsTable: true,
   });
-  expect(() => readAntigravitySystemPrompt(missingStepsId, appDataDir)).toThrow(/no such table/);
+  expect(() => readAntigravitySystemPrompt(missingStepsId, appDataDir)).toThrow(
+    expect.objectContaining({ code: "ERR_SQLITE_ERROR", errcode: 1 }),
+  );
+
+  // Invalid UTF-8 bytes in hook source or text fail fast rather than being replaced with U+FFFD.
+  const badUtf8Text = systemMessageStepPayload(
+    Buffer.from([0x41, 0xff]),
+    "hook_json_PreInvocation",
+  );
+  const badUtf8Source = systemMessageStepPayload("ok", Buffer.from([0x68, 0xff]));
+  expect(() => extractHookSystemMessageFromStep(badUtf8Text)).toThrow(TypeError);
+  expect(() => extractHookSystemMessageFromStep(badUtf8Source)).toThrow(TypeError);
+
+  const badUtf8Id = "55555555-2222-3333-4444-555555555555";
+  createConversationDb(
+    appDataDir,
+    badUtf8Id,
+    [["5", generatorMetadata("Base prompt")]],
+    [{ idx: 7, stepType: 101, payload: badUtf8Text }],
+  );
+  expect(() => readAntigravitySystemPrompt(badUtf8Id, appDataDir)).toThrow(
+    /Failed to decode system message step 7:/,
+  );
 
   vi.stubEnv("HOME", root);
   const command = registerCommand();
@@ -402,4 +424,41 @@ it("fails fast with the step index on corrupted injected-message steps or SQL er
   expect(notify).toHaveBeenCalledOnce();
   expect(notify.mock.calls[0]?.[0]).toContain("Failed to decode system message step 3");
   expect(notify.mock.calls[0]?.[1]).toBe("error");
+});
+
+it("fails fast with the metadata index on corrupted gen_metadata rows", () => {
+  const root = fixture();
+  const appDataDir = join(root, ".gemini", "antigravity-cli");
+  const badUtf8Prompt = generatorMetadata(Buffer.from([0x41, 0xff]));
+
+  // Invalid UTF-8 in the newest row must throw instead of falling back to an older valid prompt.
+  const newerCorruptId = "66666666-2222-3333-4444-555555555555";
+  createConversationDb(appDataDir, newerCorruptId, [
+    ["1", generatorMetadata("Older prompt")],
+    ["10", badUtf8Prompt],
+  ]);
+  expect(() => readAntigravitySystemPrompt(newerCorruptId, appDataDir)).toThrow(
+    /Failed to decode gen_metadata 10:/,
+  );
+
+  // Invalid UTF-8 as the only row must throw instead of returning undefined.
+  const onlyCorruptId = "77777777-2222-3333-4444-555555555555";
+  createConversationDb(appDataDir, onlyCorruptId, [["1", badUtf8Prompt]]);
+  expect(() => readAntigravitySystemPrompt(onlyCorruptId, appDataDir)).toThrow(
+    /Failed to decode gen_metadata 1:/,
+  );
+
+  // Truncated protobuf in gen_metadata fails fast with the metadata index.
+  const truncatedMetaId = "88888888-2222-3333-4444-555555555555";
+  createConversationDb(appDataDir, truncatedMetaId, [["2", Buffer.from([0x0a, 0x05, 0x00])]]);
+  expect(() => readAntigravitySystemPrompt(truncatedMetaId, appDataDir)).toThrow(
+    "Failed to decode gen_metadata 2: Truncated protobuf field",
+  );
+
+  // Non-blob gen_metadata payload fails fast with the metadata index.
+  const nonBlobMetaId = "99999999-2222-3333-4444-555555555555";
+  createConversationDb(appDataDir, nonBlobMetaId, [["3", "not-a-blob"]]);
+  expect(() => readAntigravitySystemPrompt(nonBlobMetaId, appDataDir)).toThrow(
+    "Invalid protobuf payload for gen_metadata 3",
+  );
 });

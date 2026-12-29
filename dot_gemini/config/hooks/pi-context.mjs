@@ -1,6 +1,25 @@
-import { createHash } from "node:crypto";
-import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
-import { dirname, join } from "node:path";
+import { createHash, randomBytes } from "node:crypto";
+import { mkdirSync, readFileSync, renameSync, rmSync, writeFileSync } from "node:fs";
+import { basename, dirname, join } from "node:path";
+
+function writeFileAtomically(filePath, content) {
+  mkdirSync(dirname(filePath), { recursive: true });
+  const tempPath = join(
+    dirname(filePath),
+    `.${basename(filePath)}.${process.pid}.${randomBytes(6).toString("hex")}.tmp`,
+  );
+  try {
+    writeFileSync(tempPath, content, "utf8");
+    renameSync(tempPath, filePath);
+  } catch (error) {
+    try {
+      rmSync(tempPath, { force: true });
+    } catch {
+      // Preserve the original write or rename failure.
+    }
+    throw error;
+  }
+}
 
 function readJsonObjectIfExists(filePath, label) {
   let raw;
@@ -88,8 +107,7 @@ if (injectSteps.length === 0) {
 }
 
 if (statePath) {
-  mkdirSync(dirname(statePath), { recursive: true });
-  writeFileSync(statePath, JSON.stringify({ ...state, [convId]: nextHashes }), "utf8");
+  writeFileAtomically(statePath, JSON.stringify({ ...state, [convId]: nextHashes }));
 }
 
 process.stdout.write(JSON.stringify({ injectSteps }));

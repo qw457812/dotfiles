@@ -4,15 +4,23 @@ import type {
   NormalizedBuildSystemPromptOptions,
 } from "@earendil-works/pi-coding-agent";
 import { spawnSync } from "node:child_process";
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import {
+  existsSync,
+  mkdirSync,
+  mkdtempSync,
+  readdirSync,
+  readFileSync,
+  rmSync,
+  writeFileSync,
+} from "node:fs";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { afterEach, expect, it } from "vitest";
-import piContext from "../../extensions/antigravity/pi-context.ts";
+import piContext from "../pi-context.ts";
 
 const HOOK_SCRIPT = resolve(
   import.meta.dirname,
-  "../../../../dot_gemini/config/hooks/pi-context.mjs",
+  "../../../../../dot_gemini/config/hooks/pi-context.mjs",
 );
 
 const ENV_KEY = "PI_AGY_CONTEXT_FILE";
@@ -48,15 +56,19 @@ function setup(options?: {
   allTools?: Array<{ name: string; description: string }>;
 }) {
   const handlers = new Map<string, (event: unknown, ctx?: unknown) => unknown>();
+  let activeTools = [...(options?.activeTools ?? [])];
   const api = {
     on: (event: string, callback: (event: unknown, ctx?: unknown) => unknown) => {
       handlers.set(event, callback);
     },
-    getActiveTools: () => options?.activeTools ?? [],
+    getActiveTools: () => activeTools,
     getAllTools: () => options?.allTools ?? [],
   } as unknown as ExtensionAPI;
   piContext(api);
   return {
+    setActiveTools: (tools: string[]) => {
+      activeTools = [...tools];
+    },
     sessionStart: () => handlers.get("session_start")?.({ type: "session_start" }),
     beforeAgentStart: (systemPromptOptions: NormalizedBuildSystemPromptOptions) =>
       handlers.get("before_agent_start")?.({
@@ -71,6 +83,10 @@ function setup(options?: {
         { type: "context_with_system", messages },
         { model: { provider } },
       ),
+    messageEnd: (role: string) =>
+      handlers.get("message_end")?.({ type: "message_end", message: { role } }),
+    toolExecutionStart: () =>
+      handlers.get("tool_execution_start")?.({ type: "tool_execution_start" }),
     turnEnd: () => handlers.get("turn_end")?.({ type: "turn_end" }),
     agentEnd: () => handlers.get("agent_end")?.({ type: "agent_end" }),
     agentSettled: () => handlers.get("agent_settled")?.({ type: "agent_settled" }),
@@ -101,11 +117,7 @@ const tempDirs: string[] = [];
 
 afterEach(() => {
   for (const shutdown of shutdowns.splice(0)) {
-    try {
-      shutdown();
-    } catch {
-      // Cleanup errors are asserted in individual tests.
-    }
+    shutdown();
   }
   delete process.env[ENV_KEY];
   for (const dir of tempDirs.splice(0)) rmSync(dir, { recursive: true, force: true });
@@ -212,32 +224,104 @@ it("replays mid-conversation system message section patches", () => {
   });
 });
 
-it("includes codemode description even without MCP namespaces and omits it when inactive", () => {
-  const active = setup({
-    activeTools: ["codemode"],
+it("includes codemode description even without MCP namespaces and omits it when disabled mid-run", () => {
+  const ext = setup({
+    activeTools: ["read", "codemode"],
     allTools: [{ name: "codemode", description: "Sandbox contract" }],
   });
-  shutdowns.push(active.shutdown);
+  shutdowns.push(ext.shutdown);
 
-  active.beforeAgentStart(makePromptOptions());
-  active.contextWithSystem([systemMessage({ rules: "<rules>\n- Be concise\n</rules>" })]);
-  expect(JSON.parse(readFileSync(active.contextFile!, "utf8"))).toEqual({
+  ext.beforeAgentStart(makePromptOptions());
+  ext.contextWithSystem([systemMessage({ rules: "<rules>\n- Be concise\n</rules>" })]);
+  expect(JSON.parse(readFileSync(ext.contextFile!, "utf8"))).toEqual({
     codemode: "<pi_codemode>\nSandbox contract\n</pi_codemode>",
     rules: "<pi_rules>\n- Be concise\n</pi_rules>",
   });
-  active.shutdown();
 
-  const inactive = setup({
-    activeTools: ["read"],
-    allTools: [{ name: "codemode", description: "Sandbox contract" }],
-  });
-  shutdowns.push(inactive.shutdown);
-
-  inactive.beforeAgentStart(makePromptOptions());
-  inactive.contextWithSystem([systemMessage({ rules: "<rules>\n- Be concise\n</rules>" })]);
-  expect(JSON.parse(readFileSync(inactive.contextFile!, "utf8"))).toEqual({
+  // Disabling codemode mid-run suppresses `<pi_codemode>` even if a stale
+  // `sections.codemode` remains from earlier in the run.
+  ext.setActiveTools(["read"]);
+  ext.contextWithSystem([
+    systemMessage({
+      rules: "<rules>\n- Be concise\n</rules>",
+      codemode: "<codemode>\n- mcp__atuin\n</codemode>",
+    }),
+  ]);
+  expect(JSON.parse(readFileSync(ext.contextFile!, "utf8"))).toEqual({
     rules: "<pi_rules>\n- Be concise\n</pi_rules>",
   });
+});
+
+it("skips context export on forced system prompts even while sections remain in context_with_system", () => {
+  const ext = setup({
+    activeTools: ["read", "codemode"],
+    allTools: [{ name: "codemode", description: "Sandbox contract" }],
+  });
+  shutdowns.push(ext.shutdown);
+
+  const structuredMessages = [
+    systemMessage({
+      docs: "<docs>\nPi docs\n</docs>",
+      rules: "<rules>\n- Be concise\n</rules>",
+      project_context: "<project_context>\nrendered\n</project_context>",
+      codemode: "<codemode>\n- mcp__atuin\n</codemode>",
+    }),
+  ];
+
+  // Seed an active file first to verify forced prompt actively clears it.
+  const normalOptions = makePromptOptions([{ path: "/repo/AGENTS.local.md", content: "local" }]);
+  ext.beforeAgentStart(normalOptions);
+  ext.contextWithSystem(structuredMessages, "antigravity");
+  expect(existsSync(ext.contextFile!)).toBe(true);
+
+  // Pi applies `_installAgentForcedPromptProjection()` after `context_with_system`, so
+  // `event.messages` still holds structured sections while `forceSystemPrompt` is set.
+  const forcedOptions = makePromptOptions([{ path: "/repo/AGENTS.local.md", content: "local" }]);
+  ext.beforeAgentStart(forcedOptions);
+  forcedOptions.forceSystemPrompt = "Forced prompt only";
+  ext.contextWithSystem(structuredMessages, "antigravity");
+  expect(existsSync(ext.contextFile!)).toBe(false);
+});
+
+it("clears context before tool execution so auxiliary ACP sessions cannot read main context", () => {
+  const ext = setup({
+    activeTools: ["read", "codemode"],
+    allTools: [{ name: "codemode", description: "Sandbox contract" }],
+  });
+  shutdowns.push(ext.shutdown);
+
+  const artifactDir = mkdtempSync(join(tmpdir(), "pi-agy-tool-window-"));
+  tempDirs.push(artifactDir);
+
+  const env = { ...process.env, [ENV_KEY]: ext.contextFile };
+  const auxPayload = {
+    conversationId: "aux-conv",
+    invocationNum: 0,
+    artifactDirectoryPath: artifactDir,
+  };
+  const messages = [
+    systemMessage({
+      rules: "<rules>\n- Main session rule\n</rules>",
+      codemode: "<codemode>\n- mcp__atuin\n</codemode>",
+    }),
+  ];
+
+  // Assistant `message_end` clears the context file before Pi begins executing tools.
+  ext.beforeAgentStart(makePromptOptions());
+  ext.contextWithSystem(messages, "antigravity");
+  expect(existsSync(ext.contextFile!)).toBe(true);
+  ext.messageEnd("user");
+  expect(existsSync(ext.contextFile!)).toBe(true);
+  ext.messageEnd("assistant");
+  expect(existsSync(ext.contextFile!)).toBe(false);
+  expect(runHook(auxPayload, env)).toEqual({});
+
+  // `tool_execution_start` also clears the context file directly if reached first.
+  ext.contextWithSystem(messages, "antigravity");
+  expect(existsSync(ext.contextFile!)).toBe(true);
+  ext.toolExecutionStart();
+  expect(existsSync(ext.contextFile!)).toBe(false);
+  expect(runHook(auxPayload, env)).toEqual({});
 });
 
 it("syncs across mid-run provider switches and dedupes PreInvocation per key", () => {
@@ -330,7 +414,7 @@ it("syncs across mid-run provider switches and dedupes PreInvocation per key", (
     ],
   });
 
-  // Updating only codemode re-injects only codemode.
+  // Updating only codemode re-injects only codemode, and atomic writes leave no temp files behind.
   ext.contextWithSystem(
     messages("<codemode>\n- mcp__atuin\n- mcp__codesearch\n</codemode>"),
     "antigravity",
@@ -345,6 +429,7 @@ it("syncs across mid-run provider switches and dedupes PreInvocation per key", (
       },
     ],
   });
+  expect(readdirSync(join(artifactDir, "scratch"))).toEqual([".pi-context-hash.json"]);
 });
 
 it("returns an empty object when PI_AGY_CONTEXT_FILE is unset and cleans up on shutdown", () => {

@@ -16,6 +16,7 @@ const ACP_SESSION_ENTRY_TYPE = "antigravity-acp-session";
 const CONVERSATION_ID_RE = /^[A-Za-z0-9][A-Za-z0-9_-]*$/;
 const SYSTEM_MESSAGE_STEP_TYPE = 101;
 const HOOK_SOURCE_PREFIX = "hook_json_";
+const UTF8_DECODER = new TextDecoder("utf-8", { fatal: true });
 
 type ProtoField = {
   number: number;
@@ -105,7 +106,7 @@ export function extractSystemPromptFromGeneratorMetadata(data: Uint8Array): stri
     (field) => field.number === 1 && field.wireType === 2,
   )?.data;
   if (!prompt || prompt.length === 0) return undefined;
-  return new TextDecoder().decode(prompt);
+  return UTF8_DECODER.decode(prompt);
 }
 
 export function extractHookSystemMessageFromStep(
@@ -118,11 +119,11 @@ export function extractHookSystemMessageFromStep(
   const fields = decodeProtoFields(systemMessage);
   const sourceBytes = fields.find((field) => field.number === 3 && field.wireType === 2)?.data;
   if (!sourceBytes || sourceBytes.length === 0) return undefined;
-  const source = new TextDecoder().decode(sourceBytes);
+  const source = UTF8_DECODER.decode(sourceBytes);
   if (!source.startsWith(HOOK_SOURCE_PREFIX)) return undefined;
   const textBytes = fields.find((field) => field.number === 1 && field.wireType === 2)?.data;
   if (!textBytes || textBytes.length === 0) return undefined;
-  return { source, text: new TextDecoder().decode(textBytes) };
+  return { source, text: UTF8_DECODER.decode(textBytes) };
 }
 
 function readInjectedHookMessages(database: DatabaseSync): InjectedHookMessage[] {
@@ -201,17 +202,23 @@ export function readAntigravitySystemPrompt(
       .prepare("SELECT idx, data FROM gen_metadata ORDER BY CAST(idx AS INTEGER) DESC, rowid DESC")
       .all() as { idx?: unknown; data?: unknown }[];
     for (const row of rows) {
-      if (!(row.data instanceof Uint8Array)) continue;
+      const stepIndex = String(row.idx ?? "");
+      if (!(row.data instanceof Uint8Array)) {
+        throw new Error(`Invalid protobuf payload for gen_metadata ${stepIndex}`);
+      }
       let prompt: string | undefined;
       try {
         prompt = extractSystemPromptFromGeneratorMetadata(row.data);
-      } catch {
-        continue;
+      } catch (error) {
+        const detail = error instanceof Error ? error.message : String(error);
+        throw new Error(`Failed to decode gen_metadata ${stepIndex}: ${detail}`, {
+          cause: error,
+        });
       }
       if (prompt !== undefined) {
         return {
           conversationId,
-          stepIndex: String(row.idx ?? ""),
+          stepIndex,
           prompt,
           injectedMessages: readInjectedHookMessages(database),
         };
