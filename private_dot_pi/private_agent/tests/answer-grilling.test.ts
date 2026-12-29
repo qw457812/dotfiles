@@ -137,6 +137,31 @@ describe("parseGrillingRound", () => {
       { id: "Q1", question, recommendation: "建议：**是**。" },
     ]);
   });
+  it("keeps letter-suffixed IDs distinct in a mixed round and in submitted answers", () => {
+    const headings = [
+      "**Q1a** - **`pi-skills.json` 的排除名单**：是否只排除 `subagent`？",
+      "**Q1b — 同步范围**：是否只同步可见 skill？",
+      "**Q2** - **刷新策略**：是否自动同步？",
+      "**Q4a** - **转发方式**：是否原样提取？",
+      "**Q4b** - **覆盖语义**：是否提示优先级？",
+      "**Q9** - **内部通道**：是否合并？",
+    ];
+    const text = headings.map((heading) => `❓ ${heading}\n\n➡️ 是。`).join("\n\n---\n\n");
+    const parsed = parseGrillingRound(text);
+    const ids = ["Q1a", "Q1b", "Q2", "Q4a", "Q4b", "Q9"];
+    expect(parsed).toEqual(
+      ids.map((id, i) => ({ id, question: headings[i], recommendation: "是。" })),
+    );
+    expect(
+      formatGrillingAnswers(
+        parsed,
+        ids.map(() => "Yes"),
+      ),
+    ).toBe("Q1a: Yes\n\nQ1b: Yes\n\nQ2: Yes\n\nQ4a: Yes\n\nQ4b: Yes\n\nQ9: Yes");
+    expect(() => parseGrillingRound(text.replace("Q1b", "Q1a"))).toThrow(
+      "Duplicate question ID: Q1a",
+    );
+  });
   it("preserves punctuation inside a standalone bold question", () => {
     const question = "**Q1 — Scope: Use Pi?**";
     expect(parseGrillingRound(`❓ ${question}\n➡️ Yes.`)).toEqual([
