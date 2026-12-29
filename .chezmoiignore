@@ -188,7 +188,6 @@ wallpapers/{beach-bar.jpg,wall.png,wall2.png,wall3.png}
 
 {{ if or (eq $host "omarchy") $isHeadless }}
 TODO.md
-stylua.toml
 .bashrc
 .inputrc
 .zshrc
