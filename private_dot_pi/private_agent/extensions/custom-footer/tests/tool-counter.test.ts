@@ -3,6 +3,7 @@ import {
   SessionManager,
   type ToolExecutionEndEvent,
 } from "@earendil-works/pi-coding-agent";
+import { visibleWidth } from "@earendil-works/pi-tui";
 import { describe, expect, it } from "vitest";
 import { createToolCounter } from "../tool-counter.js";
 
@@ -106,11 +107,12 @@ describe("custom footer tool tally", () => {
     expect(counter.getToolTally(plainTheme(), 100)).toBe("read 1 1 bash 1");
   });
 
-  it("orders built-ins and web aliases before other tools", () => {
+  it("orders built-ins and web aliases first, then others by call count descending", () => {
     const counter = createToolCounter();
     counter.onSessionStart(
       toolCounterCtx(
         [
+          "zeta",
           "zeta",
           "web-fetch",
           "websearch",
@@ -119,21 +121,31 @@ describe("custom footer tool tally", () => {
           "edit",
           "write",
           "alpha",
+          "beta",
           "read",
         ].map((name) => toolResult(name)),
       ),
     );
-    expect(counter.getToolTally(plainTheme(), 100)).toBe(
-      "read 1 write 1 edit 1 bash 1 codemode 1 websearch 1 web-fetch 1 alpha 1 zeta 1",
+    expect(counter.getToolTally(plainTheme(), 120)).toBe(
+      "read 1 write 1 edit 1 bash 1 codemode 1 websearch 1 web-fetch 1 zeta 2 alpha 1 beta 1",
     );
 
     counter.onSessionStart(
-      toolCounterCtx(["webfetch", "web-search"].map((name) => toolResult(name))),
+      toolCounterCtx([
+        toolResult("webfetch"),
+        toolResult("web-search"),
+        toolResult("mcp__sqlcl__run"),
+        toolResult("mcp__sqlcl__run"),
+        toolResult("mcp__sqlcl__run", true),
+        toolResult("mcp__nacos__get"),
+      ]),
     );
-    expect(counter.getToolTally(plainTheme(), 100)).toBe("web-search 1 webfetch 1");
+    expect(counter.getToolTally(plainTheme(), 100)).toBe(
+      "web-search 1 webfetch 1 sqlcl[run 2 1] nacos[get 1]",
+    );
   });
 
-  it("groups MCP tools and expands details only after fitting whole groups", () => {
+  it("groups MCP tools and expands details only when every entry fits at full name", () => {
     const counter = createToolCounter();
     counter.onSessionStart(
       toolCounterCtx([
@@ -157,33 +169,49 @@ describe("custom footer tool tally", () => {
     expect(counter.getToolTally(theme, 25)).toBe(
       "\x1b[35mnacos_int\x1b[0m 2 \x1b[31m1\x1b[0m \x1b[35mnacos_uat\x1b[0m 1",
     );
-  });
 
-  it("shortens only top-level labels and only when the full summaries do not fit", () => {
-    const counter = createToolCounter();
-    const tool = "alpha_hhhhhhhhhhh_terminal";
-    const server = "bravo_zzzzzzzzzzz_endpoint";
-    const child = "get_the_complete_configuration";
+    // Do not spend spare columns on MCP details when an entry is shortened or hidden.
+    const longServer = "analytics_primary_db_cluster_a";
     counter.onSessionStart(
       toolCounterCtx([
-        toolResult(tool),
-        toolResult(`mcp__${server}__${child}`),
-        toolResult(`mcp__${server}__${child}`, true),
+        toolResult(`mcp__${longServer}__q`),
+        toolResult(`mcp__${longServer}__q`),
+        toolResult("mcp__nacos_uat__q"),
       ]),
     );
-    expect(counter.getToolTally(plainTheme(), 100)).toBe(`${tool} 1 ${server}[${child} 1 1]`);
-    expect(counter.getToolTally(plainTheme(), 59)).toBe(`${tool} 1 ${server} 1 1`);
-    expect(counter.getToolTally(plainTheme(), 58)).toBe(
-      "alpha_hhh…terminal 1 bravo_zzz…endpoint 1 1",
+    expect(counter.getToolTally(plainTheme(), 43)).toBe("analytics…luster_a 2 nacos_uat 1");
+    expect(counter.getToolTally(plainTheme(), 44)).toBe(`${longServer} 2 nacos_uat 1`);
+    expect(counter.getToolTally(plainTheme(), 47)).toBe(`${longServer}[q 2] nacos_uat 1`);
+  });
+
+  it("restores full names before truncating the next entry into spare space", () => {
+    const counter = createToolCounter();
+    const alpha = "alpha_hhhhhhhhhhh_terminal";
+    const bravo = "bravo_zzzzzzzzzzz_endpoint";
+    const child = "get_the_complete_configuration";
+    counter.onSessionStart(
+      toolCounterCtx([toolResult(alpha), toolResult(`mcp__${bravo}__${child}`)]),
     );
+    // Full summaries width: 28 + 1 + 28 = 57; shortened summaries width: 20 + 1 + 20 = 41.
+    expect(counter.getToolTally(plainTheme(), 100)).toBe(`${alpha} 1 ${bravo}[${child} 1]`);
+    expect(counter.getToolTally(plainTheme(), 57)).toBe(`${alpha} 1 ${bravo} 1`);
+    expect(counter.getToolTally(plainTheme(), 56)).toBe(`${alpha} 1 bravo_zzz…endpoint 1`);
+    expect(counter.getToolTally(plainTheme(), 41)).toBe(
+      "alpha_hhh…terminal 1 bravo_zzz…endpoint 1",
+    );
+    // Width 40 cannot fit both compact entries: restore alpha's full name, then truncate bravo.
+    expect(counter.getToolTally(plainTheme(), 40)).toBe(`${alpha} 1 bravo_zzzz…`);
+    expect(counter.getToolTally(plainTheme(), 31)).toBe(`${alpha} 1 +1`);
+    expect(counter.getToolTally(plainTheme(), 30)).toBe("alpha_hhh…terminal 1 bravo_zz…");
     expect(counter.getToolTally(plainTheme(), 23)).toBe("alpha_hhh…terminal 1 +1");
   });
 
-  it("stops at the first item that does not fit, even if a later item would fit", () => {
+  it("stops at the first item that does not fit and truncates it instead of skipping ahead", () => {
     const counter = createToolCounter();
     const tools = Array.from({ length: 10 }, () => [toolResult("read"), toolResult("write")]);
     counter.onSessionStart(toolCounterCtx([...tools.flat(), toolResult("edit")]));
-    expect(counter.getToolTally(plainTheme(), 14)).toBe("read 10 +2");
+    expect(counter.getToolTally(plainTheme(), 13)).toBe("read 10 +2");
+    expect(counter.getToolTally(plainTheme(), 14)).toBe("read 10 wr… +1");
 
     counter.onSessionStart(
       toolCounterCtx([
@@ -192,7 +220,38 @@ describe("custom footer tool tally", () => {
         toolResult("mcp__db__query"),
       ]),
     );
-    expect(counter.getToolTally(plainTheme(), 15)).toBe("read 1 +2");
+    expect(counter.getToolTally(plainTheme(), 12)).toBe("read 1 +2");
+    expect(counter.getToolTally(plainTheme(), 15)).toBe("read 1 a_ve… +1");
+  });
+
+  it("truncates cleanly across counts without trailing spaces and preserves colors", () => {
+    const counter = createToolCounter();
+    counter.onSessionStart(
+      toolCounterCtx([
+        toolResult("read"),
+        ...Array.from({ length: 1409 }, () => toolResult("mcp__sqlcl__run")),
+        ...Array.from({ length: 5 }, () => toolResult("mcp__sqlcl__run", true)),
+      ]),
+    );
+    const theme = {
+      fg: (color: string, text: string) =>
+        color === "syntaxComment"
+          ? `\x1b[35m${text}\x1b[0m`
+          : color === "error"
+            ? `\x1b[31m${text}\x1b[0m`
+            : color === "dim"
+              ? `\x1b[2m${text}\x1b[0m`
+              : text,
+    };
+    // "read 1" (6) + space (1) + truncated "sqlcl 1409 5"
+    expect(counter.getToolTally(plainTheme(), 13)).toBe("read 1 sqlcl…");
+    // Width 14 leaves 7 cols for "sqlcl 1409 5": skip the space before "1409" instead of "sqlcl …".
+    expect(counter.getToolTally(plainTheme(), 14)).toBe("read 1 sqlcl…");
+    expect(counter.getToolTally(plainTheme(), 15)).toBe("read 1 sqlcl 1…");
+    expect(counter.getToolTally(plainTheme(), 18)).toBe("read 1 sqlcl 1409…");
+    expect(counter.getToolTally(theme, 15)).toBe(
+      "\x1b[2mread\x1b[0m \x1b[2m1\x1b[0m \x1b[35msqlcl\x1b[0m \x1b[2m1\x1b[0m\x1b[2m…\x1b[0m",
+    );
   });
 
   it("shows a full overflow count, just a plus, or no marker without dropping visible items", () => {
@@ -208,10 +267,36 @@ describe("custom footer tool tally", () => {
     const theme = {
       fg: (color: string, text: string) => (color === "accent" ? `\x1b[36m${text}\x1b[0m` : text),
     };
+    expect(counter.getToolTally(theme, 13)).toBe("read 1 na… \x1b[36m+1\x1b[0m");
+    expect(counter.getToolTally(theme, 12)).toBe("read 1 \x1b[36m+2\x1b[0m");
     expect(counter.getToolTally(theme, 9)).toBe("read 1 \x1b[36m+2\x1b[0m");
     expect(counter.getToolTally(theme, 8)).toBe("read 1 \x1b[36m+\x1b[0m");
     expect(counter.getToolTally(plainTheme(), 7)).toBe("read 1");
     expect(counter.getToolTally(plainTheme(), 6)).toBe("read 1");
+    expect(counter.getToolTally(theme, 2)).toBe("\x1b[36m+3\x1b[0m");
+    expect(counter.getToolTally(theme, 1)).toBe("\x1b[36m+\x1b[0m");
+    expect(counter.getToolTally(plainTheme(), 0)).toBeNull();
+  });
+
+  it("never exceeds the requested width across narrow and wide layouts", () => {
+    const counter = createToolCounter();
+    counter.onSessionStart(
+      toolCounterCtx([
+        toolResult("read"),
+        toolResult("bash", true),
+        toolResult("中文超长工具名称测试专用"),
+        toolResult("mcp__reporting_primary_db_cluster_a__execute_sql"),
+        toolResult("mcp__reporting_primary_db_cluster_a__execute_sql"),
+        toolResult("mcp__sqlcl__run"),
+        toolResult("mcp__sqlcl__run", true),
+        toolResult("mcp__nacos_int__get_config"),
+        toolResult("mcp__nacos_int__list_configs"),
+      ]),
+    );
+    for (let width = 0; width <= 200; width++) {
+      const tally = counter.getToolTally(plainTheme(), width);
+      expect(visibleWidth(tally ?? "")).toBeLessThanOrEqual(width);
+    }
   });
 
   it("yields no tally for an empty session", () => {

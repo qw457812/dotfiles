@@ -8,6 +8,9 @@ import type {
 import { sliceByColumn, visibleWidth } from "@earendil-works/pi-tui";
 
 const MAX_COMPACT_NAME_WIDTH = 18;
+const MIN_TRUNCATED_WIDTH = 3;
+const COMPACT_TAIL_WIDTH = Math.floor((MAX_COMPACT_NAME_WIDTH - 1) / 2);
+const COMPACT_HEAD_WIDTH = MAX_COMPACT_NAME_WIDTH - 1 - COMPACT_TAIL_WIDTH;
 
 const toolOrder = new Map([
   ["read", 0],
@@ -23,6 +26,247 @@ const toolOrder = new Map([
 
 type ToolCounts = { success: number; error: number };
 
+interface McpChild {
+  name: string;
+  counts: ToolCounts;
+  totalCalls: number;
+  width: number;
+}
+
+interface TallyEntry {
+  name: string;
+  nameWidth: number;
+  shortName: string;
+  shortNameWidth: number;
+  counts: ToolCounts;
+  countsWidth: number;
+  totalCalls: number;
+  priority: number;
+  mcpTools?: McpChild[];
+  mcpDetailWidth?: number;
+}
+
+function countsPlainWidth({ success, error }: ToolCounts): number {
+  return (success ? 1 + String(success).length : 0) + (error ? 1 + String(error).length : 0);
+}
+
+function formatCounts({ success, error }: ToolCounts, theme: Pick<Theme, "fg">): string {
+  return (
+    (success ? ` ${theme.fg("dim", String(success))}` : "") +
+    (error ? ` ${theme.fg("error", String(error))}` : "")
+  );
+}
+
+function createEntry(
+  name: string,
+  counts: ToolCounts,
+  priority: number,
+  mcpTools?: McpChild[],
+): TallyEntry {
+  const nameWidth = visibleWidth(name);
+  const shortName =
+    nameWidth > MAX_COMPACT_NAME_WIDTH
+      ? `${sliceByColumn(name, 0, COMPACT_HEAD_WIDTH, true)}…${sliceByColumn(name, nameWidth - COMPACT_TAIL_WIDTH, COMPACT_TAIL_WIDTH, true)}`
+      : name;
+  const countsWidth = countsPlainWidth(counts);
+  const mcpDetailWidth = mcpTools
+    ? nameWidth +
+      2 +
+      mcpTools.reduce((sum, child) => sum + child.width, Math.max(0, mcpTools.length - 1))
+    : undefined;
+  return {
+    name,
+    nameWidth,
+    shortName,
+    shortNameWidth: shortName === name ? nameWidth : visibleWidth(shortName),
+    counts,
+    countsWidth,
+    totalCalls: counts.success + counts.error,
+    priority,
+    mcpTools,
+    mcpDetailWidth,
+  };
+}
+
+function buildEntries(counts: Record<string, ToolCounts>): TallyEntry[] {
+  const entries: TallyEntry[] = [];
+  const groups = new Map<string, ToolCounts & { tools: McpChild[] }>();
+
+  for (const [name, tally] of Object.entries(counts)) {
+    const mcp = /^mcp__(.+?)__(.+)$/.exec(name);
+    if (!mcp) {
+      entries.push(createEntry(name, tally, toolOrder.get(name) ?? Infinity));
+      continue;
+    }
+
+    const [, server, tool] = mcp;
+    let group = groups.get(server);
+    if (!group) {
+      group = { success: 0, error: 0, tools: [] };
+      groups.set(server, group);
+    }
+    group.success += tally.success;
+    group.error += tally.error;
+    group.tools.push({
+      name: tool,
+      counts: tally,
+      totalCalls: tally.success + tally.error,
+      width: visibleWidth(tool) + countsPlainWidth(tally),
+    });
+  }
+
+  for (const [server, group] of groups) {
+    group.tools.sort((a, b) => b.totalCalls - a.totalCalls || a.name.localeCompare(b.name));
+    entries.push(
+      createEntry(server, { success: group.success, error: group.error }, Infinity, group.tools),
+    );
+  }
+
+  entries.sort(
+    (a, b) =>
+      a.priority - b.priority ||
+      (a.priority === Infinity ? b.totalCalls - a.totalCalls : 0) ||
+      a.name.localeCompare(b.name),
+  );
+  return entries;
+}
+
+function formatCompact(entry: TallyEntry, displayName: string, theme: Pick<Theme, "fg">): string {
+  return (
+    theme.fg(entry.mcpTools ? "syntaxComment" : "dim", displayName) +
+    formatCounts(entry.counts, theme)
+  );
+}
+
+function formatMcpDetail(
+  entry: TallyEntry,
+  mcpTools: McpChild[],
+  theme: Pick<Theme, "fg">,
+): string {
+  const children = mcpTools
+    .map((child) => theme.fg("dim", child.name) + formatCounts(child.counts, theme))
+    .join(" ");
+  return (
+    theme.fg("syntaxComment", entry.name) + theme.fg("dim", "[") + children + theme.fg("dim", "]")
+  );
+}
+
+function formatTruncated(
+  entry: TallyEntry,
+  theme: Pick<Theme, "fg">,
+  maxWidth: number,
+): string | null {
+  const budget = maxWidth - 1;
+  if (budget <= 0) return null;
+
+  const nameColor = entry.mcpTools ? "syntaxComment" : "dim";
+  const ellipsis = theme.fg("dim", "…");
+  if (budget <= entry.nameWidth) {
+    const clipped = sliceByColumn(entry.name, 0, budget, true).trimEnd();
+    return clipped ? theme.fg(nameColor, clipped) + ellipsis : null;
+  }
+
+  let out = theme.fg(nameColor, entry.name);
+  let left = budget - entry.nameWidth;
+  for (const [value, color] of [
+    [entry.counts.success, "dim"],
+    [entry.counts.error, "error"],
+  ] as const) {
+    if (!value) continue;
+    // Skip trailing space if not even one digit fits after it.
+    if (left <= 1) break;
+    const text = String(value).slice(0, left - 1);
+    out += ` ${theme.fg(color, text)}`;
+    left -= 1 + text.length;
+  }
+  return out + ellipsis;
+}
+
+function formatToolTally(
+  entries: TallyEntry[],
+  theme: Pick<Theme, "fg">,
+  width: number,
+): string | null {
+  if (entries.length === 0 || width <= 0) return null;
+
+  const fullWidth = entries.reduce(
+    (total, entry) => total + entry.nameWidth + entry.countsWidth,
+    entries.length - 1,
+  );
+  // Only expand MCP tool details when every entry already fits at full name.
+  if (fullWidth <= width) {
+    let remaining = width - fullWidth;
+    return entries
+      .map((entry) => {
+        if (entry.mcpTools && entry.mcpDetailWidth !== undefined) {
+          const extra = entry.mcpDetailWidth - (entry.nameWidth + entry.countsWidth);
+          if (extra <= remaining) {
+            remaining -= extra;
+            return formatMcpDetail(entry, entry.mcpTools, theme);
+          }
+        }
+        return formatCompact(entry, entry.name, theme);
+      })
+      .join(" ");
+  }
+
+  let remaining = width;
+  const shown: { entry: TallyEntry; useFullName: boolean }[] = [];
+  for (const entry of entries) {
+    const size = entry.shortNameWidth + entry.countsWidth + (shown.length ? 1 : 0);
+    if (size > remaining) break;
+    shown.push({ entry, useFullName: entry.shortName === entry.name });
+    remaining -= size;
+  }
+
+  const hidden = entries.length - shown.length;
+  let overflow = "";
+  let overflowSize = 0;
+  if (hidden > 0) {
+    const space = shown.length ? 1 : 0;
+    const label = `+${hidden}`;
+    if (space + label.length <= remaining) {
+      overflow = label;
+      overflowSize = space + label.length;
+    } else if (space + 1 <= remaining) {
+      overflow = "+";
+      overflowSize = space + 1;
+    }
+    remaining -= overflowSize;
+  }
+
+  // Restore full names before spending spare columns on a truncated next entry.
+  for (const item of shown) {
+    if (item.useFullName) continue;
+    const extra = item.entry.nameWidth - item.entry.shortNameWidth;
+    if (extra <= remaining) {
+      item.useFullName = true;
+      remaining -= extra;
+    }
+  }
+
+  let truncatedPart: string | null = null;
+  const nextEntry = hidden > 0 ? entries[shown.length] : undefined;
+  if (nextEntry) {
+    const nextHidden = hidden - 1;
+    const nextOverflow = nextHidden > 0 ? `+${nextHidden}` : "";
+    const nextOverflowSize = nextOverflow ? 1 + nextOverflow.length : 0;
+    const leadSpace = shown.length ? 1 : 0;
+    const avail = remaining + overflowSize - leadSpace - nextOverflowSize;
+    if (avail >= MIN_TRUNCATED_WIDTH) {
+      truncatedPart = formatTruncated(nextEntry, theme, avail);
+      if (truncatedPart) overflow = nextOverflow;
+    }
+  }
+
+  const parts = shown.map(({ entry, useFullName }) =>
+    formatCompact(entry, useFullName ? entry.name : entry.shortName, theme),
+  );
+  if (truncatedPart) parts.push(truncatedPart);
+  if (overflow) parts.push(theme.fg("accent", overflow));
+  return parts.join(" ") || null;
+}
+
 export interface ToolCounterTracker {
   onToolExecutionEnd(event: ToolExecutionEndEvent): void;
   onSessionStart(ctx: ExtensionContext): void;
@@ -32,14 +276,17 @@ export interface ToolCounterTracker {
 
 export function createToolCounter(): ToolCounterTracker {
   let counts: Record<string, ToolCounts> = {};
+  let cachedEntries: TallyEntry[] | undefined;
 
   function count(name: string, isError: boolean): void {
     const c = (counts[name] ??= { success: 0, error: 0 });
     c[isError ? "error" : "success"]++;
+    cachedEntries = undefined;
   }
 
   function restoreBranch(ctx: ExtensionContext): void {
     counts = {};
+    cachedEntries = undefined;
     for (const entry of ctx.sessionManager.getBranch()) {
       if (entry.type !== "message") continue;
       const message = entry.message;
@@ -60,91 +307,8 @@ export function createToolCounter(): ToolCounterTracker {
     onSessionTree: restoreBranch,
 
     getToolTally(theme, width) {
-      function formatCounts({ success, error }: ToolCounts) {
-        return (
-          (success ? ` ${theme.fg("dim", String(success))}` : "") +
-          (error ? ` ${theme.fg("error", String(error))}` : "")
-        );
-      }
-
-      const items: { name: string; priority: number; suffix: string; tools?: string }[] = [];
-      const groups = new Map<string, ToolCounts & { tools: [string, ToolCounts][] }>();
-      for (const [name, tally] of Object.entries(counts)) {
-        const mcp = /^mcp__(.+?)__(.+)$/.exec(name);
-        if (!mcp) {
-          items.push({
-            name,
-            priority: toolOrder.get(name) ?? toolOrder.size,
-            suffix: formatCounts(tally),
-          });
-          continue;
-        }
-
-        const [, server, tool] = mcp;
-        let group = groups.get(server);
-        if (!group) {
-          group = { success: 0, error: 0, tools: [] };
-          groups.set(server, group);
-        }
-        group.success += tally.success;
-        group.error += tally.error;
-        group.tools.push([tool, tally]);
-      }
-
-      for (const [name, group] of groups) {
-        const tools = group.tools
-          .sort(([a], [b]) => a.localeCompare(b))
-          .map(([tool, tally]) => theme.fg("dim", tool) + formatCounts(tally))
-          .join(" ");
-        items.push({ name, priority: toolOrder.size, suffix: formatCounts(group), tools });
-      }
-      items.sort((a, b) => a.priority - b.priority || a.name.localeCompare(b.name));
-
-      const fullWidth = items.reduce(
-        (total, { name, suffix }) => total + visibleWidth(name) + visibleWidth(suffix),
-        Math.max(0, items.length - 1),
-      );
-      const tailWidth = Math.floor((MAX_COMPACT_NAME_WIDTH - 1) / 2);
-      const headWidth = MAX_COMPACT_NAME_WIDTH - 1 - tailWidth;
-      let remaining = width;
-      const shown: { compact: string; detail?: string }[] = [];
-      for (const { name, suffix, tools } of items) {
-        const nameWidth = visibleWidth(name);
-        const displayName =
-          fullWidth > width && nameWidth > MAX_COMPACT_NAME_WIDTH
-            ? `${sliceByColumn(name, 0, headWidth, true)}…${sliceByColumn(name, nameWidth - tailWidth, tailWidth, true)}`
-            : name;
-        const label = theme.fg(tools ? "syntaxComment" : "dim", displayName);
-        const compact = label + suffix;
-        const size = visibleWidth(compact) + (shown.length ? 1 : 0);
-        if (size > remaining) break;
-        shown.push({
-          compact,
-          detail: tools ? label + theme.fg("dim", "[") + tools + theme.fg("dim", "]") : undefined,
-        });
-        remaining -= size;
-      }
-
-      const hidden = items.length - shown.length;
-      let overflow = "";
-      if (hidden) {
-        const space = shown.length ? 1 : 0;
-        const label = `+${hidden}`;
-        if (space + label.length <= remaining) overflow = label;
-        else if (space + 1 <= remaining) overflow = "+";
-        if (overflow) remaining -= space + overflow.length;
-      }
-
-      // Fit more groups before spending columns on their tool names.
-      const parts = shown.map(({ compact, detail }) => {
-        if (!detail) return compact;
-        const extra = visibleWidth(detail) - visibleWidth(compact);
-        if (extra > remaining) return compact;
-        remaining -= extra;
-        return detail;
-      });
-      if (overflow) parts.push(theme.fg("accent", overflow));
-      return parts.join(" ") || null;
+      cachedEntries ??= buildEntries(counts);
+      return formatToolTally(cachedEntries, theme, width);
     },
   };
 }
