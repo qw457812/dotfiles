@@ -5,7 +5,9 @@ import type {
   Theme,
   ToolExecutionEndEvent,
 } from "@earendil-works/pi-coding-agent";
-import { visibleWidth } from "@earendil-works/pi-tui";
+import { sliceByColumn, visibleWidth } from "@earendil-works/pi-tui";
+
+const MAX_COMPACT_NAME_WIDTH = 18;
 
 const toolOrder = new Map([
   ["read", 0],
@@ -65,7 +67,7 @@ export function createToolCounter(): ToolCounterTracker {
         );
       }
 
-      const items: { name: string; priority: number; compact: string; detail?: string }[] = [];
+      const items: { name: string; priority: number; suffix: string; tools?: string }[] = [];
       const groups = new Map<string, ToolCounts & { tools: [string, ToolCounts][] }>();
       for (const [name, tally] of Object.entries(counts)) {
         const mcp = /^mcp__(.+?)__(.+)$/.exec(name);
@@ -73,7 +75,7 @@ export function createToolCounter(): ToolCounterTracker {
           items.push({
             name,
             priority: toolOrder.get(name) ?? toolOrder.size,
-            compact: theme.fg("dim", name) + formatCounts(tally),
+            suffix: formatCounts(tally),
           });
           continue;
         }
@@ -90,25 +92,36 @@ export function createToolCounter(): ToolCounterTracker {
       }
 
       for (const [name, group] of groups) {
-        const label = theme.fg("syntaxComment", name);
         const tools = group.tools
           .sort(([a], [b]) => a.localeCompare(b))
-          .map(([tool, tally]) => theme.fg("dim", tool) + formatCounts(tally));
-        items.push({
-          name,
-          priority: toolOrder.size,
-          compact: label + formatCounts(group),
-          detail: label + theme.fg("dim", "[") + tools.join(" ") + theme.fg("dim", "]"),
-        });
+          .map(([tool, tally]) => theme.fg("dim", tool) + formatCounts(tally))
+          .join(" ");
+        items.push({ name, priority: toolOrder.size, suffix: formatCounts(group), tools });
       }
       items.sort((a, b) => a.priority - b.priority || a.name.localeCompare(b.name));
 
+      const fullWidth = items.reduce(
+        (total, { name, suffix }) => total + visibleWidth(name) + visibleWidth(suffix),
+        Math.max(0, items.length - 1),
+      );
+      const tailWidth = Math.floor((MAX_COMPACT_NAME_WIDTH - 1) / 2);
+      const headWidth = MAX_COMPACT_NAME_WIDTH - 1 - tailWidth;
       let remaining = width;
-      const shown: typeof items = [];
-      for (const item of items) {
-        const size = visibleWidth(item.compact) + (shown.length ? 1 : 0);
+      const shown: { compact: string; detail?: string }[] = [];
+      for (const { name, suffix, tools } of items) {
+        const nameWidth = visibleWidth(name);
+        const displayName =
+          fullWidth > width && nameWidth > MAX_COMPACT_NAME_WIDTH
+            ? `${sliceByColumn(name, 0, headWidth, true)}…${sliceByColumn(name, nameWidth - tailWidth, tailWidth, true)}`
+            : name;
+        const label = theme.fg(tools ? "syntaxComment" : "dim", displayName);
+        const compact = label + suffix;
+        const size = visibleWidth(compact) + (shown.length ? 1 : 0);
         if (size > remaining) break;
-        shown.push(item);
+        shown.push({
+          compact,
+          detail: tools ? label + theme.fg("dim", "[") + tools + theme.fg("dim", "]") : undefined,
+        });
         remaining -= size;
       }
 

@@ -159,6 +159,26 @@ describe("custom footer tool tally", () => {
     );
   });
 
+  it("shortens only top-level labels and only when the full summaries do not fit", () => {
+    const counter = createToolCounter();
+    const tool = "alpha_hhhhhhhhhhh_terminal";
+    const server = "bravo_zzzzzzzzzzz_endpoint";
+    const child = "get_the_complete_configuration";
+    counter.onSessionStart(
+      toolCounterCtx([
+        toolResult(tool),
+        toolResult(`mcp__${server}__${child}`),
+        toolResult(`mcp__${server}__${child}`, true),
+      ]),
+    );
+    expect(counter.getToolTally(plainTheme(), 100)).toBe(`${tool} 1 ${server}[${child} 1 1]`);
+    expect(counter.getToolTally(plainTheme(), 59)).toBe(`${tool} 1 ${server} 1 1`);
+    expect(counter.getToolTally(plainTheme(), 58)).toBe(
+      "alpha_hhh…terminal 1 bravo_zzz…endpoint 1 1",
+    );
+    expect(counter.getToolTally(plainTheme(), 23)).toBe("alpha_hhh…terminal 1 +1");
+  });
+
   it("stops at the first item that does not fit, even if a later item would fit", () => {
     const counter = createToolCounter();
     const tools = Array.from({ length: 10 }, () => [toolResult("read"), toolResult("write")]);
