@@ -44,6 +44,7 @@ test -f $HOME/.cache/nvim/lazygit-theme.yml; and set -x LG_CONFIG_FILE $HOME/.co
 # set -x PI_WEBSEARCH_PROVIDER exa # https://github.com/qw457812/dotfiles/blob/4266930f4dd066876d33652c7be2771f0c759560/private_dot_pi/private_agent/extensions/websearch/index.ts#L71-L72
 # set -x PI_NO_SLEEP_DISPLAY 1 # https://github.com/mitsuhiko/agent-stuff/blob/ab0a07b6d3b0e3a2846c4ee3753dee4c683e7ec2/extensions/no-sleep.ts#L41
 set -x ANTIGRAVITY_ACP_DANGEROUSLY_SKIP_PERMISSIONS 1 # https://github.com/Rahularya01/pi-antigravity/blob/c888ef63f7027cffa2480c7380b2e81601ad4e7b/README.md?plain=1#L108
+set -x ANTIGRAVITY_ACP_IDLE_TIMEOUT_MS 900000 # https://github.com/Rahularya01/pi-antigravity/blob/b0ba8743f75ce616899a6c1dd217c152353b34bf/README.md?plain=1#L111
 
 # ==============================================================================
 # EXIT IF NOT INTERACTIVE
