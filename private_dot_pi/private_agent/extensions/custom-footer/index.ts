@@ -226,9 +226,9 @@ export default function (pi: ExtensionAPI) {
           const lines = [dimStatsLeft + dimRemainder];
 
           // Tool tally line
-          const toolTally = toolCounter.getToolTally(theme);
+          const toolTally = toolCounter.getToolTally(theme, width);
           if (toolTally) {
-            lines.push(truncateToWidth(toolTally, width, theme.fg("dim", "…")));
+            lines.push(toolTally);
           }
 
           // Add extension statuses on a single line, sorted by key alphabetically
