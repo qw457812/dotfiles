@@ -41,7 +41,7 @@
   "dannote-dot-pi": { "branch": "master", "commit": "b8724bf1fcdd6146c2fb430633851bc413ef9206" },
   "dial.nvim": { "branch": "master", "commit": "f2634758455cfa52a8acea6f142dcd6271a1bf57" },
   "diegopetrucci-pi-extensions": { "branch": "main", "commit": "c0a47602e0a8583516ddbdbcf251c90ee8f96eb3" },
-  "dropbar.nvim": { "branch": "master", "commit": "11df183526125bfd723ec8531c8dca908d898952" },
+  "dropbar.nvim": { "branch": "master", "commit": "72807fded05b0222c8cf583802c8cf1e128e1e60" },
   "flash.nvim": { "branch": "main", "commit": "5f0f270fdc7c5b0c21d903ee85b9cb06f2ac636a" },
   "flatten.nvim": { "branch": "main", "commit": "d92ca41e9c330f45c1b854a80c89c8488a9d730c" },
   "folke-dot": { "branch": "master", "commit": "e3e971362149aa013b1498e6fdcd775138c7eab5" },

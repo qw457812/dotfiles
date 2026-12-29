@@ -12,7 +12,7 @@ T["parse_jdt_uri()"] = new_set()
 
 T["parse_jdt_uri()"]["parses source-named URIs"] = function()
   local uri = "jdt://contents/spring-data-redis-2.7.18.jar/org.springframework.data.redis.listener/"
-    .. "KeyspaceEventMessageListener.java?=slfs-modules-charge/%5C/Users%5C/xingyuqiang%5C/.m2%5C/repository%5C/"
+    .. "KeyspaceEventMessageListener.java?=project/%5C/Users%5C/user%5C/.m2%5C/repository%5C/"
     .. "org%5C/springframework%5C/data%5C/spring-data-redis%5C/2.7.18%5C/spring-data-redis-2.7.18.jar"
     .. "=/maven.pomderived=/true=/%3Corg.springframework.data.redis.listener%28KeyspaceEventMessageListener.class"
 

@@ -3,6 +3,9 @@
   "sol": { "provider": "openai-codex", "id": "gpt-6.2-sol" },
   "terra": { "provider": "openai-codex", "id": "gpt-6.1-terra" },
   "luna": { "provider": "openai-codex", "id": "gpt-6-luna" },
+  "helium": { "provider": "antigravity", "id": "gemini-helium" },
+  "neon": { "provider": "antigravity", "id": "gemini-4-neon" },
+  "hydrogen": { "provider": "antigravity", "id": "gemini-4-hydrogen" },
   "ds": [
     { "provider": "neuralwatt", "id": "deepseek-v4.1-flash" },
     { "provider": "codebuddy", "id": "deepseek-v4.1-flash" },
@@ -10,21 +13,13 @@
     { "provider": "coralbricks", "id": "deepseek-v4.1-flash-abliterated-value" },
     { "provider": "commandcode", "id": "deepseek/deepseek-v4.1-flash" }
   ],
-  "ergo": [
-    { "provider": "commandcode", "id": "amazon/ergo-1.0" },
-    { "provider": "coralbricks", "id": "amazon-ergo-1.0-value" }
+  "kimi": [
+    { "provider": "codebuddy", "id": "kimi-k3.2-flash" },
+    { "provider": "commandcode", "id": "moonshotai/Kimi-K3.2-Flash" }
   ],
   "ember": { "provider": "commandcode", "id": "meta/muse-ember-1.1" },
-  "minimax": [
-    { "provider": "codebuddy", "id": "minimax-m4" },
-    { "provider": "commandcode", "id": "minimax/minimax-m4" }
-  ],
-  "gemini": [
-    { "provider": "antigravity", "id": "gemini-helium" },
-    { "provider": "antigravity", "id": "gemini-4-neon" },
-    { "provider": "antigravity", "id": "gemini-4-hydrogen" },
-    { "provider": "google", "id": "gemini-helium" }
-  ],
+  "subq": { "provider": "commandcode", "id": "subquadratic/subq-savant-1.5" },
+  "googledeveloper": { "provider": "google", "id": "gemini-helium" },
   "claude": [
     { "provider": "antigravity", "id": "claude-opus-5-5" },
     { "provider": "antigravity", "id": "claude-sonnet-5-5" }
