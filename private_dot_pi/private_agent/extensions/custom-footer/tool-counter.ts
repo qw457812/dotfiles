@@ -9,6 +9,7 @@ import type {
 export interface ToolCounterTracker {
   onToolExecutionEnd(event: ToolExecutionEndEvent): void;
   onSessionStart(ctx: ExtensionContext): void;
+  onSessionTree(ctx: ExtensionContext): void;
   getToolTally(theme: Pick<Theme, "fg">): string | null;
 }
 
@@ -20,23 +21,26 @@ export function createToolCounter(): ToolCounterTracker {
     c[isError ? "error" : "success"]++;
   }
 
+  function restoreBranch(ctx: ExtensionContext): void {
+    counts = {};
+    for (const entry of ctx.sessionManager.getBranch()) {
+      if (entry.type !== "message") continue;
+      const message = entry.message;
+      if (message.role !== "toolResult") continue;
+      count(message.toolName, message.isError);
+      for (const call of message.nestedCalls?.calls ?? []) {
+        count(call.name, call.status !== "ok");
+      }
+    }
+  }
+
   return {
     onToolExecutionEnd(event) {
       count(event.toolName, event.isError);
     },
 
-    onSessionStart(ctx) {
-      counts = {};
-      for (const entry of ctx.sessionManager.getEntries()) {
-        if (entry.type !== "message") continue;
-        const message = entry.message;
-        if (message.role !== "toolResult") continue;
-        count(message.toolName, message.isError);
-        for (const call of message.nestedCalls?.calls ?? []) {
-          count(call.name, call.status !== "ok");
-        }
-      }
-    },
+    onSessionStart: restoreBranch,
+    onSessionTree: restoreBranch,
 
     getToolTally(theme) {
       const entries = Object.entries(counts);

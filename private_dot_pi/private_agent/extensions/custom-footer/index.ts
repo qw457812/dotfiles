@@ -15,7 +15,7 @@
  * - Elapsed: session duration
  * - Version
  * - Model name, provider (when multi-provider), thinking level, virtual model route
- * - Tool tally (if any)
+ * - Tool tally for the current branch (if any)
  * - Extension status messages (if any)
  *
  * Ref:
@@ -256,6 +256,10 @@ export default function (pi: ExtensionAPI) {
     toolCounter.onSessionStart(ctx);
 
     ctx.ui.setFooter(createFooterFactory(ctx));
+  });
+
+  pi.on("session_tree", (_event, ctx) => {
+    toolCounter.onSessionTree(ctx);
   });
 
   // ReadonlySessionManager has no getEntryCount(). Leaf changes handle normal
