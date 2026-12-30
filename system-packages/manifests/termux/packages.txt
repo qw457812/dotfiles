@@ -10,6 +10,7 @@ git
 git-delta
 glibc-repo
 glibc-runner
+golang
 jq
 just
 lazygit
@@ -27,6 +28,7 @@ ruff
 starship
 stylua
 termux-api
+termux-services
 tmux
 ty
 yazi

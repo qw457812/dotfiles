@@ -53,6 +53,11 @@ pi-deps:
 ansible-setup:
     @bash scripts/ansible-setup.sh
 
+# Build Tailscale (with androidbin) and configure sshd and tailscaled services in Termux.
+[android]
+tailscale-setup:
+    @bash scripts/tailscale-setup.sh
+
 # Set up the Mihomo login task from an elevated PowerShell after chezmoi apply.
 [windows]
 mihomo-setup:
