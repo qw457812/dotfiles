@@ -58,8 +58,7 @@
   "extensions": [
     "~/.local/share/nvim/lazy/pi/.pi/extensions/import-repro.ts",
     "~/.local/share/nvim/lazy/pi/packages/coding-agent/examples/extensions/bookmark.ts",
-    "~/.local/share/nvim/lazy/diegopetrucci-pi-extensions/extensions/context-inspector",
-    "~/.local/share/nvim/lazy/diegopetrucci-pi-extensions/extensions/token-report"
+    "~/.local/share/nvim/lazy/5aaee9-pi-agent-extensions/pi-model-trace/index.ts"
   ],
   "skills": [
     "~/.local/share/nvim/lazy/vercel-labs-skills/skills/find-skills/SKILL.md",

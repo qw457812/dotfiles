@@ -64,6 +64,7 @@ return {
         lazy = true,
         config = function() end,
       },
+      -- https://github.com/tinysnake/pi-snake-extensions/tree/master/pi-pstack
       { "cursor/plugins", name = "cursor-plugins", lazy = true, config = function() end },
       { "vercel-labs/skills", name = "vercel-labs-skills", version = "*", lazy = true, config = function() end },
       { "obsidianmd/obsidian-skills", lazy = true, config = function() end },
@@ -112,24 +113,11 @@ return {
       },
       {
         "patlux/pi-commandcode-provider",
-        build = "pi uninstall git:github.com/patlux/pi-commandcode-provider && pi install git:github.com/patlux/pi-commandcode-provider@0137ace",
+        build = "pi install git:github.com/patlux/pi-commandcode-provider@0137ace",
         commit = "0137ace",
         lazy = true,
         config = function() end,
       },
-      -- -- Providers that offer Opus models with a coding plan:
-      -- -- 1. https://kilo.ai/pricing
-      -- --    - https://github.com/Kilo-Org/kilo-pi-provider
-      -- --
-      -- -- 2. https://kiro.dev/docs/models/
-      -- --    - see also the fork of mikeyobrien/pi-provider-kiro: https://github.com/simonsmh/pi-provider-kiro
-      -- {
-      --   "mikeyobrien/pi-provider-kiro",
-      --   version = "*",
-      --   build = "pi update --extension npm:pi-provider-kiro",
-      --   lazy = true,
-      --   config = function() end,
-      -- },
       -- See also:
       -- - https://github.com/deepseek-ai/deepseek-harness/commit/7078918
       -- - https://github.com/arhen/pi-extensions/tree/21d3e6476f076a889f659d7201e680099165d902/packages/core/pi-core-vision
@@ -147,6 +135,7 @@ return {
         lazy = true,
         config = function() end,
       },
+      { "5aaee9/pi-agent-extensions", name = "5aaee9-pi-agent-extensions", lazy = true, config = function() end },
       -- {
       --   "99percentpeople/pi-extensions",
       --   name = "99percentpeople-pi-extensions",

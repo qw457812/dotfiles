@@ -14,7 +14,7 @@
   "emmylua_ls": "0.25.1",
   "eslint-lsp": "4.10.0",
   "fish-lsp": "1.1.5",
-  "hadolint": "v2.17.0",
+  "hadolint": "v2.18.0",
   "java-debug-adapter": "0.59.0",
   "java-test": "0.47.0",
   "jdtls": "v1.63.0",
@@ -48,6 +48,6 @@
   "ty": "1.5.0",
   "vscode-spring-boot-tools": "2.2.0",
   "vtsls": "0.3.0",
-  "vue-language-server": "3.4.4",
+  "vue-language-server": "3.4.5",
   "yaml-language-server": "2.0.0"
 }

@@ -35,7 +35,9 @@
 - <https://github.com/magpie-community/plugins/tree/main/packages/commandcode>
 - <https://github.com/Prototyped/omp-commandcode-provider>
 
-## Arch Linux
+## magpie
 
-<https://omarchy.org/manual/mac-support/>
-<https://asahi-alarm.org/>
+- <https://github.com/yetone/magpie>
+- <https://github.com/magpie-community/plugins>
+  - <https://github.com/magpie-community/plugins/tree/main/packages/agy-cli>
+- <https://github.com/tinysnake/pi-snake-extensions/tree/master/pi-magpie>
