@@ -41,7 +41,7 @@ function setup(handler: (request: Request, init?: RequestInit) => Promise<Respon
 function makeCtx(overrides?: {
   hasUI?: boolean;
   select?: (title: string, options: string[]) => Promise<string | undefined>;
-  models?: Map<string, { provider: string; id: string }>;
+  models?: Array<{ provider: string; id: string; name: string }>;
 }) {
   const notifications: Array<{ message: string; type?: string }> = [];
   const select = vi.fn(overrides?.select ?? (async () => undefined));
@@ -54,8 +54,7 @@ function makeCtx(overrides?: {
       select,
     },
     modelRegistry: {
-      find: (provider: string, id: string) =>
-        provider === "commandcode" ? overrides?.models?.get(id) : undefined,
+      getAll: () => overrides?.models ?? [],
     },
   } as unknown as ExtensionCommandContext;
   return { ctx, notifications, select };
@@ -280,72 +279,62 @@ describe("Command Code Go adapter", () => {
     ).toEqual(inputs.map(([url, method]) => [url, method, null]));
   });
 
-  it("lists and switches Go models via /commandcode-go-models", async () => {
-    setup(async () =>
-      Response.json({
-        data: [
-          {
-            id: "meta/muse-ember-1.1",
-            name: "Muse Ember 1.1",
-            category: "opensource",
-            minimumPlan: "individual-go",
-          },
-          {
-            id: "amazon/ergo-1.0",
-            name: "Ergo 1.0",
-            category: "opensource",
-            minimumPlan: "individual-go",
-          },
-          {
-            id: "claude-opus-5-5",
-            name: "Claude Opus 5.5",
-            category: "premium",
-            minimumPlan: "individual-provider",
-          },
-          {
-            id: "hidden/model",
-            name: "Hidden",
-            category: "opensource",
-            minimumPlan: "individual-go",
-            hidden: true,
-          },
-        ],
-      }),
-    );
+  it("lists and switches local Command Code Go models via /commandcode-go-models without network I/O", async () => {
+    setup(async () => {
+      throw new Error("unexpected network call");
+    });
 
     const command = commands.get("commandcode-go-models");
     expect(command).toBeDefined();
 
-    const headless = makeCtx({ hasUI: false });
+    const empty = makeCtx();
+    await command!.handler("", empty.ctx);
+    expect(empty.notifications).toEqual([
+      {
+        message: "No Command Code Go models are registered. Try /commandcode-refresh.",
+        type: "warning",
+      },
+    ]);
+
+    const ember = {
+      provider: "commandcode",
+      id: "meta/muse-ember-1.1",
+      name: "Muse Ember 1.1 (CC)",
+    };
+    const ergo = {
+      provider: "commandcode",
+      id: "amazon/ergo-1.0",
+      name: "Ergo 1.0 (CC)",
+    };
+    const otherProvider = {
+      provider: "openai",
+      id: "gpt-6",
+      name: "GPT-6",
+    };
+
+    const headless = makeCtx({ hasUI: false, models: [ember, otherProvider, ergo] });
     await command!.handler("", headless.ctx);
     expect(headless.notifications).toEqual([
       {
         message:
-          "Command Code Go (2/2)\namazon/ergo-1.0 — Ergo 1.0\nmeta/muse-ember-1.1 — Muse Ember 1.1",
+          "Command Code Go (2/2)\namazon/ergo-1.0 — Ergo 1.0 (CC)\nmeta/muse-ember-1.1 — Muse Ember 1.1 (CC)",
         type: "info",
       },
     ]);
 
-    const registered = { provider: "commandcode", id: "meta/muse-ember-1.1" };
     const interactive = makeCtx({
-      models: new Map([[registered.id, registered]]),
+      models: [ember, otherProvider, ergo],
       select: async (_title, options) => options[0],
     });
     await command!.handler("ember", interactive.ctx);
     expect(interactive.select).toHaveBeenCalledWith("Command Code Go (1/2)", [
-      "meta/muse-ember-1.1 — Muse Ember 1.1",
+      "meta/muse-ember-1.1 — Muse Ember 1.1 (CC)",
     ]);
-    expect(setModel).toHaveBeenCalledWith(registered);
+    expect(setModel).toHaveBeenCalledWith(ember);
     expect(interactive.notifications.at(-1)).toEqual({
       message: "Switched to commandcode/meta/muse-ember-1.1",
       type: "info",
     });
-
-    const missing = makeCtx({ select: async (_title, options) => options[0] });
-    await command!.handler("ergo", missing.ctx);
-    expect(missing.notifications.at(-1)).toEqual({
-      message: "Model commandcode/amazon/ergo-1.0 is not registered. Try /commandcode-refresh.",
-      type: "warning",
-    });
+    expect(calls).toHaveLength(0);
   });
 });

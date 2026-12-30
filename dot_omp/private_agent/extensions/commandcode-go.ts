@@ -18,11 +18,6 @@ const MODELS_PATH = "/provider/v1/models";
 const INFERENCE_PATH = /^\/provider\/v1\/(?:chat\/completions|responses|messages)$/;
 const MODELS_LOOKUP_TIMEOUT_MS = 5_000;
 
-interface GoModel {
-	id: string;
-	name: string;
-}
-
 function providerOrigin(): string {
 	const base = process.env.COMMANDCODE_API_BASE?.trim();
 	return (base && URL.parse(base)?.origin) || DEFAULT_ORIGIN;
@@ -45,17 +40,7 @@ function syntheticUpgradeRequired(): Response {
 	);
 }
 
-function fetchClientModels(fetchImpl: typeof fetch, baseUrl: URL, signal?: AbortSignal | null): Promise<Response> {
-	const clientUrl = new URL(baseUrl.href);
-	clientUrl.searchParams.set("view", "client");
-	const timeout = AbortSignal.timeout(MODELS_LOOKUP_TIMEOUT_MS);
-	return fetchImpl(clientUrl.href, {
-		headers: { accept: "application/json" },
-		signal: signal ? AbortSignal.any([signal, timeout]) : timeout,
-	});
-}
-
-function extractGoModels(body: unknown): GoModel[] {
+function extractGoModelIds(body: unknown): Set<string> {
 	if (!body || typeof body !== "object") {
 		throw new Error("Expected Command Code ?view=client response to be an object");
 	}
@@ -63,33 +48,30 @@ function extractGoModels(body: unknown): GoModel[] {
 	if (!Array.isArray(data)) {
 		throw new Error("Expected Command Code ?view=client response data to be an array");
 	}
-	const models = new Map<string, GoModel>();
+	const ids = new Set<string>();
 	for (const row of data) {
 		if (!row || typeof row !== "object") continue;
-		const { id, name, category, minimumPlan, hidden } = row as {
+		const { id, category, minimumPlan, hidden } = row as {
 			id?: unknown;
-			name?: unknown;
 			category?: unknown;
 			minimumPlan?: unknown;
 			hidden?: unknown;
 		};
-		if (
-			typeof id === "string" &&
-			category === "opensource" &&
-			minimumPlan === "individual-go" &&
-			!hidden &&
-			!models.has(id)
-		) {
-			models.set(id, { id, name: typeof name === "string" && name.trim() ? name : id });
+		if (typeof id === "string" && category === "opensource" && minimumPlan === "individual-go" && !hidden) {
+			ids.add(id);
 		}
 	}
-	return [...models.values()].sort((a, b) => a.id.localeCompare(b.id));
+	return ids;
 }
 
-async function fetchGoModels(): Promise<GoModel[]> {
-	const response = await fetchClientModels(globalThis.fetch, new URL(MODELS_PATH, providerOrigin()));
-	if (!response.ok) throw new Error(`HTTP ${response.status}`);
-	return extractGoModels(await response.json());
+// Omp merges built-in non-Go commandcode models (compatConfig without commandCodeWire) into ctx.models.list().
+function hasCommandCodeWire(model: { compatConfig?: unknown }): boolean {
+	return Boolean(
+		model.compatConfig &&
+		typeof model.compatConfig === "object" &&
+		"commandCodeWire" in model.compatConfig &&
+		model.compatConfig.commandCodeWire,
+	);
 }
 
 function installFetchAdapter(): void {
@@ -102,9 +84,16 @@ function installFetchAdapter(): void {
 		url: URL,
 	): Promise<Response> => {
 		const request = input instanceof Request ? input : undefined;
+		const callerSignal = init?.signal ?? request?.signal;
+		const clientUrl = new URL(url.href);
+		clientUrl.searchParams.set("view", "client");
+		const timeout = AbortSignal.timeout(MODELS_LOOKUP_TIMEOUT_MS);
 		const [listResult, clientResult] = await Promise.allSettled([
 			fetchImpl(input, init),
-			fetchClientModels(fetchImpl, url, init?.signal ?? request?.signal),
+			fetchImpl(clientUrl.href, {
+				headers: { accept: "application/json" },
+				signal: callerSignal ? AbortSignal.any([callerSignal, timeout]) : timeout,
+			}),
 		]);
 		if (listResult.status === "rejected") {
 			if (clientResult.status === "fulfilled") void clientResult.value.body?.cancel();
@@ -126,7 +115,7 @@ function installFetchAdapter(): void {
 
 		let goIds: Set<string>;
 		try {
-			goIds = new Set(extractGoModels(await clientResult.value.json()).map(m => m.id));
+			goIds = extractGoModelIds(await clientResult.value.json());
 		} catch (error) {
 			// Cancel the unused list body before rethrowing parse/schema errors with endpoint context.
 			void listResponse.body?.cancel();
@@ -199,17 +188,22 @@ function installFetchAdapter(): void {
 }
 
 export default function commandCodeGo(omp: ExtensionAPI): void {
+	// Opt out of Omp's startup-deferral queue so globalThis.fetch is wrapped before
+	// pi-commandcode-provider runs its eager catalog refresh:
+	// https://github.com/can1357/oh-my-pi/blob/b07ddb6ca52430f54152e66b4212a3b8d524171b/packages/coding-agent/src/extensibility/extensions/startup-deferral.ts#L76-L88
+	omp.registerMessageRenderer("commandcode-go.eager", () => undefined);
 	installFetchAdapter();
 
 	omp.registerCommand("commandcode-go-models", {
 		description: "List or select Command Code Go models (optional filter)",
 		handler: async (args, ctx) => {
 			const query = args.trim().toLowerCase();
-			let catalog: GoModel[];
-			try {
-				catalog = await fetchGoModels();
-			} catch (error) {
-				ctx.ui.notify(`Unable to load Command Code Go models: ${String(error)}`, "warning");
+			const catalog = ctx.models
+				.list()
+				.filter(model => model.provider === "commandcode" && hasCommandCodeWire(model))
+				.sort((a, b) => a.id.localeCompare(b.id));
+			if (!catalog.length) {
+				ctx.ui.notify("No Command Code Go models are registered. Try /commandcode-refresh.", "warning");
 				return;
 			}
 
@@ -235,17 +229,7 @@ export default function commandCodeGo(omp: ExtensionAPI): void {
 			const choice = choices.find(item => item.label === selected);
 			if (!choice) return;
 
-			const registered = ctx.models
-				.list()
-				.find(model => model.provider === "commandcode" && model.id === choice.model.id);
-			if (!registered) {
-				ctx.ui.notify(
-					`Model commandcode/${choice.model.id} is not registered. Try /commandcode-refresh.`,
-					"warning",
-				);
-				return;
-			}
-			if (await omp.setModel(registered)) {
+			if (await omp.setModel(choice.model)) {
 				ctx.ui.notify(`Switched to commandcode/${choice.model.id}`, "info");
 			} else {
 				ctx.ui.notify("Command Code credentials are unavailable. Run /login commandcode.", "error");
