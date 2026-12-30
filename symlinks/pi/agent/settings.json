@@ -4,6 +4,7 @@
   "defaultModel": "gpt-6.3-astra",
   "defaultThinkingLevel": "medium",
   "hideThinkingBlock": true,
+  "collapseChangelog": true,
   "quietStartup": true,
   "showHardwareCursor": true,
   "theme": "system",
@@ -56,6 +57,10 @@
     "+codemode"
   ],
   "extensions": [
+    "-extensions/omarchy/extensions/footer.ts",
+    "-extensions/omarchy/extensions/backdrop.ts",
+    "-extensions/omarchy/extensions/web-fetch.ts",
+    "-extensions/omarchy/extensions/web-search.ts",
     "~/.local/share/nvim/lazy/pi/.pi/extensions/import-repro.ts",
     "~/.local/share/nvim/lazy/pi/packages/coding-agent/examples/extensions/bookmark.ts",
     "~/.local/share/nvim/lazy/5aaee9-pi-agent-extensions/pi-model-trace/index.ts"

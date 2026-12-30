@@ -72,7 +72,7 @@ stops without replacing the key. `chezmoi apply` never calls `bw`.
 
 `chezmoi source-path ~/.config/nvim/init.lua` shows the source of a managed
 file. If the source is a `symlink_*.tmpl`, it defines **where the link points**.
-For example, to change shared Pi settings on Unix (except [Omarchy](#omarchy) and [Debian](#debian-headless)),
+For example, to change shared Pi settings on Unix (except [Debian](#debian-headless)),
 edit the [backing JSON](symlinks/pi/agent/settings.json),
 not the [link template](private_dot_pi/private_agent/symlink_settings.json.tmpl).
 Keep the checkout in place: targets link into [symlinks/](symlinks/); chezmoi
@@ -216,31 +216,28 @@ including Omarchy defaults and hardware-specific packages. The [foreign subset](
 contains explicit packages absent from the configured repositories, which can
 include local builds as well as AUR packages.
 
-**Pi:** Keep Omarchy's packaged Pi, theme, header, web tools and link to
-`~/.agents/AGENTS.md`. Use the personal prompt editor and footer. After
-installing Node.js and npm, run from the checkout:
+**Pi:** Keep Omarchy's packaged Pi and link `~/.pi/agent/AGENTS.md` to
+`~/.agents/AGENTS.md`. Deploy the rest of `~/.pi/agent` (except `bin/himalaya`)
+and link `~/.pi/agent/settings.json` to the
+[shared settings](symlinks/pi/agent/settings.json), which uses the terminal
+`system` theme and disables Omarchy's `footer.ts`, `backdrop.ts`,
+`web-fetch.ts`, and `web-search.ts` extensions in favor of the personal ones.
+After installing Node.js and npm, run from the checkout:
 
 ```sh
-pi install npm:pi-vim@0.16.0
 chezmoi apply ~/.pi/agent
 just pi-deps
 ```
 
-Keep `~/.pi/agent/settings.json` local. Add `"-extensions/omarchy/extensions/footer.ts"`
-to its `extensions` array so Omarchy's footer doesn't replace the personal
-one on startup or `/reload`. Use `/footer` to toggle between the personal
-footer and Pi's built-in footer.
-
-For the same Vim cursor shapes and mode colors, copy only
-`showHardwareCursor` and `piVim` from the
-[shared settings](symlinks/pi/agent/settings.json). For optional providers and
-skills, copy the `pi-neuralwatt-provider`, `pi-commandcode-provider`,
-`pi-coralbricks-provider` and `mattpocock/skills` entries into the local `packages`
-array, preserving the version pin and skill filters. Restart Pi and check
-`/gate`: Git checks and Jev auto-approval should both be on. The
+Starting Pi installs missing packages from the shared settings (or run
+`pi list` to verify). Use `/footer` to toggle between the personal footer and
+Pi's built-in footer.
+Restart Pi and check `/gate`: Git checks and Jev auto-approval should both be
+on. The
 [permission gate](private_dot_pi/private_agent/extensions/permission-gate/README.md)
 sends matched commands and SQL to Jev without redaction. Use `/gate jev off`
-for local confirmation until `/reload` or restart. Sandbox is not deployed.
+for local confirmation until `/reload` or restart. Sandbox is deployed with
+`enabled: false`.
 
 ## Debian (headless)
 
@@ -298,7 +295,11 @@ curl -fsSL https://pi.dev/install.sh | sh
 pi install npm:pi-vim@0.16.0
 ```
 
-Keep Pi settings local. Install [Antigravity CLI](https://antigravity.google/)
+Keep Pi settings local (Debian headless skips the Lazy plugin repos that the
+shared settings reference). `chezmoi apply` deploys the rest of `~/.pi/agent`
+except `bin/himalaya`; sandbox defaults to `enabled: false` and needs
+`bubblewrap` and `socat` (or `backend: "justBash"`) before enabling. Install
+[Antigravity CLI](https://antigravity.google/)
 (`agy`) separately if needed. Start `nvim` before tmux or Yazi: the
 [Debian profile](symlinks/nvim/debian/) installs Oh My Tmux and Yazi plugins.
 Sidekick can launch Pi, but lazy.nvim skips the Pi plugin group on Debian.

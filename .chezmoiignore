@@ -167,6 +167,7 @@ Library/
 .qutebrowser/
 .vrapperrc
 wallpapers/{beach-bar.jpg,wall.png,wall2.png,wall3.png}
+.pi/agent/AGENTS.md
 {{ end }}
 
 {{ if $isHeadless }}
@@ -174,6 +175,7 @@ wallpapers/{beach-bar.jpg,wall.png,wall2.png,wall3.png}
 .ssh/
 .gnupg/
 .config/herdr-core/
+.pi/agent/settings.json
 {{ if not (stat (joinPath .chezmoi.sourceDir "symlinks/mise/debian/mise.lock")) }}
 .config/mise/mise.lock
 {{ end }}
@@ -215,26 +217,6 @@ TODO.md
 .config/zaly/
 .jetbrains/
 .local/bin/vscode-tmux-aider
-
-.pi/agent/*
-!.pi/agent/{extensions,keybindings.json,lib,mcp.json,models.json,osc7501-tmux.cjs,package.json,package-lock.json,prompts,skills}
-{{ if $isHeadless }}
-!.pi/agent/AGENTS.md
-{{ end }}
-.pi/agent/skills/*
-!.pi/agent/skills/{librarian,tmux}
-.pi/agent/extensions/*
-!.pi/agent/extensions/{antigravity,custom-footer,permission-gate,prompt-editor}
-{{ if $isHeadless }}
-!.pi/agent/extensions/{webfetch,websearch}
-{{ else }}
-!.pi/agent/extensions/{codebuddy-provider,codex-reset,commandcode}
-{{ end }}
-!.pi/agent/extensions/{answer,answer-grilling,btw,files,handoff,last-message,session-breakdown}.ts
-!.pi/agent/extensions/{goal,prompt-inspect,review,tools}.ts
-!.pi/agent/extensions/{agents-local-md,at-paths,chezmoi,dirty-repo-guard,input-guard}.ts
-!.pi/agent/extensions/{model-shortcuts.json,neuralwatt.json}
-!.pi/agent/extensions/{model-shortcuts,skill-visibility,thinking,tps,user-message}.ts
 {{ end }}
 
 {{ if ne $host "fedora-asahi" }}
