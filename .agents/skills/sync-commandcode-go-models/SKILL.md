@@ -12,7 +12,7 @@ Pin: `0137ace` (repo `patlux/pi-commandcode-provider`). Upstream reviewed throug
 
 ## Why the pin holds
 
-Go has no Provider API access. A Go turn reaches `api.commandcode.ai/provider/v1`, reads the 403 `upgrade_required` body, and falls back to the generate route — `src/transport.ts` decides, `src/core.ts` sends to `/alpha/generate`, and the host's local extension rewrites that URL. Stay on `0137ace` in both hosts: `0.8.0` removed the generate transport and made that 403 terminal. Update model data rather than bumping the pin to pick up new models. Omp uses `omp plugin install 'github:patlux/pi-commandcode-provider#0137ace'`; verify the source pin, not the displayed `0.7.12` version.
+Go has no Provider API access. The host's local `commandcode-go.ts` extension short-circuits `/provider/v1` inference POSTs locally with a synthetic `403 upgrade_required` so no Go turn hits `api.commandcode.ai/provider/v1` over the network — `src/transport.ts` flips to the generate route, `src/core.ts` sends to `/alpha/generate`, and the extension rewrites that URL to `/v1/generate`. Stay on `0137ace` in both hosts: `0.8.0` removed the generate transport and made that 403 terminal. Update model data rather than bumping the pin to pick up new models. Omp uses `omp plugin install 'github:patlux/pi-commandcode-provider#0137ace'`; verify the source pin, not the displayed `0.7.12` version.
 
 Scope is Go-only, so a model outside the Go table gets called out rather than shipped.
 
@@ -20,17 +20,17 @@ Scope is Go-only, so a model outside the Go table gets called out rather than sh
 
 `src/core.ts` stamps every generate request with `x-command-code-version` from `src/commandcode-catalog.ts`, frozen at `1.88.3`. Command Code now refuses Go plan generate requests below `1.96.0`, and that 403 carries `upgrade_required` too — but `src/transport.ts` inspects only the Provider API response, so a generate-side 403 surfaces as the terminal `Command Code API error 403: This version of Command Code is no longer supported`.
 
-Pi's `private_dot_pi/private_agent/extensions/commandcode/cli-version.ts` overrides the header through `before_provider_headers`; Omp's `dot_omp/private_agent/extensions/commandcode-go.ts` overrides it when rewriting the request. Both default to `1.96.2` and accept `COMMANDCODE_CLI_VERSION`. The upstream snapshot version (`1.100.3` at `eed8c30`) is not the required header value. If the fallback returns the version error, update the two `DEFAULT_VERSION` values together and recheck both hosts rather than editing the pinned catalog.
+Pi's `private_dot_pi/private_agent/extensions/commandcode-go.ts` and Omp's `dot_omp/private_agent/extensions/commandcode-go.ts` both override the header when rewriting the request. Both default to `1.96.2` and accept `COMMANDCODE_CLI_VERSION`. The upstream snapshot version (`1.100.3` at `eed8c30`) is not the required header value. If the fallback returns the version error, update the two `DEFAULT_CLI_VERSION` values together and recheck both hosts rather than editing the pinned catalog.
 
 Reproduce the lower-version 403 with `COMMANDCODE_CLI_VERSION=1.88.3` only when diagnosing or changing the gate, not on routine model syncs.
 
 ### The generate endpoint migration
 
-Pi's `private_dot_pi/private_agent/extensions/commandcode/index.ts` installs its URL wrapper before the provider captures `fetch`; Omp's wrapper receives the fallback through its per-request fetch. Both rewrite the Command Code `/alpha/generate` route to `/v1/generate`. The plugin logs the pre-rewrite endpoint, so `/commandcode-status` still shows `/alpha/generate` on a successful HTTP 200 fallback.
+Pi's `private_dot_pi/private_agent/extensions/commandcode-go.ts` installs its URL wrapper before the provider captures `fetch`; Omp's wrapper receives the fallback through its per-request fetch. Both rewrite the Command Code `/alpha/generate` route to `/v1/generate`, short-circuit `/provider/v1` inference POSTs with `403 upgrade_required`, filter `/provider/v1/models` to visible Go models from `?view=client`, and register `/commandcode-go-models`. The plugin logs the pre-rewrite endpoint, so `/commandcode-status` still shows `/alpha/generate` on a successful HTTP 200 fallback.
 
 ## Two catalogs, one of them live
 
-`/provider/v1/models` refreshes every startup and supplies ids, names, context windows and `supported_endpoints`. The pinned `src/commandcode-catalog.ts` snapshot (`command-code@1.88.3`) supplies capabilities; refreshing the live list does not refresh the snapshot. Confirm capability overrides against the upstream snapshot, not the live list.
+`/provider/v1/models` refreshes every startup and supplies ids, names, context windows and `supported_endpoints`; both hosts' local `commandcode-go.ts` extensions intersect it with `?view=client` to keep only visible Go models (`category === "opensource"`, `minimumPlan === "individual-go"`, `!hidden`; fail open if `?view=client` fails). The pinned `src/commandcode-catalog.ts` snapshot (`command-code@1.88.3`) supplies capabilities; refreshing the live list does not refresh the snapshot. Confirm capability overrides against the upstream snapshot, not the live list.
 
 Each host's `agent/commandcode-models.json` (or `$COMMANDCODE_MODELS_CACHE`) holds the last successful discovery. Read it to check registration; edit the host's `modelOverrides` instead. Neither cache reflects the effective overrides.
 
