@@ -54,10 +54,6 @@ const PROMPT_HIDDEN_SKILLS = [
   "source-driven-development",
   // https://github.com/typesafe-ai/skills
   "typesafe-ai",
-  // git:github.com/DietrichGebert/ponytail
-  "ponytail-audit",
-  "ponytail-debt",
-  "ponytail-review",
   // https://github.com/QingYunA/answer-me-with-html
   "answer-me-with-html",
 ];
@@ -84,7 +80,7 @@ export default function (pi: ExtensionAPI) {
     const skills = event.systemPromptOptions.skills ?? [];
     const before = event.systemPrompt;
     // Change visibility in the structured options, not forceSystemPrompt: a
-    // forced snapshot would mask sections added by later handlers (ponytail).
+    // forced snapshot would mask sections added by later handlers.
     event.systemPromptOptions.skills = skills.map((skill) => {
       if (PROMPT_HIDDEN_SKILLS.includes(skill.name))
         return { ...skill, disableModelInvocation: true };

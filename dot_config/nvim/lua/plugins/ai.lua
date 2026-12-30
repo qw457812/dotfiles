@@ -79,12 +79,6 @@ return {
       { "humanlayer/skills", name = "humanlayer-skills", lazy = true, config = function() end },
       { "QingYunA/answer-me-with-html", lazy = true, config = function() end },
       {
-        "DietrichGebert/ponytail",
-        build = "pi update --extension git:github.com/DietrichGebert/ponytail",
-        lazy = true,
-        config = function() end,
-      },
-      {
         "lajarre/pi-vim",
         -- version = "*",
         -- build = "pi update --extension npm:pi-vim",

@@ -45,10 +45,10 @@ function fixture(localFiles = true) {
     contextFiles: [{ path: join(cwd, "AGENTS.md"), content: "Native instructions" }],
     skills: [
       {
-        name: "ponytail-review",
+        name: "github",
         description: "test",
-        filePath: "/test/ponytail-review/SKILL.md",
-        baseDir: "/test/ponytail-review",
+        filePath: "/test/github/SKILL.md",
+        baseDir: "/test/github",
         disableModelInvocation: false,
         sourceInfo: { path: "/test", source: "test", scope: "user", origin: "top-level" },
       } satisfies Skill,
@@ -99,7 +99,7 @@ it.each([true, false])(
     await f.emit("before_agent_start");
     // Repeated dispatch must not duplicate context files.
     await f.emit("before_agent_start");
-    f.options.sections.ponytail = "PONYTAIL MODE ACTIVE";
+    f.options.sections.extra = "EXTRA SECTION";
     const prompt = buildSystemPrompt(f.options);
     expect(f.options.forceSystemPrompt).toBeUndefined();
     expect(f.options.contextFiles).toHaveLength(3);
@@ -108,8 +108,8 @@ it.each([true, false])(
     expect(prompt).toContain("Project local instructions");
     expect(prompt).toContain(f.localPath);
     expect(prompt.match(/<project_context>/g)).toHaveLength(1);
-    expect(prompt).toContain("PONYTAIL MODE ACTIVE");
-    expect(prompt).not.toContain("<name>ponytail-review</name>");
+    expect(prompt).toContain("EXTRA SECTION");
+    expect(prompt).not.toContain("<name>github</name>");
     expect(f.ctx.ui.notify).not.toHaveBeenCalled();
   },
 );

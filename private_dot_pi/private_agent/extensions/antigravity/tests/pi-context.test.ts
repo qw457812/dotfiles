@@ -168,7 +168,6 @@ it("extracts structured Pi sections, codemode description, and AGENTS.local.md o
       addendum: "<addendum>\nExtra prompt\n</addendum>",
       project_context: "<project_context>\nRendered project context\n</project_context>",
       rex: "<rex>\nRex session context\n</rex>",
-      ponytail: "<ponytail>\nPonytail mode\n</ponytail>",
       codemode: "<codemode>\n- mcp__atuin\n</codemode>",
       mcp_servers: "<mcp_servers>\n- foo: needs auth\n</mcp_servers>",
     }),

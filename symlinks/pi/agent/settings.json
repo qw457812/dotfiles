@@ -128,19 +128,6 @@
       "themes": []
     },
     {
-      "source": "git:github.com/DietrichGebert/ponytail",
-      "extensions": [
-        "pi-extension/index.js"
-      ],
-      "skills": [
-        "skills/ponytail-audit",
-        "skills/ponytail-debt",
-        "skills/ponytail-review"
-      ],
-      "prompts": [],
-      "themes": []
-    },
-    {
       "source": "git:github.com/Rahularya01/pi-antigravity",
       "extensions": [
         "-src/features/generate-image.ts",

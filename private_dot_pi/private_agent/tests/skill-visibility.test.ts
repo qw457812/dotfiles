@@ -22,7 +22,7 @@ function fixture() {
   } as unknown as ExtensionAPI);
 
   const originalSkills = [
-    { name: "ponytail-review", disableModelInvocation: false },
+    { name: "github", disableModelInvocation: false },
     { name: "commit", disableModelInvocation: false },
   ].map((skill) => ({
     ...skill,
@@ -75,7 +75,7 @@ function fixture() {
   };
 }
 
-it("hides skills without forcing a prompt that masks later ponytail sections", async () => {
+it("hides skills without forcing a prompt that masks later sections", async () => {
   const f = fixture();
   const result = await f.emit();
   expect(result).toBeUndefined();
@@ -85,24 +85,24 @@ it("hides skills without forcing a prompt that masks later ponytail sections", a
   expect(f.originalSkills[0].disableModelInvocation).toBe(false);
   expect(f.ctx.ui.notify).not.toHaveBeenCalled();
 
-  // Ponytail 5 adds its section after the local visibility handler.
-  f.options.sections.ponytail = "PONYTAIL MODE ACTIVE";
-  expect(f.render()).toContain("PONYTAIL MODE ACTIVE");
-  expect(f.render()).not.toContain("<name>ponytail-review</name>");
+  // Later handlers may add sections after the local visibility handler.
+  f.options.sections.extra = "EXTRA SECTION";
+  expect(f.render()).toContain("EXTRA SECTION");
+  expect(f.render()).not.toContain("<name>github</name>");
   expect(f.render()).toContain("<name>commit</name>");
 });
 
-it("preserves a ponytail section added before the visibility handler", async () => {
+it("preserves a section added before the visibility handler", async () => {
   const f = fixture();
-  f.options.sections.ponytail = "PONYTAIL MODE ACTIVE";
+  f.options.sections.extra = "EXTRA SECTION";
 
   const result = await f.emit();
 
   expect(result).toBeUndefined();
   expect(f.options.forceSystemPrompt).toBeUndefined();
-  expect(f.options.sections.ponytail).toBe("PONYTAIL MODE ACTIVE");
-  expect(f.render()).toContain("PONYTAIL MODE ACTIVE");
-  expect(f.render()).not.toContain("<name>ponytail-review</name>");
+  expect(f.options.sections.extra).toBe("EXTRA SECTION");
+  expect(f.render()).toContain("EXTRA SECTION");
+  expect(f.render()).not.toContain("<name>github</name>");
   expect(f.render()).toContain("<name>commit</name>");
   expect(f.ctx.ui.notify).not.toHaveBeenCalled();
 });
@@ -112,10 +112,10 @@ it("reports when an opaque forced prompt prevents hiding a skill", async () => {
   f.options.forceSystemPrompt = f.render();
   await f.emit();
   expect(f.ctx.ui.notify).toHaveBeenCalledWith(
-    "skill-visibility: failed to hide ponytail-review. Run /skill-visibility diff.",
+    "skill-visibility: failed to hide github. Run /skill-visibility diff.",
     "warning",
   );
-  expect(f.render()).toContain("<name>ponytail-review</name>");
+  expect(f.render()).toContain("<name>github</name>");
 });
 
 it("does not report missing skills when no file reader is selected", async () => {
@@ -141,7 +141,7 @@ it("shows the actual rendered prompt diff from the latest turn", async () => {
   await f.emit();
   await f.diff();
   expect(f.ctx.ui.notify).toHaveBeenLastCalledWith(
-    expect.stringContaining("-    <name>ponytail-review</name>"),
+    expect.stringContaining("-    <name>github</name>"),
     "info",
   );
   expect(f.ctx.ui.notify).toHaveBeenLastCalledWith(

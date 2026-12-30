@@ -131,7 +131,6 @@
   "pi-vision-handoff": { "branch": "main", "commit": "ba18119198f2acc234eba4be96d050494989ca76" },
   "pi-voice": { "branch": "main", "commit": "970ef029495615e31f3217d70bd8e69b69bb72e6" },
   "plenary.nvim": { "branch": "master", "commit": "74b06c6c75e4eeb3108ec01852001636d85a932b" },
-  "ponytail": { "branch": "main", "commit": "c01848810e995f356b91dfcf5d1d24fa8c5dda67" },
   "py-requirements.nvim": { "branch": "main", "commit": "4ada99ffa200fc01258780102dbf3e644c63306c" },
   "refactoring.nvim": { "branch": "master", "commit": "2b0ad21e40f8daa2b52b4c71f327e345b63906c9" },
   "render-markdown.nvim": { "branch": "main", "commit": "980585a14875971b375d7736e1ac35152834fce0" },

@@ -39,7 +39,7 @@ function registerPromptInspect() {
   return { handlers, command };
 }
 
-const prompt = "Base instructions\n<ponytail>\nPONYTAIL MODE ACTIVE\n</ponytail>";
+const prompt = "Base instructions\n<extra>\nEXTRA SECTION\n</extra>";
 
 it("extracts Command Code params.system without confusing config with system instructions", () => {
   const payload = {
@@ -136,8 +136,8 @@ it("does not claim all stages match when payload extraction fails", async () => 
 
 it("preserves section updates and removals without retaining mutable transcript references", () => {
   const initial = { role: "system", content: "base", timestamp: 1 };
-  const update = { role: "system", content: "", sections: { ponytail: prompt }, timestamp: 2 };
-  const removal = { role: "system", content: "", sections: { ponytail: null }, timestamp: 3 };
+  const update = { role: "system", content: "", sections: { extra: prompt }, timestamp: 2 };
+  const removal = { role: "system", content: "", sections: { extra: null }, timestamp: 3 };
   const addition = {
     role: "system",
     content: [{ type: "text", text: "extra rule" }],
@@ -152,8 +152,8 @@ it("preserves section updates and removals without retaining mutable transcript 
     { role: "system", content: "", toolsRemoved: [{ name: "read" }] },
   ]);
   expect(updates).toEqual([update, removal, addition]);
-  update.sections.ponytail = "changed later";
-  expect(updates![0].sections?.ponytail).toBe(prompt);
+  update.sections.extra = "changed later";
+  expect(updates![0].sections?.extra).toBe(prompt);
 });
 
 it("distinguishes a known initial prompt from unknown transcript history", () => {
@@ -197,7 +197,7 @@ function historyFixture(
 it("shows the base diff and separates extracted payload instructions from transcript updates", async () => {
   const messages = [
     { role: "system", content: "base" },
-    { role: "system", content: "", sections: { ponytail: prompt } },
+    { role: "system", content: "", sections: { extra: prompt } },
   ];
   const f = historyFixture(messages);
   f.request({ messages: [{ role: "system", content: "base" }] }, prompt);
@@ -224,7 +224,7 @@ it("shows the base diff and separates extracted payload instructions from transc
 it("labels merged provider instructions neutrally while preserving transcript evidence", async () => {
   const f = historyFixture([
     { role: "system", content: "base" },
-    { role: "system", content: "", sections: { ponytail: prompt } },
+    { role: "system", content: "", sections: { extra: prompt } },
   ]);
   const mergedPrompt = `base\n\n${prompt}`;
   // A flattened provider sends the complete prompt, not only the initial instructions.
@@ -232,7 +232,7 @@ it("labels merged provider instructions neutrally while preserving transcript ev
   const dump = JSON.parse((await f.inspect("payload"))!);
   expect(dump.pi.systemPrompt.payloadSystemInstructions).toBe(mergedPrompt);
   expect(dump.pi.systemPrompt.effective).toBe(mergedPrompt);
-  expect(dump.pi.systemPrompt.transcriptUpdates[0].sections.ponytail).toBe(prompt);
+  expect(dump.pi.systemPrompt.transcriptUpdates[0].sections.extra).toBe(prompt);
   expect(dump.pi.systemPrompt).not.toHaveProperty("payloadInitialInstructions");
   writeFileSync.mockClear();
   const text = await f.inspect("diff");
@@ -280,7 +280,7 @@ it("labels unknown history rather than claiming the payload matches", async () =
 it("does not open a diff when updates exist but the base prompt has not changed", async () => {
   const f = historyFixture([
     { role: "system", content: "base" },
-    { role: "system", content: "", sections: { ponytail: null } },
+    { role: "system", content: "", sections: { extra: null } },
   ]);
   f.request({ system: "base" }, "base");
   expect(await f.inspect("diff")).toBeUndefined();

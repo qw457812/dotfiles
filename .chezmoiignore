@@ -64,7 +64,6 @@ AGENTS.local.md
 .config/neovide/
 .config/opencode/
 .config/pgcli/
-.config/ponytail/
 .config/rex/
 .config/systemd/
 .config/tmux/
@@ -111,7 +110,6 @@ AGENTS.local.md
 .pi/agent/extensions/notify.ts
 .pi/agent/extensions/permission-gate/
 .pi/agent/extensions/pi-vision-handoff.json
-.pi/agent/extensions/ponytail-status.ts
 .pi/agent/extensions/rea.ts
 .pi/agent/extensions/rex.ts
 .pi/agent/extensions/sandbox/
@@ -213,7 +211,6 @@ TODO.md
 .config/.copilot/
 .config/litellm/
 .config/opencode/
-.config/ponytail/
 .config/starship-statusline.toml
 .config/zaly/
 .jetbrains/
