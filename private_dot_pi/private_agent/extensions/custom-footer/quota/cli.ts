@@ -5,12 +5,18 @@ import { createSource, joinParts, type Source } from "./index.js";
 
 const execFileAsync = promisify(execFile);
 
+const WINDOW_ORDER = new Map([
+  ["5h", 0],
+  ["weekly", 1],
+]);
+
 interface AntigravityQuota {
   status?: string;
   command?: {
     data?: {
       groups?: Array<{
         buckets?: Array<{
+          window?: string;
           remaining_fraction?: number;
           reset_time?: string | null;
         }>;
@@ -48,7 +54,13 @@ export function createCliSources(): Record<string, Source> {
 
         return joinParts(
           groups
-            .flatMap((group) => (Array.isArray(group?.buckets) ? group.buckets : []))
+            .flatMap((group) =>
+              (Array.isArray(group?.buckets) ? [...group.buckets] : []).sort(
+                (a, b) =>
+                  (WINDOW_ORDER.get(a?.window ?? "") ?? 2) -
+                  (WINDOW_ORDER.get(b?.window ?? "") ?? 2),
+              ),
+            )
             .map((bucket) => {
               const remaining = bucket?.remaining_fraction;
               if (typeof remaining !== "number" || !(remaining >= 0 && remaining <= 1)) {

@@ -73,6 +73,46 @@ describe("Antigravity quota", () => {
     expect(f.get("antigravity")).toBe("50%");
   });
 
+  it("orders 5h before weekly within each group", async () => {
+    const f = await createQuotaFixture();
+    const stdout = usageJson([
+      {
+        name: "Gemini Models",
+        buckets: [
+          {
+            window: "weekly",
+            remaining_fraction: 0.708,
+            reset_time: new Date(Date.now() + 23.5 * 3600_000 + 60_000).toISOString(),
+          },
+          {
+            window: "5h",
+            remaining_fraction: 0.888,
+            reset_time: new Date(Date.now() + (2 * 60 + 10) * 60_000 + 30_000).toISOString(),
+          },
+        ],
+      },
+      {
+        name: "Claude and GPT models",
+        buckets: [
+          {
+            window: "weekly",
+            remaining_fraction: 0.834,
+            reset_time: new Date(Date.now() + 24 * 3600_000 + 60_000).toISOString(),
+          },
+          {
+            window: "5h",
+            remaining_fraction: 0.726,
+            reset_time: new Date(Date.now() + (4 * 60 + 53) * 60_000 + 30_000).toISOString(),
+          },
+        ],
+      },
+    ]);
+    runCommand.mockResolvedValueOnce({ stdout });
+    f.get("antigravity");
+    await vi.waitFor(() => expect(f.requestRender).toHaveBeenCalled());
+    expect(f.get("antigravity")).toBe("11.2%/2h10m 29.2%/23h30m 27.4%/4h53m 16.6%/1d");
+  });
+
   it("omits group names when several have quota", async () => {
     const f = await createQuotaFixture();
     const stdout = usageJson([
