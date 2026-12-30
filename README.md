@@ -72,7 +72,7 @@ stops without replacing the key. `chezmoi apply` never calls `bw`.
 
 `chezmoi source-path ~/.config/nvim/init.lua` shows the source of a managed
 file. If the source is a `symlink_*.tmpl`, it defines **where the link points**.
-For example, to change shared Pi settings on Unix (except [Debian](#debian-headless)),
+For example, to change shared Pi settings on Unix,
 edit the [backing JSON](symlinks/pi/agent/settings.json),
 not the [link template](private_dot_pi/private_agent/symlink_settings.json.tmpl).
 Keep the checkout in place: targets link into [symlinks/](symlinks/); chezmoi
@@ -292,12 +292,13 @@ Log back in to activate mise in Fish. Install Pi separately from the checkout:
 cd (chezmoi source-path)
 just pi-deps
 curl -fsSL https://pi.dev/install.sh | sh
-pi install npm:pi-vim@0.16.0
 ```
 
-Keep Pi settings local (Debian headless skips the Lazy plugin repos that the
-shared settings reference). `chezmoi apply` deploys the rest of `~/.pi/agent`
-except `bin/himalaya`; sandbox defaults to `enabled: false` and needs
+`chezmoi apply` deploys `~/.pi/agent` (except `bin/himalaya`) and links
+`~/.pi/agent/settings.json` to the [shared settings](symlinks/pi/agent/settings.json).
+Debian headless skips the Lazy plugin repos that some shared entries reference;
+Pi silently skips missing local paths in `packages`, `extensions`, `skills`,
+and `prompts` on startup. Sandbox defaults to `enabled: false` and needs
 `bubblewrap` and `socat` (or `backend: "justBash"`) before enabling. Install
 [Antigravity CLI](https://antigravity.google/)
 (`agy`) separately if needed. Start `nvim` before tmux or Yazi: the

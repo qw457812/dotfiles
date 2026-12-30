@@ -175,7 +175,6 @@ wallpapers/{beach-bar.jpg,wall.png,wall2.png,wall3.png}
 .ssh/
 .gnupg/
 .config/herdr-core/
-.pi/agent/settings.json
 {{ if not (stat (joinPath .chezmoi.sourceDir "symlinks/mise/debian/mise.lock")) }}
 .config/mise/mise.lock
 {{ end }}
