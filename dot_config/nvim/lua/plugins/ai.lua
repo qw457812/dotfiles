@@ -167,17 +167,6 @@ return {
       --   lazy = true,
       --   config = function() end,
       -- },
-      -- alternative:
-      -- - https://github.com/trycua/cua
-      -- - https://github.com/vercel-labs/agent-desktop
-      {
-        "injaneity/pi-computer-use",
-        version = "*",
-        build = "pi update --extension npm:@injaneity/pi-computer-use",
-        lazy = true,
-        config = function() end,
-      },
-      -- { "openclaw/Peekaboo", version = "*", lazy = true, config = function() end },
       {
         "earendil-works/pi-voice",
         build = "pi install git:github.com/qw457812/pi-voice@termux",
