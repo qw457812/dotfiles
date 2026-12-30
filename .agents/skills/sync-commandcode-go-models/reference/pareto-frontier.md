@@ -8,7 +8,7 @@ Done when the script exits 0 with a non-empty frontier and the snapshot below is
 
 The token mix is the 2026-05-09 row of Cursor's [Developer Habits Report](https://cursor.com/insights/developer-habits): 89.9% cache reads, 2.5% cache writes, 7% ordinary input, and 0.6% output. It is close to Synthetic's 90/9/1 shape, but all four token classes are measured directly rather than inferred. Models without a cache-write price fall back to their ordinary input rate. This isolates the token-mix assumption; it is not a Synthetic price quote. JSON output includes AA's `performance_v3` object; the legacy `performance` field is deprecated and returns nulls.
 
-Snapshot 2026-12-29 (AA v5.1; 35 of 70 Go models scored — 20 AA, 15 Go-catalogue fallback), cheapest to strongest. AA v5.1 scores match the previous snapshot's scale, but same-run ordering is still the rule — do not compare numbers across snapshots. DeepSeek V4.1 Flash rates below are Go's published off-peak rates (17h/day); at its weekday peak rates ($0.30/$1.20, cache read $0.006) its mix cost is $0.0373/1M, still below Kimi K3.2 Flash.
+Snapshot 2026-12-30 (AA v5.1; 35 of 70 Go models scored — 20 AA, 15 Go-catalogue fallback), cheapest to strongest. AA v5.1 scores match the previous snapshot's scale, but same-run ordering is still the rule — do not compare numbers across snapshots. DeepSeek V4.1 Flash rates below are Go's published off-peak rates (17h/day); at its weekday peak rates ($0.30/$1.20, cache read $0.006) its mix cost is $0.0373/1M, still below Kimi K3.2 Flash.
 
 Promotional frontier:
 
