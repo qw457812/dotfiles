@@ -123,7 +123,6 @@
   "pi-antigravity": { "branch": "main", "commit": "b0ba8743f75ce616899a6c1dd217c152353b34bf" },
   "pi-commandcode-provider": { "branch": "main", "commit": "0137ace2224c5b310acd2b2e0eaed65b9520415a" },
   "pi-coralbricks-provider": { "branch": "main", "commit": "9dd55ed9537d92fce6ffe0c7599f1436f52c4456" },
-  "pi-invisible-continue": { "branch": "main", "commit": "d8ee17a83cbb17f3c769f34c97f2736f924df836" },
   "pi-neuralwatt-provider": { "branch": "main", "commit": "e588a63f5a3fcc41688974634d66d9f57314719b" },
   "pi-review": { "branch": "main", "commit": "f1de050504936046c0f85b21fec0e0a93ef394eb" },
   "pi-subagent": { "branch": "main", "commit": "4fc1fe5178d1a2b474794a5ee39e7295844e9d3c" },

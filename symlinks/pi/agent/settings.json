@@ -138,7 +138,6 @@
     "npm:@diegopetrucci/pi-fast",
     "git:github.com/monotykamary/pi-neuralwatt-provider",
     "git:github.com/Coral-Bricks-AI/pi-coralbricks-provider",
-    "git:github.com/monotykamary/pi-invisible-continue",
     "git:github.com/monotykamary/pi-vision-handoff",
     "git:github.com/patlux/pi-commandcode-provider@0137ace",
     "git:github.com/qw457812/pi-voice@termux"
