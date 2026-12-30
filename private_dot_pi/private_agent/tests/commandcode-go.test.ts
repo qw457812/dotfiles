@@ -41,7 +41,12 @@ function setup(handler: (request: Request, init?: RequestInit) => Promise<Respon
 function makeCtx(overrides?: {
   hasUI?: boolean;
   select?: (title: string, options: string[]) => Promise<string | undefined>;
-  models?: Array<{ provider: string; id: string; name: string }>;
+  models?: Array<{
+    provider: string;
+    id: string;
+    name: string;
+    cost: { input: number; output: number; cacheRead: number; cacheWrite: number };
+  }>;
 }) {
   const notifications: Array<{ message: string; type?: string }> = [];
   const select = vi.fn(overrides?.select ?? (async () => undefined));
@@ -300,35 +305,37 @@ describe("Command Code Go adapter", () => {
       provider: "commandcode",
       id: "meta/muse-ember-1.1",
       name: "Muse Ember 1.1 (CC)",
+      cost: { input: 0.07, output: 0.35, cacheRead: 0.002, cacheWrite: 0 },
     };
     const ergo = {
       provider: "commandcode",
       id: "amazon/ergo-1.0",
       name: "Ergo 1.0 (CC)",
+      cost: { input: 1, output: 3, cacheRead: 0.03, cacheWrite: 1.25 },
     };
     const otherProvider = {
       provider: "openai",
       id: "gpt-6",
       name: "GPT-6",
+      cost: { input: 0, output: 0, cacheRead: 0, cacheWrite: 0 },
     };
 
-    const headless = makeCtx({ hasUI: false, models: [ember, otherProvider, ergo] });
+    const headless = makeCtx({ hasUI: false, models: [ergo, otherProvider, ember] });
     await command!.handler("", headless.ctx);
     expect(headless.notifications).toEqual([
       {
-        message:
-          "Command Code Go (2/2)\namazon/ergo-1.0 — Ergo 1.0 (CC)\nmeta/muse-ember-1.1 — Muse Ember 1.1 (CC)",
+        message: "Command Code Go (2/2)\nmeta/muse-ember-1.1 $0.0105\namazon/ergo-1.0     $0.1462",
         type: "info",
       },
     ]);
 
     const interactive = makeCtx({
-      models: [ember, otherProvider, ergo],
+      models: [ergo, otherProvider, ember],
       select: async (_title, options) => options[0],
     });
     await command!.handler("ember", interactive.ctx);
     expect(interactive.select).toHaveBeenCalledWith("Command Code Go (1/2)", [
-      "meta/muse-ember-1.1 — Muse Ember 1.1 (CC)",
+      "meta/muse-ember-1.1 $0.0105",
     ]);
     expect(setModel).toHaveBeenCalledWith(ember);
     expect(interactive.notifications.at(-1)).toEqual({

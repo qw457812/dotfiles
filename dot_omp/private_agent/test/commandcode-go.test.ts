@@ -9,12 +9,15 @@ const modelsUrl = `${origin}/provider/v1/models`;
 const clientModelsUrl = `${modelsUrl}?view=client`;
 
 type CommandHandler = (args: string, ctx: ExtensionCommandContext) => Promise<void>;
+type EventHandler = (event: unknown, ctx: ExtensionCommandContext) => void | Promise<void>;
+type MirrorListener = (batch: { changes: Array<{ kind: string; name?: string }> }) => void;
 
 async function withAdapter(
 	run: (harness: {
 		calls: Request[];
 		wrapped: typeof fetch;
 		commands: Map<string, CommandHandler>;
+		events: Map<string, EventHandler>;
 		switched: Array<{ provider: string; id: string }>;
 	}) => Promise<void>,
 	handler: (request: Request, init?: RequestInit) => Promise<Response> = async () => new Response("ok"),
@@ -24,6 +27,7 @@ async function withAdapter(
 	const originalBase = process.env.COMMANDCODE_API_BASE;
 	const calls: Request[] = [];
 	const commands = new Map<string, CommandHandler>();
+	const events = new Map<string, EventHandler>();
 	const switched: Array<{ provider: string; id: string }> = [];
 	globalThis.fetch = Object.assign(
 		async (input: string | URL | Request, init?: RequestInit) => {
@@ -38,6 +42,9 @@ async function withAdapter(
 	try {
 		commandCodeGo({
 			registerMessageRenderer: () => {},
+			on: (name: string, fn: EventHandler) => {
+				events.set(name, fn);
+			},
 			registerCommand: (name: string, options: { handler: CommandHandler }) => {
 				commands.set(name, options.handler);
 			},
@@ -46,7 +53,7 @@ async function withAdapter(
 				return true;
 			},
 		} as unknown as ExtensionAPI);
-		await run({ calls, wrapped: globalThis.fetch, commands, switched });
+		await run({ calls, wrapped: globalThis.fetch, commands, events, switched });
 	} finally {
 		globalThis.fetch = originalFetch;
 		if (originalVersion === undefined) delete process.env.COMMANDCODE_CLI_VERSION;
@@ -59,10 +66,20 @@ async function withAdapter(
 function makeCtx(overrides?: {
 	hasUI?: boolean;
 	select?: (title: string, options: string[]) => Promise<string | undefined>;
-	models?: Array<{ provider: string; id: string; name: string; compatConfig?: Record<string, unknown> | null }>;
+	models?: Array<{
+		provider: string;
+		id: string;
+		name: string;
+		cost: { input: number; output: number; cacheRead: number; cacheWrite: number };
+		compatConfig?: Record<string, unknown> | null;
+	}>;
+	snapshotChanges?: Array<{ kind: string; name?: string }>;
 }) {
 	const notifications: Array<{ message: string; type?: string }> = [];
 	const selections: Array<{ title: string; options: string[] }> = [];
+	let reapplyCalls = 0;
+	let unsubscribed = 0;
+	let mirrorListener: MirrorListener | undefined;
 	const ctx = {
 		hasUI: overrides?.hasUI ?? true,
 		ui: {
@@ -74,11 +91,33 @@ function makeCtx(overrides?: {
 				return overrides?.select?.(title, options);
 			},
 		},
+		modelRegistry: {
+			reapplyModelPolicies: async () => {
+				reapplyCalls += 1;
+			},
+			subscribeMirror: (listener: MirrorListener) => {
+				mirrorListener = listener;
+				return {
+					snapshot: { changes: overrides?.snapshotChanges ?? [] },
+					unsubscribe: () => {
+						unsubscribed += 1;
+						mirrorListener = undefined;
+					},
+				};
+			},
+		},
 		models: {
 			list: () => overrides?.models ?? [],
 		},
 	} as unknown as ExtensionCommandContext;
-	return { ctx, notifications, selections };
+	return {
+		ctx,
+		notifications,
+		selections,
+		getReapplyCalls: () => reapplyCalls,
+		getUnsubscribed: () => unsubscribed,
+		emitMirrorBatch: (changes: Array<{ kind: string; name?: string }>) => mirrorListener?.({ changes }),
+	};
 }
 
 test("migrates the Go fallback without losing its query, body, credentials, or cancellation", async () => {
@@ -257,6 +296,7 @@ test("leaves other origins, methods, paths, and ?view=client alone, wraps only o
 			registerMessageRenderer: (customType: string) => {
 				renderers.push(customType);
 			},
+			on: () => {},
 			registerCommand: (name: string) => {
 				registered.push(name);
 			},
@@ -296,44 +336,51 @@ test("lists and switches local Command Code Go models via /commandcode-go-models
 				provider: "commandcode",
 				id: "meta/muse-ember-1.1",
 				name: "Muse Ember 1.1 (CC)",
+				cost: { input: 0.07, output: 0.35, cacheRead: 0.002, cacheWrite: 0 },
 				compatConfig: { commandCodeWire: "openai-responses" },
 			};
 			const ergo = {
 				provider: "commandcode",
 				id: "amazon/ergo-1.0",
 				name: "Ergo 1.0 (CC)",
+				cost: { input: 1, output: 3, cacheRead: 0.03, cacheWrite: 1.25 },
 				compatConfig: { commandCodeWire: "openai-responses" },
 			};
 			const builtInPro = {
 				provider: "commandcode",
 				id: "claude-opus-5-5",
 				name: "Claude Opus 5.5",
+				cost: { input: 0, output: 0, cacheRead: 0, cacheWrite: 0 },
 				compatConfig: null,
 			};
 			const otherProvider = {
 				provider: "openai",
 				id: "gpt-6",
 				name: "GPT-6",
+				cost: { input: 0, output: 0, cacheRead: 0, cacheWrite: 0 },
 				compatConfig: { commandCodeWire: "openai-responses" },
 			};
 
-			const headless = makeCtx({ hasUI: false, models: [ember, builtInPro, otherProvider, ergo] });
+			const headless = makeCtx({ hasUI: false, models: [ergo, builtInPro, otherProvider, ember] });
 			await handler("", headless.ctx);
 			expect(headless.notifications).toEqual([
 				{
-					message:
-						"Command Code Go (2/2)\namazon/ergo-1.0 — Ergo 1.0 (CC)\nmeta/muse-ember-1.1 — Muse Ember 1.1 (CC)",
+					message: "Command Code Go (2/2)\nmeta/muse-ember-1.1 $0.0105\namazon/ergo-1.0     $0.1462",
 					type: "info",
 				},
 			]);
+			expect(calls).toHaveLength(0);
 
 			const interactive = makeCtx({
-				models: [ember, builtInPro, otherProvider, ergo],
+				models: [ergo, builtInPro, otherProvider, ember],
 				select: async (_title, options) => options[0],
 			});
 			await handler("ember", interactive.ctx);
 			expect(interactive.selections).toEqual([
-				{ title: "Command Code Go (1/2)", options: ["meta/muse-ember-1.1 — Muse Ember 1.1 (CC)"] },
+				{
+					title: "Command Code Go (1/2)",
+					options: ["meta/muse-ember-1.1 $0.0105"],
+				},
 			]);
 			expect(switched).toEqual([ember]);
 			expect(interactive.notifications.at(-1)).toEqual({
@@ -346,4 +393,31 @@ test("lists and switches local Command Code Go models via /commandcode-go-models
 			throw new Error("unexpected network call");
 		},
 	);
+});
+
+test("reapplies model policies whenever commandcode is registered and cleans up on shutdown", async () => {
+	await withAdapter(async ({ events }) => {
+		const sessionStart = events.get("session_start")!;
+		const sessionShutdown = events.get("session_shutdown")!;
+		const first = makeCtx({ snapshotChanges: [{ kind: "register", name: "commandcode" }] });
+		sessionStart({}, first.ctx);
+		expect(first.getReapplyCalls()).toBe(1);
+
+		first.emitMirrorBatch([{ kind: "register", name: "openai" }]);
+		first.emitMirrorBatch([{ kind: "reload" }]);
+		expect(first.getReapplyCalls()).toBe(1);
+
+		first.emitMirrorBatch([{ kind: "register", name: "commandcode" }]);
+		expect(first.getReapplyCalls()).toBe(2);
+
+		const second = makeCtx();
+		sessionStart({}, second.ctx);
+		expect(first.getUnsubscribed()).toBe(1);
+		expect(second.getReapplyCalls()).toBe(0);
+
+		sessionShutdown({}, second.ctx);
+		expect(second.getUnsubscribed()).toBe(1);
+		second.emitMirrorBatch([{ kind: "register", name: "commandcode" }]);
+		expect(second.getReapplyCalls()).toBe(0);
+	});
 });

@@ -17,6 +17,23 @@ const GENERATE_PATH = "/v1/generate";
 const MODELS_PATH = "/provider/v1/models";
 const INFERENCE_PATH = /^\/provider\/v1\/(?:chat\/completions|responses|messages)$/;
 const MODELS_LOOKUP_TIMEOUT_MS = 5_000;
+const TOKEN_MIX = {
+	cacheRead: 0.899,
+	cacheWrite: 0.025,
+	input: 0.07,
+	output: 0.006,
+};
+
+function weightedCost(cost: { input: number; output: number; cacheRead: number; cacheWrite: number }): number {
+	// patlux stores unpriced cacheWrite as 0; match pareto-frontier's input-rate fallback.
+	const cacheWrite = cost.cacheWrite || cost.input;
+	return (
+		TOKEN_MIX.cacheRead * cost.cacheRead +
+		TOKEN_MIX.cacheWrite * cacheWrite +
+		TOKEN_MIX.input * cost.input +
+		TOKEN_MIX.output * cost.output
+	);
+}
 
 function providerOrigin(): string {
 	const base = process.env.COMMANDCODE_API_BASE?.trim();
@@ -194,6 +211,26 @@ export default function commandCodeGo(omp: ExtensionAPI): void {
 	omp.registerMessageRenderer("commandcode-go.eager", () => undefined);
 	installFetchAdapter();
 
+	// Omp skips #applyModelOverrides when registerProvider() updates a materialized snapshot:
+	// https://github.com/can1357/oh-my-pi/blob/b07ddb6ca52430f54152e66b4212a3b8d524171b/packages/coding-agent/src/config/model-registry.ts#L6322-L6340
+	let unsubscribeOverrides: (() => void) | undefined;
+	omp.on("session_start", (_event, ctx) => {
+		unsubscribeOverrides?.();
+		const hasCommandCodeRegistration = (changes: readonly { kind: string; name?: string }[]) =>
+			changes.some(change => change.kind === "register" && change.name === "commandcode");
+		const subscription = ctx.modelRegistry.subscribeMirror(batch => {
+			if (hasCommandCodeRegistration(batch.changes)) void ctx.modelRegistry.reapplyModelPolicies();
+		});
+		unsubscribeOverrides = subscription.unsubscribe;
+		if (hasCommandCodeRegistration(subscription.snapshot.changes)) {
+			void ctx.modelRegistry.reapplyModelPolicies();
+		}
+	});
+	omp.on("session_shutdown", () => {
+		unsubscribeOverrides?.();
+		unsubscribeOverrides = undefined;
+	});
+
 	omp.registerCommand("commandcode-go-models", {
 		description: "List or select Command Code Go models (optional filter)",
 		handler: async (args, ctx) => {
@@ -201,27 +238,34 @@ export default function commandCodeGo(omp: ExtensionAPI): void {
 			const catalog = ctx.models
 				.list()
 				.filter(model => model.provider === "commandcode" && hasCommandCodeWire(model))
-				.sort((a, b) => a.id.localeCompare(b.id));
+				.map(model => ({ model, cost: weightedCost(model.cost) }))
+				.sort((a, b) => a.cost - b.cost || a.model.id.localeCompare(b.model.id));
 			if (!catalog.length) {
 				ctx.ui.notify("No Command Code Go models are registered. Try /commandcode-refresh.", "warning");
 				return;
 			}
 
-			const models = query
-				? catalog.filter(({ id, name }) => id.toLowerCase().includes(query) || name.toLowerCase().includes(query))
+			const entries = query
+				? catalog.filter(
+						({ model }) => model.id.toLowerCase().includes(query) || model.name.toLowerCase().includes(query),
+					)
 				: catalog;
-			if (!models.length) {
+			if (!entries.length) {
 				ctx.ui.notify("No matching Command Code Go models.", "info");
 				return;
 			}
 
-			const title = `Command Code Go (${models.length}/${catalog.length})`;
+			const idWidth = Math.max(...entries.map(({ model }) => model.id.length));
+			const choices = entries.map(({ model, cost }) => ({
+				model,
+				label: `${model.id.padEnd(idWidth)} $${cost.toFixed(4)}`,
+			}));
+			const title = `Command Code Go (${choices.length}/${catalog.length})`;
 			if (!ctx.hasUI) {
-				ctx.ui.notify([title, ...models.map(({ id, name }) => `${id} — ${name}`)].join("\n"), "info");
+				ctx.ui.notify([title, ...choices.map(choice => choice.label)].join("\n"), "info");
 				return;
 			}
 
-			const choices = models.map(model => ({ model, label: `${model.id} — ${model.name}` }));
 			const selected = await ctx.ui.select(
 				title,
 				choices.map(choice => choice.label),

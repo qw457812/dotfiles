@@ -17,6 +17,28 @@ const GENERATE_PATH = "/v1/generate";
 const MODELS_PATH = "/provider/v1/models";
 const INFERENCE_PATH = /^\/provider\/v1\/(?:chat\/completions|responses|messages)$/;
 const MODELS_LOOKUP_TIMEOUT_MS = 5_000;
+const TOKEN_MIX = {
+  cacheRead: 0.899,
+  cacheWrite: 0.025,
+  input: 0.07,
+  output: 0.006,
+};
+
+function weightedCost(cost: {
+  input: number;
+  output: number;
+  cacheRead: number;
+  cacheWrite: number;
+}): number {
+  // patlux stores unpriced cacheWrite as 0; match pareto-frontier's input-rate fallback.
+  const cacheWrite = cost.cacheWrite || cost.input;
+  return (
+    TOKEN_MIX.cacheRead * cost.cacheRead +
+    TOKEN_MIX.cacheWrite * cacheWrite +
+    TOKEN_MIX.input * cost.input +
+    TOKEN_MIX.output * cost.output
+  );
+}
 
 function providerOrigin(): string {
   const base = process.env.COMMANDCODE_API_BASE?.trim();
@@ -200,7 +222,8 @@ export default function commandCodeGo(pi: ExtensionAPI): void {
       const catalog = ctx.modelRegistry
         .getAll()
         .filter((model) => model.provider === "commandcode")
-        .sort((a, b) => a.id.localeCompare(b.id));
+        .map((model) => ({ model, cost: weightedCost(model.cost) }))
+        .sort((a, b) => a.cost - b.cost || a.model.id.localeCompare(b.model.id));
       if (!catalog.length) {
         ctx.ui.notify(
           "No Command Code Go models are registered. Try /commandcode-refresh.",
@@ -209,27 +232,28 @@ export default function commandCodeGo(pi: ExtensionAPI): void {
         return;
       }
 
-      const models = query
+      const entries = query
         ? catalog.filter(
-            ({ id, name }) =>
-              id.toLowerCase().includes(query) || name.toLowerCase().includes(query),
+            ({ model }) =>
+              model.id.toLowerCase().includes(query) || model.name.toLowerCase().includes(query),
           )
         : catalog;
-      if (!models.length) {
+      if (!entries.length) {
         ctx.ui.notify("No matching Command Code Go models.", "info");
         return;
       }
 
-      const title = `Command Code Go (${models.length}/${catalog.length})`;
+      const idWidth = Math.max(...entries.map(({ model }) => model.id.length));
+      const choices = entries.map(({ model, cost }) => ({
+        model,
+        label: `${model.id.padEnd(idWidth)} $${cost.toFixed(4)}`,
+      }));
+      const title = `Command Code Go (${choices.length}/${catalog.length})`;
       if (!ctx.hasUI) {
-        ctx.ui.notify(
-          [title, ...models.map(({ id, name }) => `${id} — ${name}`)].join("\n"),
-          "info",
-        );
+        ctx.ui.notify([title, ...choices.map((choice) => choice.label)].join("\n"), "info");
         return;
       }
 
-      const choices = models.map((model) => ({ model, label: `${model.id} — ${model.name}` }));
       const selected = await ctx.ui.select(
         title,
         choices.map((choice) => choice.label),
