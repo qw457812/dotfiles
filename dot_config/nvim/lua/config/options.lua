@@ -187,6 +187,8 @@ if vim.g.user_is_windows then
     local ok, pwsh = pcall(vim.uv.fs_readlink, vim.env.LOCALAPPDATA .. "\\Microsoft\\WindowsApps\\pwsh.exe")
     if ok and pwsh and vim.fn.executable(pwsh) == 1 then
       vim.o.shell = '"' .. pwsh .. '"'
+      -- lazy.nvim prefers $SHELL; falling back to vim.o.shell would pass the quotes to uv.spawn.
+      vim.env.SHELL = pwsh
     end
   end
 end
