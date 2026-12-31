@@ -1,0 +1,4 @@
+@echo off
+git -C "{{ .chezmoi.sourceDir }}" config filter.pi-settings.clean "jq 'del(.deviceId, .lastChangelogVersion, .extensionChangelogVersions, .radiusIntroShown)'" || exit /b 1
+git -C "{{ .chezmoi.sourceDir }}" config filter.pi-settings.smudge cat || exit /b 1
+git -C "{{ .chezmoi.sourceDir }}" config filter.pi-settings.required true || exit /b 1

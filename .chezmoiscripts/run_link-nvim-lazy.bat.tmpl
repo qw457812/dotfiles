@@ -1,0 +1,11 @@
+{{- $target := stat (joinPath (env "LOCALAPPDATA") "nvim-data/lazy") -}}
+{{- if and (eq .chezmoi.os "windows") $target $target.isDir (not (lstat (joinPath .chezmoi.destDir ".local/share/nvim/lazy"))) -}}
+@echo off
+setlocal
+set "lazy=%LOCALAPPDATA%\nvim-data\lazy"
+set "parent={{ .chezmoi.destDir | replace "/" "\\" }}\.local\share\nvim"
+if not exist "%lazy%\." exit /b 0
+if exist "%parent%\lazy" exit /b 0
+if not exist "%parent%\." mkdir "%parent%" || exit /b 1
+mklink /J "%parent%\lazy" "%lazy%"
+{{ end -}}
