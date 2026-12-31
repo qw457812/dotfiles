@@ -509,6 +509,17 @@ global compiler.
 
 ## Optional services
 
+**SSH over Tailscale on Windows:** Install Tailscale with `just packages` and
+sign in from the system tray. From the checkout in an **elevated PowerShell 7**,
+run `just ssh-setup`. The recipe installs OpenSSH Server if needed,
+scopes the standard SSH firewall rule to the Tailscale interface, and starts
+`sshd` with automatic startup. `chezmoi apply` does not run this recipe.
+
+From another device in the tailnet, connect with `ssh username@100.x.y.z` using
+your Windows username and the displayed Tailscale IP. For access after a reboot
+without signing in to Windows, enable **Run unattended** in Tailscale. If you
+have custom tailnet access rules, allow TCP port 22 to this device.
+
 **Mihomo on macOS and Fedora:** Install `mihomo` (Homebrew) or `clash-meta`
 (DNF), apply the config, then run `just mihomo-setup` from the checkout as
 your normal user. It validates the config and starts the service.

@@ -72,6 +72,11 @@ ansible-setup:
 tailscale-setup:
     @bash scripts/tailscale-setup.sh
 
+# Set up OpenSSH Server for Tailscale from an elevated PowerShell.
+[windows]
+ssh-setup:
+    @pwsh -NoProfile -File scripts/ssh-setup.ps1
+
 # Set up the Mihomo login task from an elevated PowerShell after chezmoi apply.
 [windows]
 mihomo-setup:

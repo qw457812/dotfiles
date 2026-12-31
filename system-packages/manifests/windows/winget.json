@@ -15,6 +15,7 @@
         { "PackageIdentifier": "marlocarlo.psmux" },
         { "PackageIdentifier": "jdx.mise" },
         { "PackageIdentifier": "MetaCubeX.Mihomo" },
+        { "PackageIdentifier": "Tailscale.Tailscale" },
         { "PackageIdentifier": "Bitwarden.Bitwarden" },
         { "PackageIdentifier": "AutoHotkey.AutoHotkey" },
         { "PackageIdentifier": "sharkdp.fd" },

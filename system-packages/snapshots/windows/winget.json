@@ -1,6 +1,6 @@
 {
 	"$schema" : "https://aka.ms/winget-packages.schema.2.0.json",
-	"CreationDate" : "2026-12-12T17:34:59.367-00:00",
+	"CreationDate" : "2027-01-01T00:25:38.362-00:00",
 	"Sources" : 
 	[
 		{
@@ -20,7 +20,7 @@
 				},
 				{
 					"PackageIdentifier" : "Bitwarden.Bitwarden",
-					"Version" : "2026.11.0"
+					"Version" : "2026.11.2"
 				},
 				{
 					"PackageIdentifier" : "BurntSushi.ripgrep.MSVC",
@@ -36,7 +36,7 @@
 				},
 				{
 					"PackageIdentifier" : "JesseDuffield.lazygit",
-					"Version" : "0.67.0"
+					"Version" : "0.68.0"
 				},
 				{
 					"PackageIdentifier" : "MetaCubeX.Mihomo",
@@ -44,11 +44,15 @@
 				},
 				{
 					"PackageIdentifier" : "Microsoft.365Copilot",
-					"Version" : "159.0.4402.55"
+					"Version" : "159.0.4402.78"
 				},
 				{
 					"PackageIdentifier" : "Microsoft.AppInstaller",
 					"Version" : "1.30.319.0"
+				},
+				{
+					"PackageIdentifier" : "Microsoft.CopilotEXE",
+					"Version" : "159.0.4402.78"
 				},
 				{
 					"PackageIdentifier" : "Microsoft.DotNet.Native.Runtime",
@@ -56,11 +60,11 @@
 				},
 				{
 					"PackageIdentifier" : "Microsoft.Edge",
-					"Version" : "159.0.4402.55"
+					"Version" : "159.0.4402.78"
 				},
 				{
 					"PackageIdentifier" : "Microsoft.OneDrive",
-					"Version" : "26.218.1108.0006"
+					"Version" : "26.228.1122.0005"
 				},
 				{
 					"PackageIdentifier" : "Microsoft.Outlook",
@@ -91,6 +95,10 @@
 					"Version" : "14.52.37029.0"
 				},
 				{
+					"PackageIdentifier" : "Microsoft.WSL",
+					"Version" : "3.0.5.0"
+				},
+				{
 					"PackageIdentifier" : "Microsoft.WindowsAppRuntime.1.7",
 					"Version" : "1.7.9"
 				},
@@ -104,15 +112,19 @@
 				},
 				{
 					"PackageIdentifier" : "Microsoft.WindowsTerminal",
-					"Version" : "1.25.3131.0"
+					"Version" : "1.25.3551.0"
 				},
 				{
 					"PackageIdentifier" : "Neovim.Neovim",
-					"Version" : "0.12.7"
+					"Version" : "0.13.0"
 				},
 				{
 					"PackageIdentifier" : "Rime.Weasel",
 					"Version" : "0.17.4.0"
+				},
+				{
+					"PackageIdentifier" : "Tailscale.Tailscale",
+					"Version" : "1.106.6"
 				},
 				{
 					"PackageIdentifier" : "Tencent.WeCom",
