@@ -8,6 +8,8 @@ const PASSTHROUGH = new Set(["nvim", "tmux", "vi-sql"]);
 const VERTICAL_PASSTHROUGH_FALLBACK = new Set(["fzf", "atuin"]);
 // Programs Herdr identifies directly, e.g. `atuin search -i`.
 const VERTICAL_PASSTHROUGH = new Set([...VERTICAL_PASSTHROUGH_FALLBACK, "yazi"]);
+// Remote sessions hide their foreground process from Herdr, so fall back to the alternate screen.
+const ALT_SCREEN_PASSTHROUGH = new Set(["ssh", "slogin", "autossh", "mosh", "mosh-client", "et", "tsh"]);
 
 async function hasProgramInForegroundGroup(pid, programNames) {
   if (!pid) return false;
@@ -58,18 +60,22 @@ export default class PaneNav extends View {
     const pane = panes().find((p) => p.pane === focus.pane);
     const program = info?.program ?? pane?.program;
     const foreground = (info?.report?.app || info?.status || pane?.app) && info?.foreground?.name;
-    const names = (foreground ? [foreground] : [program?.key, program?.name]).map((name) =>
-      String(name ?? "").split(/[\\/]/).pop().toLowerCase().replace(/\.exe$/, ""),
-    );
+    const names = (
+      foreground ? [foreground] : [program?.key, program?.name, info?.foreground?.name]
+    ).map((name) => String(name ?? "").split(/[\\/]/).pop().toLowerCase().replace(/\.exe$/, ""));
+    const altScreen = Boolean(terminal) && pane?.terminal === terminal && pane.scroll === null;
     const vertical = direction === "up" || direction === "down";
     let passthrough = names.some(
-      (name) => PASSTHROUGH.has(name) || (vertical && VERTICAL_PASSTHROUGH.has(name)),
+      (name) =>
+        PASSTHROUGH.has(name) ||
+        (vertical && VERTICAL_PASSTHROUGH.has(name)) ||
+        (altScreen && ALT_SCREEN_PASSTHROUGH.has(name)),
     );
     if (!passthrough && terminal && !terminal.includes("/") && program?.shell) {
       if (window()?.platform === "windows" && !settings().wsl) {
         // Native Windows can report the launching shell even while Neovim is running.
         // Use the focused pane's alternate screen rather than spawning a process per key.
-        passthrough = pane?.terminal === terminal && pane.scroll === null;
+        passthrough = altScreen;
       } else if (vertical) {
         // Shell integrations such as Atuin's Ctrl+r binding can leave Herdr
         // reporting the shell even while the TUI is in the foreground process group.

@@ -559,6 +559,9 @@ return {
             hide_toggle_key = { sidekick_cli_toggle_key, "hide", mode = "nt" },
             down_ctrl_j = not is_narrow and { "<c-j>", "<Down>" } or false, -- this overrides the window navigation
             up_ctrl_k = not is_narrow and { "<c-k>", "<Up>" } or false, -- this overrides the window navigation
+            -- Keep nav_down/nav_up off when down_ctrl_j/up_ctrl_k owns <C-j>/<C-k>.
+            nav_down = is_narrow and nil,
+            nav_up = is_narrow and nil,
             -- down_ctrl_n = { "<c-n>", "<Down>" },
             -- up_ctrl_p = { "<c-p>", "<Up>" },
             -- prompt = { "<a-p>", "prompt" }, -- claude code uses <a-p> for its own functionality
@@ -592,11 +595,6 @@ return {
                 t:send("\n")
               end,
             },
-            -- we already have global mappings for window navigation (plugins.extras.util.mux)
-            nav_down = U.nonnil(vim.g.neovide, false) and nil, -- HACK: fix "'kitty @ kitten neighboring_window.py right' returned 1", same for nav_up and nav_right
-            nav_up = U.nonnil(vim.g.neovide, false) and nil,
-            nav_right = U.nonnil(vim.g.neovide, false) and nil,
-            nav_left = U.nonnil(vim.g.neovide, false) and nil, -- not necessary, but for consistency
             editor_open = {
               "<C-g>",
               function(t)

@@ -279,6 +279,25 @@ return {
     },
   },
 
+  {
+    "folke/sidekick.nvim",
+    optional = true,
+    ---@type sidekick.Config|{}
+    opts = (is_tmux or use_smart_splits) and {
+      cli = {
+        win = {
+          keys = {
+            -- Disable sidekick's nav keys because this extra owns global <C-hjkl> navigation.
+            nav_down = false, -- HACK: fix "'kitty @ kitten neighboring_window.py right' returned 1", same for nav_up and nav_right
+            nav_up = false,
+            nav_right = false,
+            nav_left = false, -- not necessary, but for consistency
+          },
+        },
+      },
+    } or {},
+  },
+
   -- library
   {
     "willothy/wezterm.nvim",
