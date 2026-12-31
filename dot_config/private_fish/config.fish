@@ -349,10 +349,24 @@ if set -q TERMUX_VERSION
     abbr dl 'cd ~/storage/downloads'
     abbr rime 'cd ~/storage/shared/trime'
 
+    # herdr-core on Termux: `curl -fsSL https://releases.herdr.dev/core/install.sh | sh` (upgrade: `hc update`).
+    # Refresh a herdr-core serve started remotely with a stripped env (0.1.23 lacks remote-connect).
+    # Removable once a release with these changes ships to both sides:
+    # https://github.com/herdrdev/herdr-core/blob/d9b3e0d5723bb79cbc462d862b191aeb395afccd/crates/herdr-core/src/machines.rs#L256-L277
+    # https://github.com/herdrdev/herdr-core/blob/d9b3e0d5723bb79cbc462d862b191aeb395afccd/crates/herdr-core/src/platform/unix_login.rs#L93-L96
+    if not set -q SSH_CONNECTION; and not set -q HC_TERMINAL_ID; and not set -q TMUX; and command -q hc
+        for pid in (pgrep -u (id -u) -f '/herdr-core serve$')
+            if test -r /proc/$pid/environ; and not tr '\0' '\n' < /proc/$pid/environ | rg -q '^TERMUX_VERSION='
+                hc server restart --fresh >/dev/null 2>&1
+                break
+            end
+        end
+    end
+
     # ==============================================================================
     # AUTO START TMUX ON TERMUX
     # ==============================================================================
-    if not set -q TMUX
+    if not set -q TMUX; and not set -q SSH_CONNECTION
         tmux attach || tmux
     end
 else if test (uname) != Linux
