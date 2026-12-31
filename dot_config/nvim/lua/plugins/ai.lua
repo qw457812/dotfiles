@@ -765,6 +765,16 @@ return {
                 return false
               end
               -- Numbered Omp sessions share the same launch command; distinguish them by environment.
+              -- Sidekick's macOS ps parser reads the header and doesn't match underscores in env keys.
+              if vim.g.user_is_macos then
+                local name = rawget(proc, "user_omp_name")
+                if not name then
+                  local res = vim.system({ "ps", "eww", "-p", tostring(proc.pid), "-o", "command=" }):wait()
+                  name = (res.stdout or ""):match("%s__SIDEKICK_OMP=(omp%d*)%s") or "omp"
+                  rawset(proc, "user_omp_name", name)
+                end
+                return name == self.name
+              end
               return ((proc.env and proc.env.__SIDEKICK_OMP) or "omp") == self.name
             end,
             url = "https://github.com/can1357/oh-my-pi",
