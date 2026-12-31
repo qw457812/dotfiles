@@ -48,6 +48,20 @@ pi-deps:
         npm ci --prefix "$dir" --omit=dev --ignore-scripts --no-audit --no-fund
     done
 
+# Install runtime dependencies for the deployed Pi agent and local extensions.
+[windows]
+[script("pwsh", "-NoProfile", "-File")]
+pi-deps:
+    $ErrorActionPreference = 'Stop'
+    Set-Location -LiteralPath 'private_dot_pi/private_agent'
+    foreach ($lock in Get-Item -Path 'package-lock.json', 'extensions/*/package-lock.json') {
+        $relative = [IO.Path]::GetRelativePath($PWD.Path, $lock.FullName)
+        $deployedLock = Join-Path "$HOME/.pi/agent" $relative
+        if (-not (Test-Path -LiteralPath $deployedLock -PathType Leaf)) { continue }
+        npm ci --prefix (Split-Path -LiteralPath $deployedLock) --omit=dev --ignore-scripts --no-audit --no-fund
+        if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+    }
+
 # Install Ansible Core in a dedicated Termux virtual environment.
 [android]
 ansible-setup:

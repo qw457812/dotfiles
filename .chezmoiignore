@@ -123,6 +123,7 @@ AGENTS.local.md
 wallpapers/{beach-bar.jpg,wall.png,wall2.png,wall3.png}
 .chezmoiscripts/install-fisher-plugins.sh
 .chezmoiscripts/set-up-age-diff.sh
+.chezmoiscripts/set-up-antigravity-settings-filter.sh
 .chezmoiscripts/set-up-pi-settings-filter.sh
 .chezmoiscripts/sync-trime-config.sh
 {{ else }}

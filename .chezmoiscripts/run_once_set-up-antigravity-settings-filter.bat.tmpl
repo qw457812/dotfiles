@@ -1,0 +1,8 @@
+{{ if eq .chezmoi.os "windows" -}}
+@echo off
+setlocal DisableDelayedExpansion
+set "repo={{ .chezmoi.sourceDir | replace "%" "%%" }}"
+git -C "%repo%" config --local filter.antigravity-settings.clean "jq 'del(.trustedWorkspaces)'" || exit /b 1
+git -C "%repo%" config --local filter.antigravity-settings.smudge cat || exit /b 1
+git -C "%repo%" config --local filter.antigravity-settings.required true || exit /b 1
+{{ end -}}

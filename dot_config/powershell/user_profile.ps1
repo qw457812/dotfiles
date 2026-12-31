@@ -58,6 +58,7 @@ if ((Test-Path $sevenZip) -and ($env:Path -split ';' -notcontains $sevenZip)) {
 }
 
 Set-Alias -Name v -Value nvim
+Set-Alias -Name j -Value just
 Set-Alias -Name g -Value git
 Set-Alias -Name gg -Value lazygit
 Set-Alias -Name cz -Value chezmoi

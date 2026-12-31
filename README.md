@@ -478,6 +478,18 @@ on Windows with the `x86_64-pc-windows-gnu` host so it can link with Scoop's
 MinGW `gcc` rather than Visual Studio. Check the host with
 `mise exec -- rustc -Vv | Select-String host`.
 
+### Pi
+
+After installing Node.js and npm, run from the checkout:
+
+```powershell
+chezmoi apply "$HOME/.pi/agent"
+just pi-deps
+```
+
+Rerun `just pi-deps` after applying changes to the extension lockfiles.
+It installs dependencies from the deployed lockfiles without running lifecycle scripts.
+
 ### Neovim
 
 Neovim looks in `%LOCALAPPDATA%\nvim`, but chezmoi writes to `$HOME\.config\nvim`.
