@@ -9,7 +9,7 @@ const VERTICAL_PASSTHROUGH_FALLBACK = new Set(["fzf", "atuin"]);
 // Programs Herdr identifies directly, e.g. `atuin search -i`.
 const VERTICAL_PASSTHROUGH = new Set([...VERTICAL_PASSTHROUGH_FALLBACK, "yazi"]);
 // Remote sessions hide their foreground process from Herdr, so fall back to the alternate screen.
-const ALT_SCREEN_PASSTHROUGH = new Set(["ssh", "slogin", "autossh", "mosh", "mosh-client", "et", "tsh"]);
+const ALT_SCREEN_PASSTHROUGH = new Set(["ssh", "mosh", "mosh-client"]);
 
 async function hasProgramInForegroundGroup(pid, programNames) {
   if (!pid) return false;

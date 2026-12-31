@@ -27,3 +27,5 @@ power:
   sleepPrevention: display
 theme:
   dark: dark-tokyo-night
+dev:
+  autoqaConsent: denied
