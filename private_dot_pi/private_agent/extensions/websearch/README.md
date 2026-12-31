@@ -1,6 +1,6 @@
 # Pi WebSearch
 
-Search the web from Pi with Exa, Firecrawl, Parallel, Perplexity, Tavily, or TinyFish. Mirrors [OpenCode websearch at `d348fa4018`](https://github.com/anomalyco/opencode/tree/d348fa4018cd78c29aeb2e8958276c5e0a3fa0f7) (`dev`, 2026-12-25).
+Search the web from Pi with Exa, Firecrawl, Parallel, Perplexity, Tavily, or TinyFish. Mirrors [OpenCode websearch at `42619c8d02`](https://github.com/anomalyco/opencode/tree/42619c8d02dfe0f18d72fccc4fed97157943f76b) (`dev`, 2026-12-30).
 
 ## Usage
 
@@ -52,6 +52,8 @@ text(hits.map(({ url, title }) => ({ url, title })));
 From the chezmoi root, run `cd private_dot_pi/private_agent && npm exec -- vitest --run tests/websearch.test.ts`.
 
 ## Drift Notes
+
+- `42619c8d02`: no upstream changes to `websearch`, its providers, shared HTTP body helper, schema, tests, or docs. Location routing in `PluginHost` (`d5ff58d5cd`), tool metadata re-encoding (`99ba3b9f95`), and unrelated Claude Agent runtime fixes (none touching `websearch.ts`) are out of scope. Unmerged `manual-claude-search` is a direction signal only (Claude Agent is omitted).
 
 - `d348fa4018`: ported Perplexity (`1f29ebaedc`) as a key-gated REST provider (`PERPLEXITY_API_KEY`), with `isAvailable` filtering in random routing and golden checks covering headers, mapping, missing-key failure, HTTP 429 cancellation, schema validation, and unavailable restored affinity. Configuration error messages for `ProviderRequiredError`/`DisabledError` (`5a2b95b2f1`) remain upstream-only because Pi has no integration-picker or disabled mode. Claude Agent changes (`0d554fb455`, `41cf27661a`, `2da8802ae8`) and docs (`195848e957`, `fff3221dcd`, `7abb5d2c44`, `97fe1c3953`) are out of scope. Unmerged `stable-websearch-description`, `websearch-request-errors`, and `ws-fallback-cooldown` are direction signals.
 

@@ -113,6 +113,7 @@ openssh
 openssl
 oxfmt
 oxlint
+pandoc
 pass
 patch
 pcre

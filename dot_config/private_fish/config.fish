@@ -366,7 +366,7 @@ if set -q TERMUX_VERSION
     # ==============================================================================
     # AUTO START TMUX ON TERMUX
     # ==============================================================================
-    if not set -q TMUX; and not set -q SSH_CONNECTION
+    if not set -q TMUX; and not set -q SSH_CONNECTION; and not set -q HC_TERMINAL_ID
         tmux attach || tmux
     end
 else if test (uname) != Linux

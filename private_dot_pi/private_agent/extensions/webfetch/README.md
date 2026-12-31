@@ -1,6 +1,6 @@
 # Pi WebFetch
 
-Fetch HTTP(S) content as Markdown, plain text, or HTML in Pi. Mirrors [OpenCode webfetch at `d348fa4018`](https://github.com/anomalyco/opencode/tree/d348fa4018cd78c29aeb2e8958276c5e0a3fa0f7) (`dev`, 2026-12-25). The standalone tool and renderer were removed upstream in `ee240a06fb`; this mirror retains them and pins [`html-markdown.ts`](html-markdown.ts) to `ee240a06fb^` (`8e905cd584`).
+Fetch HTTP(S) content as Markdown, plain text, or HTML in Pi. Mirrors [OpenCode webfetch at `42619c8d02`](https://github.com/anomalyco/opencode/tree/42619c8d02dfe0f18d72fccc4fed97157943f76b) (`dev`, 2026-12-30). The standalone tool and renderer were removed upstream in `ee240a06fb`; this mirror retains them and pins [`html-markdown.ts`](html-markdown.ts) to `ee240a06fb^` (`8e905cd584`).
 
 ## Usage
 
@@ -40,6 +40,8 @@ The HTTP response body is capped at 5 MiB while streaming. Separately, Markdown 
 From the chezmoi root, run `npm --prefix private_dot_pi/private_agent/extensions/webfetch test`. Keep [`html-markdown.ts`](html-markdown.ts) byte-identical to `ee240a06fb^` (`8e905cd584`), the last upstream commit containing the renderer; it is exempt from formatting.
 
 ## Drift Notes
+
+- `42619c8d02`: no relevant upstream changes to `webfetch` or [`html-markdown.ts`](html-markdown.ts) (verified byte-identical to `ee240a06fb^`). Code Mode's `fetch` description gating when `webfetch` is denied (`8aca4939fa`) is availability plumbing only, since Pi has no `webfetch` permission policy and retains standalone `webfetch`. `codemode/fetch.ts` changes for `file()` body streaming (`957d30acf1`, extracting `dropsBody` with no change to GET redirects) and `opencode://` permission and guards (`fda77de18c`, `596e727164`, `f1659b3e4e`) are out of scope.
 
 - `d348fa4018`: ported the Markdown prose escaping fix (`8e905cd584`) by syncing [`html-markdown.ts`](html-markdown.ts) byte-identically to `ee240a06fb^` and adding its golden check. Upstream removed the standalone `webfetch` tool and renderer (`21fca10890`, reverted in `a426a4e1bd`, removed again in `ee240a06fb`); Pi retains them because its sandbox has no global `fetch()`. Internal export cleanup (`bd3006ee13`) and `codemode/fetch.ts` changes (`fafe77b58f`, `cd01985d40`, `c75f361db7`, `ecdcd33a71`) are out of scope. Unmerged `codemode-webfetch` is a direction signal.
 

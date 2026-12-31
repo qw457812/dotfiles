@@ -9,7 +9,7 @@
   "dockerfile-language-server": "0.15.0",
   "eslint-lsp": "4.10.0",
   "fish-lsp": "1.1.5",
-  "hadolint": "v2.17.0",
+  "hadolint": "v2.19.0",
   "java-debug-adapter": "0.59.0",
   "java-test": "0.47.0",
   "jdtls": "v1.63.0",
@@ -30,6 +30,6 @@
   "tree-sitter-cli": "v0.27.3",
   "vscode-spring-boot-tools": "2.2.0",
   "vtsls": "0.3.0",
-  "vue-language-server": "3.4.4",
+  "vue-language-server": "3.4.5",
   "yaml-language-server": "2.0.0"
 }

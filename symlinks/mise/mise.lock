@@ -42,7 +42,7 @@ checksum = "sha256:b5d6bc2e13caf14e57c89661e89efd073ff16165b41bfe43882616410609c
 url = "https://github.com/oven-sh/bun/releases/download/bun-v1.4.5/bun-darwin-aarch64.zip"
 
 [[tools."github:can1357/oh-my-pi"]]
-version = "19.8.15"
+version = "19.9.1"
 backend = "github:can1357/oh-my-pi"
 specifiers = ["latest"]
 
@@ -50,9 +50,9 @@ specifiers = ["latest"]
 asset_pattern = "omp-linux-arm64"
 
 [tools."github:can1357/oh-my-pi"."platforms.android-arm64"]
-checksum = "sha256:e5138fbdd53e5c2a2111fe041ee80d3ab764aa31f79322c5c3f5caf97c2cc933"
-url = "https://github.com/can1357/oh-my-pi/releases/download/v19.8.15/omp-linux-arm64"
-url_api = "https://api.github.com/repos/can1357/oh-my-pi/releases/assets/953179570"
+checksum = "sha256:6ad67c90cc729bf432d5d9242c2d217c026f56b1929c85dedddc5e66221ebb86"
+url = "https://github.com/can1357/oh-my-pi/releases/download/v19.9.1/omp-linux-arm64"
+url_api = "https://api.github.com/repos/can1357/oh-my-pi/releases/assets/974257095"
 
 [[tools."github:pre-commit/pre-commit"]]
 version = "4.7.0"
