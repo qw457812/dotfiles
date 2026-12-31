@@ -2,6 +2,7 @@ adwaita-cursors
 aether
 alsa-utils
 amd-ucode
+antigravity-cli
 asdcontrol
 atuin
 avahi
