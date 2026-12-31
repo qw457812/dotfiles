@@ -63,6 +63,7 @@
     "-extensions/omarchy/extensions/web-search.ts",
     "~/.local/share/nvim/lazy/pi/.pi/extensions/import-repro.ts",
     "~/.local/share/nvim/lazy/pi/packages/coding-agent/examples/extensions/bookmark.ts",
+    "~/.local/share/nvim/lazy/ogulcancelik-pi-extensions/packages/pi-tool-groups/index.ts",
     "~/.local/share/nvim/lazy/5aaee9-pi-agent-extensions/pi-model-trace/index.ts"
   ],
   "skills": [

@@ -14,6 +14,7 @@ return {
   -- https://github.com/rytswd/pi-agent-extensions
   -- https://github.com/audibleblink/pi-harness
   -- https://github.com/HerbertGao/pi-extensions
+  -- https://github.com/IgorWarzocha/howaboua-agent-stuff
   --
   -- https://github.com/QwenLM/Qwen-MM-Plugins
   -- https://github.com/cathrynlavery/diagram-design
@@ -135,6 +136,7 @@ return {
         lazy = true,
         config = function() end,
       },
+      { "ogulcancelik/pi-extensions", name = "ogulcancelik-pi-extensions", lazy = true, config = function() end },
       { "5aaee9/pi-agent-extensions", name = "5aaee9-pi-agent-extensions", lazy = true, config = function() end },
       -- {
       --   "99percentpeople/pi-extensions",
@@ -151,7 +153,6 @@ return {
         config = function() end,
       },
       { "dannote/dot-pi", pin = true, name = "dannote-dot-pi", lazy = true, config = function() end },
-      { "IgorWarzocha/howaboua-agent-stuff", lazy = true, config = function() end },
       {
         "vercel-labs/just-bash",
         pin = true,
