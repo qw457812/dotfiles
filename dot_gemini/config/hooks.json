@@ -21,5 +21,40 @@
         ]
       }
     ]
+  },
+  "atuin": {
+    "SessionStart": [
+      {
+        "type": "command",
+        "command": "atuin hook antigravity",
+        "timeout": 5
+      }
+    ],
+    "PreInvocation": [
+      {
+        "type": "command",
+        "command": "atuin hook antigravity",
+        "timeout": 5
+      }
+    ],
+    "PostToolUse": [
+      {
+        "matcher": "*",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "atuin hook antigravity",
+            "timeout": 5
+          }
+        ]
+      }
+    ],
+    "Stop": [
+      {
+        "type": "command",
+        "command": "atuin hook antigravity",
+        "timeout": 5
+      }
+    ]
   }
 }
