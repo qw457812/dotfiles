@@ -392,6 +392,7 @@ return {
       }
       preset.header = U.is_narrow() and ("NVIM v%s"):format(tostring(vim.version())) or headers[math.random(#headers)]
 
+      dashboard.autokeys = "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ" -- give 1–9 to require("util.sidekick.dashboard").sessions
       dashboard.sections = {
         {}, -- top padding for header
         -- function() -- header
@@ -414,6 +415,7 @@ return {
         --   } --[[@as snacks.dashboard.Item]]
         -- end,
         { section = "header" },
+        require("util.sidekick.dashboard").sessions,
         { section = "keys", padding = 1 },
         {
           icon = " ", --  
