@@ -86,6 +86,7 @@ wallpapers/{beach-bar.jpg,wall.png,wall2.png,wall3.png}
 .chezmoiscripts/sync-trime-config.sh
 {{ else }}
 .pi/agent/bin/package.json
+.chezmoiscripts/link-nvim-config.bat
 .chezmoiscripts/link-nvim-lazy.bat
 .chezmoiscripts/set-up-pi-settings-filter.bat
 AppData/

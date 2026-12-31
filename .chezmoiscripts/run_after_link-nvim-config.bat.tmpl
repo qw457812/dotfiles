@@ -1,0 +1,9 @@
+{{- if and (eq .chezmoi.os "windows") (env "LOCALAPPDATA") (not (lstat (joinPath (env "LOCALAPPDATA") "nvim"))) -}}
+@echo off
+setlocal
+set "config={{ .chezmoi.destDir | replace "/" "\\" }}\.config\nvim"
+set "link=%LOCALAPPDATA%\nvim"
+if not exist "%config%\." exit /b 0
+if exist "%link%" exit /b 0
+mklink /J "%link%" "%config%"
+{{ end -}}

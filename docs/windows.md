@@ -61,8 +61,10 @@ Check with `mise exec -- rustc -Vv | Select-String host`.
 
 ## Pi
 
-Chezmoi deploys selected Pi extensions but leaves `~/.pi/agent/settings.json`
-local on Windows. After installing Node.js and npm, run from the checkout:
+Chezmoi deploys the shared Pi config, including a symlink from
+`~/.pi/agent/settings.json` to the [repository copy](../symlinks/pi/agent/settings.json).
+Changes made in Pi's `/settings` appear in the dotfiles Git diff. After
+installing Node.js and npm, run from the checkout:
 
 ```powershell
 chezmoi apply "$HOME/.pi/agent"
@@ -71,13 +73,14 @@ just pi-deps
 
 ## Neovim
 
-Neovim looks in `%LOCALAPPDATA%\nvim`, but chezmoi writes to `$HOME\.config\nvim`.
-Move any existing `%LOCALAPPDATA%\nvim` aside, then create a junction
-rather than changing `XDG_CONFIG_HOME` globally:
+After deploying `$HOME\.config\nvim`, `chezmoi apply` creates a junction
+from `%LOCALAPPDATA%\nvim` to it. If you already have a separate config at
+`%LOCALAPPDATA%\nvim`, move it aside before applying; the script never
+replaces an existing path.
 
-```powershell
-New-Item -ItemType Junction -Path "$env:LOCALAPPDATA\nvim" -Target "$HOME\.config\nvim"
-```
+Once Neovim has installed its plugins, the next `chezmoi apply` also links
+`$HOME\.local\share\nvim\lazy` to `%LOCALAPPDATA%\nvim-data\lazy` so shared
+Pi settings can use the same plugin paths on Windows and Unix.
 
 Use `:MasonLockRestore` to restore the [Windows lockfile](../symlinks/nvim/windows/mason-lock.json)
 and `:MasonLock` to record changes. For `:TSUpdate`, [Neovim](../dot_config/nvim/lua/config/options.lua)
