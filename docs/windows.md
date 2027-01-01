@@ -1,9 +1,8 @@
 # Native Windows
 
-Windows gets the shared dotfiles by default. The [Windows exclusions](../.chezmoiignore)
-skip Unix setup scripts and parts of the Pi and desktop configs. Run
-`chezmoi managed` after initialization to see the exact targets. For the
-Linux side of WSL, use the [Arch Linux guide](wsl.md).
+Windows gets the shared dotfiles by default, with [exclusions](../.chezmoiignore)
+for Unix scripts and parts of the Pi and desktop configs. For WSL, see
+[Arch Linux](wsl.md).
 
 ## Packages
 
@@ -16,10 +15,8 @@ winget install --id Microsoft.PowerShell -e
 ```
 
 Open a new **non-elevated PowerShell 7** session and install [Scoop](https://scoop.sh/).
-Leave `sourceDir` unset to use the default checkout at
-`$HOME\.local\share\chezmoi`. Review the [WinGet](../system-packages/manifests/windows/winget.json)
-and [Scoop](../system-packages/manifests/windows/scoop.json) manifests before
-running `just packages`.
+Keep `sourceDir` unset for the default checkout at `$HOME\.local\share\chezmoi`.
+Review the [WinGet and Scoop manifests](../system-packages/manifests/windows/).
 
 ```powershell
 chezmoi init https://github.com/qw457812/dotfiles.git
@@ -28,66 +25,39 @@ Set-Location (chezmoi source-path)
 just packages
 ```
 
-`just packages` checks both live inventories, installs missing WinGet packages,
-then adds missing Scoop buckets and installs missing apps. It matches Scoop
-buckets and apps by name and leaves existing sources unchanged. Afterward it
-writes both inventories to `system-packages/snapshots/windows/`. Run
-`just packages-snapshot` to update the snapshots without installing anything.
-
 ## Apply the dotfiles
 
-Enable **Developer Mode** in Windows Settings or use an elevated shell when
-applying: chezmoi creates file symlinks for Neovim, mise and Atuin.
-Reopen PowerShell so `delta` is on PATH, then
-[review the changes](../README.md#preview-and-apply).
-
-Windows does **not** skip Mihomo when the [age identity](secrets.md) is
-missing. Without it, exclude encrypted files from both commands:
+Enable Developer Mode or use an elevated shell for the Neovim, mise and
+Atuin symlinks. Reopen PowerShell for `delta`. Without the [age key](secrets.md),
+exclude encrypted files explicitly:
 
 ```powershell
 chezmoi diff --exclude=encrypted
 chezmoi apply --exclude=encrypted
 ```
 
-With the key in place, omit `--exclude=encrypted` to include Mihomo. A
-one-time script configures the checkout's Git diff driver for `.age` files;
-viewing plaintext diffs still requires the key.
+Omit `--exclude=encrypted` to include Mihomo once the key is in place.
 
 ## Keyboard shortcuts
 
-Applying creates Startup shortcuts for the [AutoHotkey v2 launcher](../AppData/Roaming/kanata/launcher.ahk)
-and the Scoop version of Kanata. It removes the Kanata shortcut when its
-Scoop shortcut is gone. If you installed Kanata after applying, run
-`chezmoi apply "$HOME/.chezmoiscripts/set-up-kanata-launcher.bat"` to update it.
-
-Sign out and back in to start both. Hold Right Alt and press Space for
-Bitwarden, J for Glide, K for Herdr or L for Windows Terminal. Each shortcut
-focuses the app if open or launches it if installed.
+Sign out and back in to start [Kanata and AutoHotkey v2](../AppData/Roaming/kanata/)
+for Bitwarden, Glide, Herdr and Windows Terminal.
+If you installed Kanata after applying, refresh its Startup shortcut with
+`chezmoi apply "$HOME/.chezmoiscripts/set-up-kanata-launcher.bat"`.
 
 ## PowerShell and toolchains
 
 Chezmoi manages [a profile fragment](../dot_config/powershell/user_profile.ps1),
-not `$PROFILE`. In **PowerShell 7** (`pwsh`), open your profile without
-replacing any existing settings:
-
-```powershell
-if (-not (Test-Path $PROFILE)) {
-    New-Item -ItemType File -Path $PROFILE -Force | Out-Null
-}
-notepad.exe $PROFILE
-```
-
-Append this line once, including the leading dot and space:
+not `$PROFILE`. In PowerShell 7, create `$PROFILE` if needed and append this
+line once, including the leading dot and space:
 
 ```powershell
 . "$HOME\.config\powershell\user_profile.ps1"
 ```
 
-Reopen `pwsh` and run `mise install`. The [mise config and lockfile](../symlinks/mise/)
-select the same Node and Python releases as macOS and Fedora. Rust is enabled
-on Windows with the `x86_64-pc-windows-gnu` host so it can link with Scoop's
-MinGW `gcc` rather than Visual Studio. Check the host with
-`mise exec -- rustc -Vv | Select-String host`.
+Reopen `pwsh` and run `mise install` for Node.js, Python and Rust. The
+[shared config](../symlinks/mise/) selects `x86_64-pc-windows-gnu` for Scoop's MinGW `gcc`.
+Check with `mise exec -- rustc -Vv | Select-String host`.
 
 ## Pi
 
@@ -99,25 +69,19 @@ chezmoi apply "$HOME/.pi/agent"
 just pi-deps
 ```
 
-Rerun `just pi-deps` after applying changes to the extension lockfiles.
-It installs dependencies from the deployed lockfiles without running lifecycle scripts.
-
 ## Neovim
 
 Neovim looks in `%LOCALAPPDATA%\nvim`, but chezmoi writes to `$HOME\.config\nvim`.
-After applying, create a junction rather than setting `XDG_CONFIG_HOME` for
-all applications. If the junction path already holds your config, move it
-aside first:
+Move any existing `%LOCALAPPDATA%\nvim` aside, then create a junction
+rather than changing `XDG_CONFIG_HOME` globally:
 
 ```powershell
 New-Item -ItemType Junction -Path "$env:LOCALAPPDATA\nvim" -Target "$HOME\.config\nvim"
 ```
 
-Use `:MasonLockRestore` for the packages in the [Windows lockfile](../symlinks/nvim/windows/mason-lock.json)
-and `:MasonLock` to record changes. For `:TSUpdate`, Mason supplies the
-Tree-sitter CLI; Scoop supplies the compiler. The [Neovim options](../dot_config/nvim/lua/config/options.lua)
-point `CC_x86_64_pc_windows_msvc` at `gcc` for that CLI without changing the
-global compiler.
+Use `:MasonLockRestore` to restore the [Windows lockfile](../symlinks/nvim/windows/mason-lock.json)
+and `:MasonLock` to record changes. For `:TSUpdate`, [Neovim](../dot_config/nvim/lua/config/options.lua)
+points `CC_x86_64_pc_windows_msvc` at Scoop's `gcc` for Mason's Tree-sitter CLI.
 
 ## Optional services
 

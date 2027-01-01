@@ -12,34 +12,28 @@ cd "$(chezmoi source-path)"
 just packages
 ```
 
-The package list installs Node.js LTS and npm. For Android clipboard access
-with the F-Droid build, also install the [Termux:API app](https://f-droid.org/packages/com.termux.api/);
-the `termux-api` package supplies only the shell commands.
+The package list includes Node.js LTS and npm. For clipboard access on
+F-Droid, install the [Termux:API app](https://f-droid.org/packages/com.termux.api/)
+alongside the `termux-api` package.
 
-[Preview the dotfiles](../README.md#preview-and-apply) before applying them.
-A full apply can write to Android storage, so check [Trime](#trime) first.
-Without the [Mihomo age key](secrets.md), select individual targets as below
-or add `--exclude=encrypted` to both `chezmoi diff` and `chezmoi apply`.
+If you use [Trime](#trime), set it up before a [full apply](../README.md#preview-and-apply).
+The individual targets below don't need the Mihomo key.
 
 ## Trime
 
-For Trime 3.3.8+, select **Profile → Storage → Data storage mode → Sync from
-external storage** and choose `/storage/emulated/0/trime`. Give Termux storage
-access with `termux-setup-storage` if needed. Install `rsync` separately with
-`pkg install rsync` before the first sync.
+In Trime 3.3.8+, choose **Profile → Storage → Data storage mode → Sync from
+external storage** and select `/storage/emulated/0/trime`. Run
+`termux-setup-storage` if needed and install `rsync` with `pkg install rsync`.
 
-The [sync script](../.chezmoiscripts/run_onchange_after_sync-trime-config.sh.tmpl)
-copies `~/.config/trime` to that folder. **Back up any local changes first:**
-it uses `rsync --delete`, so files absent from the source can be removed.
-The script excludes runtime data such as `build/`, `sync/` and `*.userdb/`.
+The [script](../.chezmoiscripts/run_onchange_after_sync-trime-config.sh.tmpl)
+mirrors `~/.config/trime` with `rsync --delete`. Back up local edits first.
 
 ```sh
 chezmoi apply ~/.config/trime ~/.chezmoiscripts/sync-trime-config.sh
 ```
 
-The script exits silently if either directory or `rsync` is missing.
-Because it runs on change, a second apply may not retry a skipped sync.
-After fixing the prerequisites, rerun the rendered script directly:
+The script silently skips sync if either directory or `rsync` is missing.
+It runs only on changes, so after fixing the prerequisites, retry with:
 
 ```sh
 chezmoi cat ~/.chezmoiscripts/sync-trime-config.sh | sh
@@ -47,17 +41,13 @@ chezmoi cat ~/.chezmoiscripts/sync-trime-config.sh | sh
 
 ## Pi
 
-Install the CLI separately. From the checkout, apply the agent config
-**before** running `just pi-deps`: it reads the deployed lockfiles, not the
-ones in the checkout.
+Install the CLI, then deploy the lockfiles before installing dependencies:
 
 ```sh
 npm install -g --ignore-scripts @earendil-works/pi-coding-agent
 chezmoi apply ~/.pi/agent
 just pi-deps
 ```
-
-Rerun `just pi-deps` after applying dependency changes.
 
 ## Oh My Pi (ARM64)
 
@@ -71,8 +61,7 @@ omp --version
 ```
 
 Update with `mise upgrade "github:can1357/oh-my-pi"`, not `omp update`.
-To test the [Omp extensions](../dot_omp/private_agent/) from the checkout with
-Termux's Bun, install dependencies for both runtimes:
+To test the [extensions](../dot_omp/private_agent/) with Termux's Bun:
 
 ```sh
 cd dot_omp/private_agent
@@ -82,13 +71,10 @@ bun run verify
 
 ## Ansible
 
-`just ansible-setup` creates `~/.venvs/ansible` and tests it
-against localhost. Give local runs an absolute temp path so Ansible doesn't
-try to write under `/data/.ansible`:
+Run `just ansible-setup` to create and test `~/.venvs/ansible`. Set an absolute
+temp path for Termux localhost so Ansible doesn't write under `/data/.ansible`:
 
 ```sh
 ansible -i localhost, -c local localhost -m ansible.builtin.ping \
   -e "ansible_remote_tmp=$HOME/.ansible/tmp"
 ```
-
-In a mixed inventory, set `ansible_remote_tmp` for the Termux localhost only.

@@ -38,20 +38,15 @@ just packages
 chezmoi apply --dry-run
 ```
 
-`just packages` only requests missing packages from the configured pacman
-repositories. It does not refresh databases, upgrade the system, or use the AUR.
-Use `sudo pacman -Syu` for system updates.
+`just packages` installs missing pacman packages. Use `sudo pacman -Syu` for updates.
 
-WSL skips Linux desktop, input method, and Mihomo configuration. Each
-distribution uses its own Neovim profile under `symlinks/nvim/wsl-<id>/`,
-where `<id>` is the `ID` from `/etc/os-release`. Arch uses
-[`wsl-arch`](../symlinks/nvim/wsl-arch/). Before applying on another distribution,
-create its profile (for example, `wsl-ubuntu`) with `lazyvim.json`,
-`lazy-lock.json`, and `mason-lock.json`. There is no shared WSL fallback.
+WSL skips Linux desktop, input method and Mihomo configs. Arch uses the
+[`wsl-arch` Neovim profile](../symlinks/nvim/wsl-arch/). Other distributions
+need `symlinks/nvim/wsl-<id>/` with `lazyvim.json`, `lazy-lock.json` and
+`mason-lock.json`. Use the `ID` from `/etc/os-release`; there's no fallback.
 
-[Review the changes](../README.md#preview-and-apply) with `chezmoi diff`,
-then run `chezmoi apply`. This also installs the Fish plugins. If you sync
-Atuin, [restore its key](secrets.md) before starting Fish.
+Review `chezmoi diff`, then run `chezmoi apply`. If you sync Atuin,
+[restore its key](secrets.md) before starting Fish.
 
 ## Fish and Pi
 
@@ -65,18 +60,13 @@ type -a pi
 pi --version
 ```
 
-`just pi-deps` runs `npm ci` against the deployed Pi runtime and extension lockfiles.
-Rerun it after applying dependency changes. It replaces their `node_modules`
-without installing dev dependencies or running lifecycle scripts.
-
-Check that the Linux launcher comes before any `/mnt/c/` entry. Start `pi`
-and use `/login` to authenticate inside WSL. Sidekick does not inject a
-localhost proxy on WSL: in NAT mode the Windows proxy is not on Linux loopback.
+Check that the Linux launcher precedes any `/mnt/c/` entry. Start `pi` and
+use `/login` inside WSL. Sidekick skips the Windows proxy because WSL's
+`localhost` doesn't reach it in NAT mode.
 
 Optionally set Fish as your login shell with `chsh -s /usr/bin/fish`.
 
 ## Neovim
 
-Open `nvim` to bootstrap LazyVim and Mason. On Arch WSL, Mason uses Lua 5.1
-for LuaRocks packages because luacheck does not run on Lua 5.5. This does not
-change the default Lua version elsewhere.
+Open `nvim` to bootstrap LazyVim and Mason. Mason uses Lua 5.1 for LuaRocks
+on Arch WSL because luacheck doesn't run on Lua 5.5.
