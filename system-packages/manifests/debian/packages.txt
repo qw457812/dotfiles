@@ -18,6 +18,7 @@ jq
 less
 luarocks
 mise
+mosh
 python3
 python3-venv
 ripgrep

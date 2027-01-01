@@ -194,6 +194,7 @@ manpages
 mawk
 media-types
 mise
+mosh
 mount
 nano
 ncurses-base
