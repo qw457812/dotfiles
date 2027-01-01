@@ -230,7 +230,7 @@ return {
     },
   },
 
-  -- HACK: multiple claude/opencode sessions per cwd
+  -- Multiple Sidekick sessions per working directory
   {
     "folke/sidekick.nvim",
     optional = true,
@@ -248,7 +248,7 @@ return {
         ["<leader>ao"] = "omp",
       }
       local favourite_tool = "pi"
-      for i = 1, 9 do
+      for i = 1, require("util.sidekick.tools").numbered[favourite_tool] do
         local key, tool = "<leader>a" .. i, favourite_tool .. i
         local desc = tool:gsub("_", " "):gsub("^%l", string.upper)
         -- stylua: ignore
@@ -289,86 +289,10 @@ return {
     end,
     ---@param opts sidekick.Config
     config = function(_, opts)
-      local Config = require("sidekick.config")
-
-      opts.cli = opts.cli or {}
-      opts.cli.tools = opts.cli.tools or {}
-
-      ---@param _opts { name: string, base_tool?: string, tool_opts?: sidekick.cli.Config|{}, count?: number }
-      local function numbered_tools(_opts)
-        ---@param name string
-        ---@return sidekick.cli.Config|{}
-        local function get_tool(name)
-          local tool = vim.tbl_deep_extend("force", Config.get_tool(name).config or {}, opts.cli.tools[name] or {})
-          tool = vim.deepcopy(tool)
-          if tool.cmd and tool.cmd[1] == "command" then
-            table.remove(tool.cmd, 1)
-          end
-          return tool
-        end
-
-        local name, base_name = _opts.name, _opts.base_tool or _opts.name
-        local base = get_tool(base_name)
-        local base_exepath = base.cmd and vim.fn.exepath(base.cmd[1]) or ""
-        if base_exepath == "" then
-          return
-        end
-
-        local function register(tool)
-          opts.cli.tools[tool] = vim.tbl_deep_extend("force", vim.deepcopy(base), _opts.tool_opts or {})
-          if vim.g.user_is_windows then
-            -- The `U.ai.sidekick.cli.mux.psmux.setup` stores the tool name, so Windows can keep the original .exe or .cmd.
-            return
-          end
-
-          local dest = vim.fs.joinpath(vim.fn.expand("~/.local/bin"), tool)
-          if not vim.uv.fs_stat(dest) then
-            vim.uv.fs_symlink(base_exepath, dest) -- use symlink to make `is_proc` behave
-          end
-          opts.cli.tools[tool].cmd[1], opts.cli.tools[tool].is_proc = dest, "\\<" .. tool .. "\\>"
-        end
-
-        if name ~= base_name and not get_tool(name).cmd then
-          register(name) -- for `claude_glm` (without number suffix)
-        end
-        for i = 1, _opts.count or 5 do
-          register(name .. i)
-        end
-      end
-
-      numbered_tools({ name = "claude", count = 1 })
-      -- numbered_tools({ name = "codex", count = 1 })
-      -- numbered_tools({ name = "opencode", count = 1 })
-      numbered_tools({ name = "pi", count = 9 })
-      -- numbered_tools({
-      --   name = "claude_glm",
-      --   base_tool = "claude",
-      --   tool_opts = { env = vim.deepcopy(U.ai.claude.provider.plan.glm) },
-      --   count = 0,
-      -- })
-      numbered_tools({
-        name = "pi_tmp",
-        base_tool = "pi",
-        tool_opts = {
-          cmd = {
-            "pi",
-            "--no-context-files",
-            -- "--no-session",
-            -- "--no-extensions",
-            -- "--no-sandbox", -- https://github.com/qw457812/dotfiles/blob/f47596acf973a7e416dbd1bd820a435657c57b7c/private_dot_pi/private_agent/extensions/sandbox/index.ts
-          },
-        },
-        count = 0,
-      })
-      -- numbered_tools({ name = "zaly", count = 1 })
-      for i = 1, 5 do
-        local name = "omp" .. i
-        local tool = vim.deepcopy(opts.cli.tools.omp)
-        tool.env = tool.env or {}
-        tool.env.__SIDEKICK_OMP = name
-        opts.cli.tools[name] = tool
-      end
-
+      require("util.sidekick.tmux").setup(opts)
+      -- Wrap the base commands once, after all opts have merged and before deriving aliases.
+      require("util.sidekick.osc7501").setup(opts)
+      require("util.sidekick.tools").setup(opts.cli.tools)
       require("sidekick").setup(opts)
     end,
   },
@@ -761,28 +685,11 @@ return {
           },
           omp = {
             cmd = { "omp" },
-            is_proc = function(self, proc)
-              if vim.fn.match(proc.cmd, [[\%(^\|\s\|/\)omp\%(-linux-arm64\)\?\%(\s\|$\)]]) == -1 then
-                return false
-              end
-              -- Numbered Omp sessions share the same launch command; distinguish them by environment.
-              -- Sidekick's macOS ps parser reads the header and doesn't match underscores in env keys.
-              if vim.g.user_is_macos then
-                local name = rawget(proc, "user_omp_name")
-                if not name then
-                  local res = vim.system({ "ps", "eww", "-p", tostring(proc.pid), "-o", "command=" }):wait()
-                  name = (res.stdout or ""):match("%s__SIDEKICK_OMP=(omp%d*)%s") or "omp"
-                  rawset(proc, "user_omp_name", name)
-                end
-                return name == self.name
-              end
-              return ((proc.env and proc.env.__SIDEKICK_OMP) or "omp") == self.name
-            end,
+            is_proc = "\\<omp\\>",
             url = "https://github.com/can1357/oh-my-pi",
             env = {
               MANPAGER = "col -bx",
               __AI_AGENT = "omp",
-              __SIDEKICK_OMP = "omp",
               NVIM_FLATTEN_NEST = "1",
             },
             keys = {
@@ -865,24 +772,6 @@ return {
         },
       },
     },
-  },
-
-  {
-    "folke/sidekick.nvim",
-    optional = true,
-    ---@param opts sidekick.Config
-    opts = function(_, opts)
-      U.ai.sidekick.cli.mux.psmux.setup(opts)
-    end,
-  },
-
-  {
-    "folke/sidekick.nvim",
-    optional = true,
-    ---@param opts sidekick.Config
-    opts = function(_, opts)
-      require("util.sidekick.osc7501").setup(opts)
-    end,
   },
 
   {

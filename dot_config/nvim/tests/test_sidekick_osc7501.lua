@@ -5,28 +5,12 @@ local editor, win, pi, omp
 
 local function setup(dir)
   vim.opt.rtp:prepend(dir)
-  ---@diagnostic disable-next-line: global-in-non-module
-  _G.U = require("util")
   vim.g.user_is_rex = true
-  vim.g.user_explorer_width = 30
   vim.api.nvim_ui_send = function(sequence)
     vim.g.last_report = sequence
   end
 
-  local opts = {
-    cli = {
-      mux = { enabled = true, backend = "tmux" },
-      tools = { pi = { env = {} }, omp = { cmd = { "omp" } } },
-    },
-  }
-  for _, spec in ipairs(dofile(dir .. "/lua/plugins/ai.lua")) do
-    if spec[1] == "folke/sidekick.nvim" and type(spec.opts) == "function" then
-      spec.opts(nil, opts)
-      if vim.fn.exists("#sidekick_osc7501#TermRequest") == 1 then
-        break
-      end
-    end
-  end
+  require("util.sidekick.osc7501").setup({ cli = { mux = { enabled = true, backend = "tmux" }, tools = {} } })
 
   local function terminal()
     local buf = vim.api.nvim_create_buf(false, true)

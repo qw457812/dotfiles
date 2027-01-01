@@ -135,6 +135,33 @@ local function track_sessions()
   })
 end
 
+---@param name string
+---@param tool? sidekick.cli.Config
+local function wrap(name, tool)
+  if not tool then
+    return
+  end
+  local cmd = tool.cmd or require("sidekick.config").get_tool(name).cmd
+  -- Sidekick checks cmd[1] for installation. A relay must not make a missing CLI look installed.
+  if vim.fn.executable(cmd[1]) == 0 then
+    return
+  end
+  if name == "pi" then
+    local launcher = vim.fn.expand("~/.local/bin/pi-sidekick")
+    if vim.env.PI_PROGRAM_STATUS == "0" or vim.fn.executable(launcher) == 0 then
+      return
+    end
+    -- The launcher handles mise and chooses Node preload or the standalone PTY relay.
+    tool.cmd = { launcher, unpack(cmd, 2) }
+    tool.env = tool.env or {}
+    tool.env.PI_SIDEKICK_OSC7501 = "1"
+  elseif name == "omp" and vim.fn.executable("python3") == 1 then
+    -- Omp emits bare reports without probing; tmux needs them in a DCS envelope.
+    local relay = vim.fs.joinpath(vim.fn.stdpath("config"), "scripts", "sidekick-osc7501.py")
+    tool.cmd = { "python3", relay, unpack(cmd) }
+  end
+end
+
 ---@param opts sidekick.Config
 function M.setup(opts)
   if vim.g.user_is_windows then
@@ -152,18 +179,8 @@ function M.setup(opts)
 
   track_sessions()
 
-  local tools = opts.cli.tools
-  -- Omp emits reports inside tmux without probing, but tmux drops the bare OSCs.
-  tools.omp.cmd = vim.list_extend({
-    "python3",
-    vim.fs.joinpath(vim.fn.stdpath("config"), "scripts", "sidekick-osc7501.py"),
-  }, tools.omp.cmd)
-  if vim.env.PI_PROGRAM_STATUS ~= "0" then
-    -- pi-sidekick skips Pi's probe and wraps its reports for tmux DCS passthrough.
-    tools.pi.cmd = { vim.fn.expand("~/.local/bin/pi-sidekick") }
-    tools.pi.env = tools.pi.env or {}
-    tools.pi.env.PI_SIDEKICK_OSC7501 = "1"
-  end
+  wrap("pi", opts.cli.tools.pi)
+  wrap("omp", opts.cli.tools.omp)
 end
 
 return M

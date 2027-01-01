@@ -33,10 +33,7 @@ local function setup(dir, windows, floating)
   }
   package.loaded["sidekick.cli.session"] = session
   package.loaded["sidekick.config"] = {
-    cli = { mux = { enabled = true, backend = "tmux" } },
-    tools = function()
-      return { pi = {} }
-    end,
+    cli = { mux = { enabled = true, backend = "tmux" }, tools = { pi = {} } },
   }
   package.loaded["sidekick.cli.state"] = {
     get_state = function(s)
@@ -54,7 +51,7 @@ local function setup(dir, windows, floating)
     table.insert(_G.pending_queries, callback)
     return {} --[[@as vim.SystemObj]]
   end
-  _G.query_output = sid .. "\t123\t0\t" .. (windows and "pi" or "") .. "\t/project\n"
+  _G.query_output = sid .. "\t123\t0\t" .. (windows and "pi" or "%42") .. "\t/project\n"
   local opts = {
     sections = { require("util.sidekick.dashboard").sessions, { key = "a", desc = "Other", action = function() end } },
   }
@@ -71,10 +68,13 @@ end
 local function complete(output)
   local callback = table.remove(_G.pending_queries, 1)
   assert(callback)({ stdout = output or _G.query_output })
-  vim.wait(1000, function()
-    return #_G.dashboard.items > 1
+  local finished = false
+  vim.schedule(function()
+    finished = true
   end)
-  vim.wait(30)
+  assert(vim.wait(1000, function()
+    return finished
+  end))
 end
 
 local T = MiniTest.new_set({ hooks = {
@@ -92,6 +92,7 @@ T["floating dashboard selection waits for a fresh query and attaches"] = functio
   child.lua_func(complete)
   child.lua_func(complete)
   eq(child.lua_get("created_session.mux_session"), "pi 123")
+  eq(child.lua_get("created_session.tmux_pane_id"), "%42")
   eq(child.lua_get("attached_session.started"), true)
 end
 
@@ -110,6 +111,24 @@ T["selection does not attach after the user changes buffers"] = function()
   )
   child.lua_func(complete)
   eq(child.lua_get("attached_session"), vim.NIL)
+end
+
+T["selection does not attach to a replacement session with the same name"] = function()
+  child.lua_func(setup, root, false, false)
+  child.lua_func(complete)
+  child.lua([[dashboard:action(dashboard.items[2].action)]])
+  child.lua_func(complete, "pi 123\t456\t0\t%43\t/project\n")
+  eq(child.lua_get("attached_session"), vim.NIL)
+end
+
+T["killing the last session removes the section and its shortcut"] = function()
+  child.lua_func(setup, root, false, false)
+  child.lua_func(complete)
+  eq(child.lua_get([[vim.fn.maparg("1", "n", false, true).buffer]]), 1)
+  child.lua([[vim.api.nvim_exec_autocmds("User", { pattern = "SidekickCliKill" })]])
+  child.lua_func(complete, "")
+  eq(child.lua_get("#dashboard.items"), 1)
+  eq(child.lua_get([[vim.fn.maparg("1", "n")]]), "")
 end
 
 T["psmux sessions use the session name as pane target"] = function()

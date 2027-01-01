@@ -1,31 +1,23 @@
 local M = {}
 
 ---@class user.dashboard.Session
+---@field id string
 ---@field sid string
 ---@field tool string
 ---@field cwd string
----@field pid? number
----@field attached boolean
+---@field tmux? user.sidekick.TmuxSession
 
----@param output string
+---@param mux_sessions user.sidekick.TmuxSession[]
 ---@return user.dashboard.Session[]
-local function collect(output)
+local function collect(mux_sessions)
   local Session = require("sidekick.cli.session")
-  local tools = require("sidekick.config").tools()
   local by_sid = {} ---@type table<string, user.dashboard.Session>
-  for line in vim.gsplit(output, "\n", { plain = true, trimempty = true }) do
-    local sid, pid, tool, cwd = line:match("^([^\t]+)\t(%d+)\t0\t([^\t]*)\t(.+)$")
-    if sid then
-      tool = vim.g.user_is_windows and tool or sid:match("^(%S+) %x+$")
-      if tool and tools[tool] and Session.sid({ tool = tool, cwd = cwd }) == sid then
-        by_sid[sid] =
-          { sid = sid, tool = tool, cwd = Session.cwd({ cwd = cwd }), pid = tonumber(pid), attached = false }
-      end
-    end
+  for _, s in ipairs(mux_sessions) do
+    by_sid[s.mux_session] = { id = s.id, sid = s.mux_session, tool = s.tool, cwd = s.cwd, tmux = s }
   end
   for _, s in pairs(Session.attached()) do
     if s.backend == "terminal" and not s.external then
-      by_sid[s.sid] = { sid = s.sid, tool = s.tool.name, cwd = s.cwd, attached = true }
+      by_sid[s.sid] = { id = s.id, sid = s.sid, tool = s.tool.name, cwd = s.cwd }
     end
   end
 
@@ -50,24 +42,10 @@ local function show(entry)
   local Session = require("sidekick.cli.session")
   local State = require("sidekick.cli.state")
   Session.setup()
-  for _, s in pairs(Session.attached()) do
-    if s.backend == "terminal" and s.sid == entry.sid then
-      State.attach(State.get_state(s), { show = true })
-      return
-    end
-  end
-  if entry.pid then
-    -- A started session uses attach-session, never new-session, even if it just exited.
-    local s = Session.new({
-      backend = "tmux",
-      id = "tmux " .. entry.pid,
-      tool = entry.tool,
-      cwd = entry.cwd,
-      mux_session = entry.sid,
-      tmux_pane_id = vim.g.user_is_windows and entry.sid or nil,
-      started = true,
-    })
-    State.attach(State.get_state(s), { show = true })
+  -- Session.new mutates its argument; the dashboard keeps its snapshot for change detection.
+  local session = entry.tmux and Session.new(vim.deepcopy(entry.tmux)) or Session.attached()[entry.id]
+  if session then
+    State.attach(State.get_state(session), { show = true })
   end
 end
 
@@ -82,7 +60,7 @@ local function setup(d)
   end
 
   local refresh ---@type fun()
-  local function finish(output)
+  local function finish(mux_sessions)
     pending = false
     if dirty and (visible() or selected) then
       return refresh()
@@ -90,7 +68,7 @@ local function setup(d)
     if not visible() and not selected then
       return
     end
-    local next_sessions = collect(output)
+    local next_sessions = collect(mux_sessions)
     if visible() and not vim.deep_equal(sessions, next_sessions) then
       local current = d:find(vim.api.nvim_win_get_cursor(d.win))
       -- Snacks installs current bindings on update but doesn't remove obsolete ones.
@@ -112,7 +90,7 @@ local function setup(d)
     selected = nil
     if target and vim.api.nvim_get_current_win() == target.win and vim.api.nvim_get_current_buf() == target.buf then
       for _, entry in ipairs(next_sessions) do
-        if entry.sid == target.entry.sid and entry.pid == target.entry.pid then
+        if entry.sid == target.entry.sid and entry.id == target.entry.id then
           show(entry)
           break
         end
@@ -129,33 +107,14 @@ local function setup(d)
       return
     end
     pending, dirty = true, false
-    local mux = require("sidekick.config").cli.mux
-    if not mux.enabled or mux.backend ~= "tmux" or vim.fn.executable("tmux") == 0 then
-      vim.schedule(function()
-        finish("")
-      end)
-      return
-    end
-    -- Avoid Sidekick's synchronous process-tree scan; psmux records the original cwd explicitly.
-    local format = "#{session_name}\t#{pane_pid}\t#{pane_dead}\t"
-      .. (
-        vim.g.user_is_windows and "#{@sidekick-tool}\t#{@sidekick-cwd}"
-        or "\t#{?pane_start_path,#{pane_start_path},#{pane_current_path}}"
-      )
-    vim.system(
-      { "tmux", "list-sessions", "-F", format },
-      { text = true },
-      vim.schedule_wrap(function(result)
-        finish(result.stdout or "")
-      end)
-    )
+    require("util.sidekick.tmux").list(finish)
   end
 
   vim.api.nvim_create_autocmd("BufEnter", { group = d.augroup, buffer = d.buf, callback = refresh })
   vim.api.nvim_create_autocmd("FocusGained", { group = d.augroup, callback = refresh })
   vim.api.nvim_create_autocmd("User", {
     group = d.augroup,
-    pattern = { "SidekickCliAttach", "SidekickCliDetach" },
+    pattern = { "SidekickCliAttach", "SidekickCliDetach", "SidekickCliKill" },
     callback = refresh,
   })
   vim.schedule(refresh)
@@ -174,7 +133,7 @@ local function setup(d)
         sid = entry.sid,
         -- Snacks subtracts the icon block, but not desc, from the file formatter's width.
         icon = {
-          { entry.attached and "●" or "○", width = 3, hl = "icon" },
+          { entry.tmux and "○" or "●", width = 3, hl = "icon" },
           { entry.tool, width = tool_width, hl = "desc" },
         },
         file = entry.cwd,
