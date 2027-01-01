@@ -4,9 +4,9 @@ Work only on the caller-authorized installations and source changes. Use the exa
 
 ## 1. Verify the installed result
 
-Compare loaded runtime versions and any applicable Lazy checkout hashes with the recorded old and target values. On [Debian headless](../../../../../README.md#debian-headless), Pi and its extensions are CLI-managed; no Lazy build runs. Keep settings local on both Debian headless and Omarchy. An already installed target needs no second installation. A revision/version matching neither recorded endpoint needs a fresh exact-range review.
+Compare loaded runtime versions and any applicable Lazy checkout hashes with the recorded old and target values. On [Debian headless](../../../../../docs/debian.md#pi), Pi and its extensions are CLI-managed; no Lazy build runs. Debian headless and Omarchy both link to the [shared settings](../../../../../symlinks/pi/agent/settings.json). An already installed target needs no second installation. A revision/version matching neither recorded endpoint needs a fresh exact-range review.
 
-- **[Omarchy](../../../../../README.md#omarchy):** `omarchy update` owns the packaged Pi. A Lazy or SDK update does not authorize a system upgrade. Verify the installed package and `pi --version` after a separately authorized upgrade; skip `pi update --self`.
+- **[Omarchy](../../../../../docs/omarchy.md#pi):** `omarchy update` owns the packaged Pi. A Lazy or SDK update does not authorize a system upgrade. Verify the installed package and `pi --version` after a separately authorized upgrade; skip `pi update --self`.
 - **Self-updating Pi:** if still on the reviewed old version, recheck the self-update endpoint against the frozen package and version before running `pi update --self`. Verify `pi --version` afterward. Stop on drift.
 - **pi-vim:** record the active settings entry before `pi install "npm:pi-vim@<frozen-version>"`. Verify the loaded version under the active agent directory's `npm/node_modules/pi-vim`. Restore `npm:pi-vim` only for a rolling entry; preserve intentional pins or apply the authorized new pin. Touch only that entry in the active settings file.
 
