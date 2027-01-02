@@ -3,8 +3,7 @@
  * (`~/.gemini/config/hooks/pi-context.mjs`).
  *
  * `pi-antigravity` bridges Pi's tools without forwarding Pi's system prompt
- * (`ANTIGRAVITY_FORWARD_PI_RULES` defaults to `off`), hides Lazy MCP tool
- * descriptions behind an inline-schema-only prompt, and `agy` ignores
+ * (`ANTIGRAVITY_FORWARD_PI_RULES` defaults to `off`), and `agy` ignores
  * `AGENTS.local.md`. Writing a single JSON map to `PI_AGY_CONTEXT_FILE` only
  * across the Antigravity model request (`context_with_system` -> assistant
  * `message_end` / `tool_execution_start` / `turn_end` / `agent_end`) keeps
@@ -48,18 +47,8 @@ function buildContextEntries(
   const entries: Record<string, string> = {};
 
   if (pi.getActiveTools().includes("codemode")) {
-    const codemodeDescription = pi
-      .getAllTools()
-      .find((tool) => tool.name === "codemode")
-      ?.description?.trim();
-    const codemodeBody = unwrapSection(sections.codemode ?? undefined, "codemode");
-    const codemodeParts = [
-      ...(codemodeDescription ? [codemodeDescription] : []),
-      ...(codemodeBody ? [codemodeBody] : []),
-    ];
-    if (codemodeParts.length > 0) {
-      entries.codemode = wrapSection("pi_codemode", codemodeParts.join("\n\n"));
-    }
+    const codemode = unwrapSection(sections.codemode ?? undefined, "codemode");
+    if (codemode) entries.codemode = wrapSection("pi_codemode", codemode);
   }
 
   if (sections.project_context) {

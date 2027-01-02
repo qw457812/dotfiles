@@ -51,10 +51,7 @@ function makePromptOptions(
   };
 }
 
-function setup(options?: {
-  activeTools?: string[];
-  allTools?: Array<{ name: string; description: string }>;
-}) {
+function setup(options?: { activeTools?: string[] }) {
   const handlers = new Map<string, (event: unknown, ctx?: unknown) => unknown>();
   let activeTools = [...(options?.activeTools ?? [])];
   const api = {
@@ -62,7 +59,6 @@ function setup(options?: {
       handlers.set(event, callback);
     },
     getActiveTools: () => activeTools,
-    getAllTools: () => options?.allTools ?? [],
   } as unknown as ExtensionAPI;
   piContext(api);
   return {
@@ -123,13 +119,9 @@ afterEach(() => {
   for (const dir of tempDirs.splice(0)) rmSync(dir, { recursive: true, force: true });
 });
 
-it("extracts structured Pi sections, codemode description, and AGENTS.local.md only", () => {
+it("extracts structured Pi sections and AGENTS.local.md only", () => {
   const ext = setup({
     activeTools: ["read", "codemode"],
-    allTools: [
-      { name: "read", description: "Read files" },
-      { name: "codemode", description: "Run JS in sandbox using await tools.<name>(args)." },
-    ],
   });
   shutdowns.push(ext.shutdown);
 
@@ -174,8 +166,7 @@ it("extracts structured Pi sections, codemode description, and AGENTS.local.md o
   ]);
 
   expect(JSON.parse(readFileSync(ext.contextFile!, "utf8"))).toEqual({
-    codemode:
-      "<pi_codemode>\nRun JS in sandbox using await tools.<name>(args).\n\n- mcp__atuin\n</pi_codemode>",
+    codemode: "<pi_codemode>\n- mcp__atuin\n</pi_codemode>",
     agentsLocal: [
       "<pi_project_context>",
       '<project_instructions path="/Users/me/.pi/agent/AGENTS.local.md">',
@@ -195,7 +186,7 @@ it("extracts structured Pi sections, codemode description, and AGENTS.local.md o
 });
 
 it("replays mid-conversation system message section patches", () => {
-  const ext = setup({ activeTools: ["read"], allTools: [] });
+  const ext = setup({ activeTools: ["read"] });
   shutdowns.push(ext.shutdown);
 
   ext.beforeAgentStart(
@@ -223,17 +214,15 @@ it("replays mid-conversation system message section patches", () => {
   });
 });
 
-it("includes codemode description even without MCP namespaces and omits it when disabled mid-run", () => {
+it("omits codemode without MCP namespaces and suppresses it when disabled mid-run", () => {
   const ext = setup({
     activeTools: ["read", "codemode"],
-    allTools: [{ name: "codemode", description: "Sandbox contract" }],
   });
   shutdowns.push(ext.shutdown);
 
   ext.beforeAgentStart(makePromptOptions());
   ext.contextWithSystem([systemMessage({ rules: "<rules>\n- Be concise\n</rules>" })]);
   expect(JSON.parse(readFileSync(ext.contextFile!, "utf8"))).toEqual({
-    codemode: "<pi_codemode>\nSandbox contract\n</pi_codemode>",
     rules: "<pi_rules>\n- Be concise\n</pi_rules>",
   });
 
@@ -254,7 +243,6 @@ it("includes codemode description even without MCP namespaces and omits it when 
 it("skips context export on forced system prompts even while sections remain in context_with_system", () => {
   const ext = setup({
     activeTools: ["read", "codemode"],
-    allTools: [{ name: "codemode", description: "Sandbox contract" }],
   });
   shutdowns.push(ext.shutdown);
 
@@ -285,7 +273,6 @@ it("skips context export on forced system prompts even while sections remain in 
 it("clears context before tool execution so auxiliary ACP sessions cannot read main context", () => {
   const ext = setup({
     activeTools: ["read", "codemode"],
-    allTools: [{ name: "codemode", description: "Sandbox contract" }],
   });
   shutdowns.push(ext.shutdown);
 
@@ -326,7 +313,6 @@ it("clears context before tool execution so auxiliary ACP sessions cannot read m
 it("syncs across mid-run provider switches and dedupes PreInvocation per key", () => {
   const ext = setup({
     activeTools: ["codemode"],
-    allTools: [{ name: "codemode", description: "Sandbox contract" }],
   });
   shutdowns.push(ext.shutdown);
 
@@ -366,7 +352,7 @@ it("syncs across mid-run provider switches and dedupes PreInvocation per key", (
     injectSteps: [
       {
         systemMessage: {
-          systemMessage: "<pi_codemode>\nSandbox contract\n\n- mcp__atuin\n</pi_codemode>",
+          systemMessage: "<pi_codemode>\n- mcp__atuin\n</pi_codemode>",
         },
       },
       {
@@ -422,8 +408,7 @@ it("syncs across mid-run provider switches and dedupes PreInvocation per key", (
     injectSteps: [
       {
         systemMessage: {
-          systemMessage:
-            "<pi_codemode>\nSandbox contract\n\n- mcp__atuin\n- mcp__codesearch\n</pi_codemode>",
+          systemMessage: "<pi_codemode>\n- mcp__atuin\n- mcp__codesearch\n</pi_codemode>",
         },
       },
     ],
