@@ -163,7 +163,7 @@ return {
         main = "smart-splits-backend-rex",
       },
       {
-        "pajecawav/smart-splits-herdr",
+        "guilhermestella/smart-splits-backend-herdr-app",
         pager = true,
         cond = is_herdr_app,
       },
@@ -244,7 +244,7 @@ return {
               wrap_or_split_or_stop()
             end
           elseif is_herdr_app then
-            if not require("smart-splits-herdr").move(ctx.direction, { at_edge = "stop" }) then
+            if not require("smart-splits-backend-herdr-app").move(ctx.direction) then
               wrap_or_split_or_stop()
             end
           end
@@ -263,7 +263,7 @@ return {
             table.insert(backends, "smart-splits-backend-tmux")
           end
           if is_herdr_app then
-            table.insert(backends, "smart-splits-herdr")
+            table.insert(backends, "smart-splits-backend-herdr-app")
           elseif is_rex then
             table.insert(backends, "smart-splits-backend-rex")
           elseif is_kitty then
